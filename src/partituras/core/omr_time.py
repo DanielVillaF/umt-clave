@@ -160,7 +160,7 @@ def apply(symbols: list, found: list[TimeSig]) -> list:
                 i = min(near)[1]
                 used.add(i)
                 s.rhythm = found[i].token
-            elif near and any(0 < x - found[i].x < 8 * found[i].space for i in used if found[i].more):
+            elif x is not None and any(0 < x - found[i].x < 8 * found[i].space for i in used if found[i].more):
                 continue                                  # segunda cifra de una amalgama, ya contada
         kept.append(s)
     for i, t in enumerate(found):
