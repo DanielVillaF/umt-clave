@@ -1,0 +1,77 @@
+# Cambios
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
+Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
+
+## [Sin publicar]
+
+## [0.14.0] - 2026-12-14
+### Cambiado
+- La app pasa a llamarse **UMT - Solfa** (antes «Partituras»): ventana, menú, «Acerca de», lanzador del escritorio e
+  instalador de Windows (`UMT-Solfa-<versión>-Windows-x64-Setup.exe`). Los identificadores internos no cambian: se
+  instala encima de la anterior sin perder ajustes, recientes ni la caché.
+- El instalador de Windows borra los accesos directos antiguos «Partituras» al instalar.
+### Añadido
+- Repositorio privado en GitHub con `CLAUDE.md`, `docs/contexto.md` (memoria común del proyecto), este CHANGELOG,
+  el mapa del proyecto (`docs/mapa/`) y `tools/actualizar_instalacion.sh` (copia instalada aparte del repo).
+### Corregido
+- Un test usaba ocho compases de la transcripción de una obra con derechos: sustituido por una partitura sintética.
+
+## [0.13.0] - 2026-12-02
+### Añadido
+- Intensidad de cada nota medida en el audio (MuScriptor no la da) y dinámicas pp…ff escritas donde la sonoridad
+  cambia durante al menos seis negras.
+- Editar → Intercambiar compases entre partes (repetirlo lo deshace).
+- Caché del resultado de MuScriptor por contenido del audio, modelo e instrumentos.
+### Cambiado
+- Divisi según la simultaneidad real (hasta 4 atriles: Trompa 1-4, Trompeta 1-4…).
+- Con más de 15 partes, un canal MIDI por sonido; las partes que lo comparten se silencian juntas.
+### Corregido
+- Notas fuera de la tesitura de su instrumento (trompeta en La2, tuba en Re5) → instrumento presente que las toca, o
+  a la octava de su instrumento si ninguno puede.
+- Con más de 15 partes, unos instrumentos sonaban con el timbre de otros (canales repetidos).
+
+## [0.12.2] - 2026-12-02
+### Corregido
+- MuScriptor grande sin memoria en una GPU de 12 GB: pesos leídos en RAM y modelo en float16 en CUDA; si no cabe,
+  reintenta con el modelo siguiente más pequeño.
+
+## [0.12.1] - 2026-11-29
+### Añadido
+- Ayuda → Guía de transcripción: motores, preparación de MuScriptor con comprobación en vivo, plantilla y consejos.
+
+## [0.12.0] - 2026-11-29
+### Añadido
+- Motor opcional «Alta calidad · MuScriptor» (externo, con `uv` y cuenta de Hugging Face), con progreso, cancelar,
+  plantilla y tipo de grupo como restricción de instrumentos, y clase nueva «Timbales».
+
+## [0.11.0] - 2026-11-29
+### Añadido
+- Plantilla exacta de instrumentos en castellano («2 flautas, 3 clarinetes, bombardino, tuba, percusión»).
+- Posición estéreo de cada nota como pista para repartir instrumentos.
+
+## [0.10.0] - 2026-11-29
+### Cambiado
+- Modelo de timbre entrenado también con muestras reales (VSCO-2 CE, Sonatina Symphonic Orchestra), corrección por
+  tipo de grupo y canal de confusión, frases enteras en un instrumento (Viterbi).
+### Corregido
+- Notas cortas seguidas de silencio, tresillos falsos y orden de partes en la escritura.
+
+## [0.9.1] - 2026-11-28
+### Corregido
+- Semicorcheas unidas con barras normalizadas (no en grupos de dos).
+
+## [0.9.0] - 2026-11-28
+### Añadido
+- Lectura exacta de PDF vectoriales de editores (fuentes SMuFL), sin OMR: cambios de compás, plicas, ligaduras…
+- Transcripción de audio: tiempo fuerte y anacrusa, solistas, trinos, compás automático 3/4-4/4.
+
+## [0.8.0] - 2026-11-26
+### Añadido
+- Partitura completa desde una grabación de grupo: instrumentos identificados, batería y percusión, divisi.
+- Escritura de copista (*Behind Bars*): cuantización adaptativa, voces, silencios.
+
+## [0.1.0 – 0.7.x] - noviembre de 2026
+- Visor y conversor (MusicXML, MIDI, ABC, MEI → PDF, MIDI, MusicXML, PNG/SVG) con Verovio, reproductor con
+  SoundFont, mezclador, anotaciones sobre las páginas, edición de tempo, recientes con miniaturas, OMR de PDF e
+  imágenes con homr y sus correcciones, transcripción de audio con Basic Pitch, versión para Windows.

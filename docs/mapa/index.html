@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa de UMT - Solfa</title>
+<meta name="claude:search" content="Mapa del proyecto de una app de escritorio para leer, escuchar, anotar y convertir partituras y transcribir audio a partitura. Muestra un mapa mental de sus áreas con el estado de cada pieza, cifras medidas, la hoja de ruta, el historial de versiones y los comandos para trabajar en el código. Tono de programa de concierto: granate, blanco y dorado.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#170c10);--bg2:light-dark(#f6f1f2,#21121a);--ink:light-dark(#1d1216,#f4ecee);--mute:light-dark(#6c5a60,#b9a6ac);--wine:#5b1a2a;--wine2:light-dark(#5b1a2a,#8a2d43);--gold:#e0a83c;--line:light-dark(#e4d9dc,#3a2530);--ok:light-dark(#2e7d4f,#5cc489);--par:light-dark(#b97a12,#e0a83c);--pen:light-dark(#9a8a90,#7d6870)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(26px,3.4vw,36px)}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+p{max-width:68ch}
+.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--wine);color:#f6eef0;padding-bottom:0}
+.hero h1{font-size:clamp(36px,5.4vw,52px);color:#fff}
+.hero .lead{font-size:18px;color:#f0dfe3;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:2px;margin-top:22px;border-top:1px solid #ffffff30}
+.figs div{padding:12px 4px}.figs b{display:block;font:400 30px/1.1 "Young Serif",Georgia,serif;color:var(--gold)}
+.figs span{font-size:14px;color:#ecd8dd}
+.nav{display:flex;gap:18px;flex-wrap:wrap;padding:14px 0 16px;font-size:15px}
+.nav a{color:#fff;text-decoration:none;border-bottom:1px solid #ffffff55}.nav a:hover{border-color:var(--gold)}
+</style>
+<header class="band hero">
+ <div class="in">
+  <h1>Mapa de UMT - Solfa</h1>
+  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 14 de diciembre de 2026, versión <b id="ver">0.14.0</b>.</p>
+  <div class="figs" id="figs"></div>
+  <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
+ </div>
+</header>
+
+<style>
+#mapa svg{display:block;width:100%;min-width:900px;height:auto}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:6px 0 10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="band" id="mapa">
+ <div class="in">
+  <h2>Siete áreas, casi todo hecho</h2>
+  <p>Cada rama es una parte de la app; cada hoja, una pieza con su estado. Lo pendiente es lo que marca la hoja de ruta.</p>
+  <div class="legend"><span><i style="background:var(--ok)"></i>Hecho</span><span><i style="background:var(--par)"></i>A medias o por probar</span><span><i style="background:var(--pen)"></i>Pendiente</span></div>
+  <div class="scroll"><svg id="mm" viewBox="0 0 1200 720" role="img" aria-label="Mapa mental de las áreas de la app y el estado de cada pieza"></svg></div>
+ </div>
+</section>
+
+<style>
+#cifras{background:var(--bg2)}
+.bars{display:grid;gap:14px;margin-top:10px}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 6.5em;gap:12px;align-items:center}
+.bar .t{font-weight:500}.bar .t small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.bar .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.bar .tr i{display:block;height:100%;background:var(--wine2);border-radius:7px}
+.bar .v{font:400 20px "Young Serif",Georgia,serif;text-align:right;white-space:nowrap}
+.bar.hi .tr i{background:var(--gold)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 6em}.bar .tr{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band" id="cifras">
+ <div class="in">
+  <h2>Leer PDF ya es casi exacto; el reto es el timbre en banda</h2>
+  <p>Resultados medidos (detalle en <code>docs/omr-benchmark.md</code> y <code>docs/transcripcion-audio.md</code>). En dorado, el límite actual.</p>
+  <div class="bars" id="bars"></div>
+ </div>
+</section>
+
+<style>
+.lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:16px;margin-top:12px}
+.lane h3{margin:0 0 10px;font:600 15px Inter,sans-serif;color:var(--wine2);border-bottom:2px solid var(--wine2);padding-bottom:6px}
+.lane.now h3{color:var(--ink);border-color:var(--gold)}
+.step{padding:12px 14px;margin-bottom:10px;background:var(--bg2);border-radius:8px}
+.step b{display:block}.step span{font-size:14px;color:var(--mute)}
+.step em{font-style:normal;font-size:13px;color:var(--wine2);font-weight:600}
+</style>
+<section class="band" id="ruta">
+ <div class="in">
+  <h2>Siguiente: medir MuScriptor de verdad y corregir con el ratón</h2>
+  <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
+  <div class="lanes" id="lanes"></div>
+ </div>
+</section>
+
+<style>
+#historia{background:var(--bg2)}
+.hist{display:grid;gap:0;margin-top:8px}
+.hrow{display:grid;grid-template-columns:5.5em 6.5em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.hrow b{font:400 18px "Young Serif",Georgia,serif}.hrow span{color:var(--mute);font-size:14px}
+@media(max-width:600px){.hrow{grid-template-columns:5em minmax(0,1fr)}.hrow span{grid-column:2;grid-row:1}.hrow p{grid-column:1/-1}}
+.hrow p{margin:0}
+</style>
+<section class="band" id="historia">
+ <div class="in">
+  <h2>De visor a transcriptor en un mes</h2>
+  <div class="hist" id="hist"></div>
+ </div>
+</section>
+
+<style>
+.cmd{position:relative;margin:10px 0 18px}
+.cmd pre{margin:0;padding:16px 18px;padding-right:96px;background:#1d1216;color:#f4ecee;border-radius:8px;font:14px/1.6 ui-monospace,"JetBrains Mono",Consolas,monospace}
+.cmd button{position:absolute;top:10px;right:10px;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--gold);color:#1d1216;font:600 14px Inter,sans-serif;cursor:pointer}
+.cmd button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:24px}
+.two h3{font:600 17px Inter,sans-serif;margin:0 0 4px}
+</style>
+<section class="band" id="trabajar">
+ <div class="in">
+  <h2>Trabajar desde el PC con Claude Code</h2>
+  <p>Repositorio privado <code>DanielVillaF/umt-solfa</code>. El repo es para trabajar; la app del menú es una copia instalada aparte, que se actualiza desde el repo cuando hay algo que probar.</p>
+  <div class="two">
+   <div>
+    <h3>Una vez: clonar e instalar (fish)</h3>
+    <div class="cmd"><pre id="c1">mkdir -p /run/media/daniel/HDD/PROYECTOS/repo
+cd /run/media/daniel/HDD/PROYECTOS/repo
+git clone https://github.com/DanielVillaF/umt-solfa.git
+cd umt-solfa
+bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-solfa</pre><button type="button" data-c="c1">Copiar</button></div>
+    <p>Abre «UMT - Solfa» desde el menú y comprueba que es la 0.14.0 (Ayuda → Acerca de). Entonces sobra la copia vieja: <code>rm -rf ~/partituras-app</code>.</p>
+   </div>
+   <div>
+    <h3>Cada sesión de trabajo</h3>
+    <div class="cmd"><pre id="c2">cd /run/media/daniel/HDD/PROYECTOS/repo/umt-solfa
+git pull
+claude</pre><button type="button" data-c="c2">Copiar</button></div>
+    <p>Claude Code lee <code>CLAUDE.md</code> solo y, con él, <code>docs/contexto.md</code>: la memoria común con los chats del proyecto. Para probar un cambio en la app del menú:</p>
+    <div class="cmd"><pre id="c3">bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-solfa</pre><button type="button" data-c="c3">Copiar</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const F=[['14','versiones'],['220','pruebas'],['11.400','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const B=[
+ {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
+ {t:'Escuchar',x:40,y:280,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
+ {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','pen'],['Editar notas sueltas','pen']]},
+ {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8 y cambios de compás','pen']]},
+ {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
+ {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
+ {t:'Plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Repo y Claude Code','ok']]}
+];
+const M=[
+ ['PDF de editor (21 obras), F1 nota a nota',97.8,'97,8 %','MuseScore 3.6; compases y cambios de compás 100 %'],
+ ['OMR por imagen, alturas',99,'98-100 %','música aleatoria nunca vista, también escaneo y foto'],
+ ['Audio de un instrumento (Badinerie, MP3)',95,'0,95','F1 de notas; en su sitio del compás 0,92'],
+ ['Banda, motor estándar con plantilla',63,'0,63','notas al instrumento correcto, banco no visto',1],
+ ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1]
+];
+const L=[
+ {t:'Ahora',c:'now',s:[['Clonar el repo y pasar a la copia instalada','Daniel · comandos abajo'],['Volver a transcribir Seis Manuel con MuScriptor','Daniel · medir tiempo en la GPU, intensidades y Trompa 1-4'],['Revisar el resultado y apuntar fallos','juntos · intercambios entre instrumentos parecidos']]},
+ {t:'Después',c:'',s:[['Seleccionar compases con el ratón y moverlos de parte','con deshacer de verdad'],['Compás 2/4, 6/8 y cambios de compás en audio','hoy solo 3/4 y 4/4 automático'],['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo']]},
+ {t:'Más adelante',c:'',s:[['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → solfa','con migración de ajustes']]}
+];
+const H=[
+ ['0.14.0','14-dic','Nombre nuevo «UMT - Solfa», repositorio, memoria del proyecto y este mapa.'],
+ ['0.13.0','2-dic','Intensidades medidas, dinámicas, divisi hasta 4, tesituras, canales sin choques, intercambiar compases, caché.'],
+ ['0.12.2','2-dic','MuScriptor grande cabe en 12 GB (float16, pesos en RAM).'],
+ ['0.12.1','29-nov','Guía de transcripción dentro de la app.'],
+ ['0.12.0','29-nov','Motor de alta calidad MuScriptor.'],
+ ['0.11.0','29-nov','Plantilla exacta en castellano y posición estéreo.'],
+ ['0.10.0','29-nov','Timbre con muestras reales, frases enteras, escritura más limpia.'],
+ ['0.9.x','28-nov','PDF vectorial exacto; anacrusa, trinos, compás automático; barras normalizadas.'],
+ ['0.8.0','26-nov','Partitura completa: instrumentos, batería y escritura de copista.'],
+ ['0.1–0.7','nov','Visor, conversor, reproductor, anotaciones, OMR, audio con Basic Pitch, Windows.']
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('figs').innerHTML=F.map(([n,t])=>`<div><b>${n}</b><span>${t}</span></div>`).join('');
+const col={ok:'var(--ok)',par:'var(--par)',pen:'var(--pen)'};
+const cx=600,cy=330;
+let s=`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2438"/><stop offset="1" stop-color="#5b1a2a"/></linearGradient></defs>`;
+for(const b of B){
+ const w=280,lh=26,hy=b.y+46;
+ const ax=b.side==='l'?b.x+w:b.side==='r'?b.x:b.x+130, ay=b.side==='c'?b.y:b.y+18;
+ const sx=b.side==='l'?cx-120:b.side==='r'?cx+120:cx, sy=b.side==='c'?cy+40:cy;
+ const mx=(sx+ax)/2;
+ s+=`<path d="M${sx} ${sy} C ${mx} ${sy}, ${mx} ${ay}, ${ax} ${ay}" fill="none" stroke="var(--wine2)" stroke-width="2.5" opacity=".55"/>`;
+ const done=b.h.filter(x=>x[1]==='ok').length;
+ s+=`<rect x="${b.x}" y="${b.y}" width="${b.side==='c'?260:w}" height="36" rx="18" fill="var(--wine2)"/><text x="${b.x+18}" y="${b.y+24}" fill="#fff" font-family="Inter,sans-serif" font-size="16" font-weight="600">${esc(b.t)}</text><text x="${b.x+(b.side==='c'?260:w)-16}" y="${b.y+24}" fill="#f0d79f" font-family="Inter,sans-serif" font-size="13" text-anchor="end">${done}/${b.h.length}</text>`;
+ b.h.forEach(([t,st],i)=>{const yy=hy+i*lh+8;s+=`<circle cx="${b.x+14}" cy="${yy-5}" r="6" fill="${col[st]}"/><text x="${b.x+28}" y="${yy}" fill="currentColor" font-family="Inter,sans-serif" font-size="14">${esc(t)}</text>`});
+}
+s+=`<rect x="${cx-120}" y="${cy-40}" width="240" height="80" rx="40" fill="url(#g)"/><text x="${cx}" y="${cy-2}" text-anchor="middle" fill="#fff" font-family="'Young Serif',Georgia,serif" font-size="26">UMT - Solfa</text><text x="${cx}" y="${cy+22}" text-anchor="middle" fill="#e0a83c" font-family="Inter,sans-serif" font-size="13">versión 0.14.0</text>`;
+const mm=document.getElementById('mm');mm.style.color='var(--ink)';mm.innerHTML=s;
+document.getElementById('bars').innerHTML=M.map(([t,p,v,n,hi])=>`<div class="bar${hi?' hi':''}"><div class="t">${esc(t)}<small>${esc(n)}</small></div><div class="tr"><i style="width:${p}%"></i></div><div class="v">${esc(v)}</div></div>`).join('');
+document.getElementById('lanes').innerHTML=L.map(l=>`<div class="lane ${l.c}"><h3>${esc(l.t)}</h3>${l.s.map(([b,n])=>`<div class="step"><b>${esc(b)}</b><span>${esc(n)}</span></div>`).join('')}</div>`).join('');
+document.getElementById('hist').innerHTML=H.map(([v,d,t])=>`<div class="hrow"><b>${esc(v)}</b><span>${esc(d)}</span><p>${esc(t)}</p></div>`).join('');
+document.addEventListener('click',async e=>{const b=e.target.closest('button[data-c]');if(!b)return;const t=document.getElementById(b.dataset.c).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selecciónalo'}setTimeout(()=>b.textContent='Copiar',1800)});
+}
+</script>
+</body>
+</html>

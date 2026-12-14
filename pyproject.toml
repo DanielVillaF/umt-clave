@@ -1,0 +1,49 @@
+[project]
+name = "partituras"
+version = "0.14.0"
+description = "Lector, visor y conversor de partituras (MusicXML, MIDI, ABC, MEI → PDF, MIDI, MusicXML…)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dependencies = [
+  "verovio>=6.0",      # LGPL-3.0 — motor de grabado y MIDI
+  "music21>=9.1",      # BSD-3   — MIDI/ABC/MEI → MusicXML
+  "cairosvg>=2.7",     # LGPL-3.0 — SVG → PDF
+  "pypdf>=5.0",        # BSD-3   — unir páginas PDF, capa de anotaciones
+  "pypdfium2>=4.30",   # Apache-2.0/BSD-3 — ver PDF (motor PDF de Chrome)
+  "pillow>=10.0",      # HPND    — imágenes PNG/JPG
+  "fonttools>=4.50",   # MIT     — extraer la fuente SMuFL de Verovio para el PDF
+  "brotli>=1.1",       # MIT     — necesario para leer WOFF2
+]
+
+[project.optional-dependencies]
+gui = [
+  "pywebview>=5.3",    # BSD-3
+  "qtpy>=2.4",
+  "PySide6>=6.7",      # LGPL-3.0 — Qt + QtWebEngine incluidos en la app
+]
+omr = [
+  "homr[cpu]>=0.7,<0.8",  # AGPL-3.0 — reconocimiento de notas en PDF/imagen (modelos ONNX, solo CPU)
+]
+audio = [                 # transcripción de audio (el modelo Basic Pitch, Apache-2.0, va dentro del paquete)
+  "onnxruntime>=1.17",    # MIT
+  "soundfile>=0.12",      # BSD-3 (lleva libsndfile, LGPL-2.1: WAV, FLAC, OGG, MP3, AIFF)
+  "soxr>=0.3",            # LGPL-2.1 — cambio de frecuencia de muestreo
+  "mido>=1.3",            # MIT     — escribir el MIDI
+]
+dev = ["pytest>=8", "pyinstaller>=6.10", "mido>=1.3"]
+
+[project.scripts]
+partituras = "partituras.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/partituras"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["slow: reconocimiento de notas real (descarga modelos la primera vez; ~1 min)"]

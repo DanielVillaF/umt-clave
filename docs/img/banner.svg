@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="UMT - Solfa">
+  <rect width="1200" height="300" fill="#5b1a2a"/>
+  <g stroke="#f4efe6" stroke-opacity=".28" stroke-width="2">
+    <line x1="690" y1="96" x2="1200" y2="96"/><line x1="690" y1="122" x2="1200" y2="122"/>
+    <line x1="690" y1="148" x2="1200" y2="148"/><line x1="690" y1="174" x2="1200" y2="174"/>
+    <line x1="690" y1="200" x2="1200" y2="200"/>
+  </g>
+  <g fill="#f4efe6" fill-opacity=".9">
+    <ellipse cx="760" cy="161" rx="15" ry="11" transform="rotate(-20 760 161)"/>
+    <ellipse cx="830" cy="135" rx="15" ry="11" transform="rotate(-20 830 135)"/>
+    <ellipse cx="900" cy="148" rx="15" ry="11" transform="rotate(-20 900 148)"/>
+    <ellipse cx="970" cy="109" rx="15" ry="11" transform="rotate(-20 970 109)"/>
+    <ellipse cx="1040" cy="122" rx="15" ry="11" transform="rotate(-20 1040 122)"/>
+  </g>
+  <g stroke="#f4efe6" stroke-opacity=".9" stroke-width="3">
+    <line x1="773" y1="157" x2="773" y2="80"/><line x1="843" y1="131" x2="843" y2="60"/>
+    <line x1="913" y1="144" x2="913" y2="60"/><line x1="983" y1="105" x2="983" y2="47"/>
+    <line x1="1053" y1="118" x2="1053" y2="34"/>
+  </g>
+  <path d="M773 80 L843 60 L843 70 L773 90 Z M913 60 L1053 34 L1053 44 L913 70 Z" fill="#e0a83c"/>
+  <text x="64" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="700" fill="#f4efe6">UMT - Solfa</text>
+  <text x="66" y="200" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" fill="#f4efe6" fill-opacity=".85">Leer, escuchar y convertir partituras</text>
+</svg>

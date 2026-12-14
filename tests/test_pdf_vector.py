@@ -1,0 +1,69 @@
+"""Lectura exacta de PDF vectoriales (MuseScore 3.6, fuente Leland) frente a la partitura de origen."""
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+DATA = Path(__file__).parent / "data" / "vector"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "pdf-vector-benchmark"))
+
+pdfium = pytest.importorskip("pypdfium2")
+
+
+def _read(name):
+    from partituras.core import pdf_vector as pv
+    res = pv.read(DATA / f"{name}.pdf")
+    assert res is not None, "debería leerse como PDF vectorial"
+    return res
+
+
+@pytest.mark.parametrize("name,min_f1", [("coral", 0.99), ("piano", 0.95), ("cambios", 0.9)])
+def test_notes_match_reference(name, min_f1):
+    from bench import compare
+    res = _read(name)
+    r = compare(res.musicxml, DATA / f"{name}.ref.musicxml")
+    assert r["parts"][0] == r["parts"][1]
+    assert r["measures"][0] == r["measures"][1]
+    assert r["time_ok"] == 1.0
+    assert r["key_ok"] >= 0.98
+    assert r["stems"] >= 0.98
+    assert r["f1"] >= min_f1, r
+
+
+def test_meter_changes_and_system_breaks():
+    res = _read("cambios")
+    root = ET.fromstring(res.musicxml)
+    times = {f"{t.findtext('beats')}/{t.findtext('beat-type')}" for t in root.iter("time")}
+    assert len(times) >= 4                      # la pieza cambia de compás muchas veces
+    assert root.find(".//software").text == "Partituras OMR"   # el render respeta los saltos originales
+    assert root.find(".//print[@new-system='yes']") is not None
+
+
+def test_piano_is_one_part_with_two_staves():
+    res = _read("piano")
+    root = ET.fromstring(res.musicxml)
+    assert len(root.findall("part")) == 1
+    assert root.findtext(".//staves") == "2"
+    stems = {n.findtext("stem") for n in root.iter("note") if n.find("stem") is not None}
+    assert stems == {"up", "down"}
+
+
+def test_scanned_or_plain_pdf_is_not_vector(tmp_path):
+    """Un PDF sin fuente musical (p. ej. escaneado) no se lee así: se usa el OMR por imagen."""
+    from PIL import Image
+
+    from partituras.core import pdf_vector as pv
+    img = Image.new("RGB", (600, 800), "white")
+    p = tmp_path / "escaneo.pdf"
+    img.save(p)
+    assert pv.read(p) is None
+
+
+def test_recognize_uses_vector_reader_without_homr(monkeypatch):
+    """omr.recognize no necesita el motor de imagen para un PDF vectorial (ni descargar modelos)."""
+    from partituras.core import omr
+    monkeypatch.setattr(omr, "available", lambda: False)
+    res = omr.recognize(DATA / "coral.pdf")
+    assert "Lectura exacta" in res.warnings[0]
+    assert "<part " in res.musicxml or "<part id" in res.musicxml

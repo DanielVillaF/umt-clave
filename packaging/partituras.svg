@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="48" fill="#1d1f24"/>
+  <g stroke="#e6e6e6" stroke-width="5">
+    <line x1="40" y1="80" x2="216" y2="80"/><line x1="40" y1="104" x2="216" y2="104"/>
+    <line x1="40" y1="128" x2="216" y2="128"/><line x1="40" y1="152" x2="216" y2="152"/>
+    <line x1="40" y1="176" x2="216" y2="176"/>
+  </g>
+  <g fill="#5b8def">
+    <ellipse cx="100" cy="164" rx="20" ry="14" transform="rotate(-20 100 164)"/>
+    <ellipse cx="164" cy="140" rx="20" ry="14" transform="rotate(-20 164 140)"/>
+    <rect x="114" y="62" width="7" height="100"/><rect x="178" y="38" width="7" height="100"/>
+    <polygon points="114,62 185,38 185,56 114,80"/>
+  </g>
+</svg>

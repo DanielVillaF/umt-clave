@@ -1,0 +1,718 @@
+"""App de escritorio: ventana nativa (pywebview + Qt) con la UI en HTML.
+Sin servidor ni navegador: la UI llama a Python directamente vía window.pywebview.api."""
+from __future__ import annotations
+
+import base64
+import functools
+import logging
+import os
+import sys
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from pathlib import Path
+
+import webview
+
+from . import __version__
+from .core import (
+    OUTPUT,
+    PAGE_OUTPUTS,
+    LoadError,
+    PageDoc,
+    PageDocError,
+    Renderer,
+    Score,
+    UnsupportedFormat,
+    export,
+    omr,
+    open_document,
+    recent,
+    thumbs,
+)
+from .core import annotations as ann
+from .core import instruments as inst
+from .core.export import to_mxl
+from .core.formats import INPUT
+from .core import transcribe as tr
+from .core.instrument_classes import ENSEMBLES
+from .core.omr_fix import clear_review_marks, review_marks
+from .core.tempo import set_tempo
+
+log = logging.getLogger("partituras")
+
+# Compatibilidad pywebview 5.x / 6.x
+_OPEN = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
+_SAVE = getattr(getattr(webview, "FileDialog", None), "SAVE", None) or webview.SAVE_DIALOG
+SCORE_VIEWBOX = (2100, 2970)  # A4 en unidades Verovio (ver core/render.py)
+
+
+class Api:
+    """Todo método público es invocable desde JS y devuelve datos serializables a JSON."""
+
+    def __init__(self):
+        self._window: webview.Window | None = None
+        self._doc: Score | PageDoc | None = None
+        self._renderer: Renderer | None = None
+        self._path: Path | None = None
+        self._notes: dict = {"version": 1, "pages": {}}
+        self._tempo_edited = False
+        self._overrides: dict[str, int] = {}
+        self._parts: list[inst.PartSound] = []
+        self._dirty = False          # cambios de tempo/instrumento sin guardar (las anotaciones se guardan solas)
+        self._quit_ok = False
+        self._omr: dict = {"state": "idle"}
+        self._tr: dict = {"state": "idle"}
+        self._tr_cancel = threading.Event()
+        self._omr_cancel = threading.Event()
+        self._io = threading.Lock()
+
+    def bind(self, window: webview.Window) -> None:
+        self._window = window
+
+    def info(self) -> dict:
+        return {"version": __version__, "engine": getattr(webview, "renderer", "?"),
+                "sounds": inst.catalog(), "home": str(Path.home()), "windows": os.name == "nt"}
+
+    # --- abrir ---------------------------------------------------------
+    def open_dialog(self) -> dict:
+        exts = ";".join(f"*{e}" for e in INPUT)  # pywebview exige ";" como separador
+        audio = ";".join(f"*{e}" for e in tr.AUDIO_EXT)
+        res = self._window.create_file_dialog(_OPEN, file_types=(
+            f"Partituras y audio ({exts};{audio})", f"Partituras ({exts})", f"Audio para transcribir ({audio})",
+            "Todos (*.*)"))
+        if not res:
+            return {"cancelled": True}
+        return self.open_path(res[0])
+
+    def open_path(self, path: str) -> dict:
+        if Path(path).suffix.lower() in tr.AUDIO_EXT:
+            return self.audio_info(path)   # el audio no se abre: se ofrece transcribirlo
+        try:
+            doc = open_document(path)
+            self._overrides = {}
+            self._parts = self._prepare_instruments(doc) if isinstance(doc, Score) else []
+            renderer = Renderer(doc) if isinstance(doc, Score) else None
+        except (LoadError, UnsupportedFormat, PageDocError, RuntimeError, ValueError) as e:
+            return {"error": str(e)}
+        old = self._doc
+        self._doc, self._renderer, self._path = doc, renderer, Path(path)
+        if isinstance(old, PageDoc) and old is not doc:
+            threading.Thread(target=self._close_later, args=(old,), daemon=True, name="thumb").start()
+        self._notes = ann.load(path)
+        self._tempo_edited = False
+        self._dirty = False
+        recent.add(path, doc.source_fmt, renderer.pages if renderer else doc.pages)
+        self._refresh_thumb()
+        self._window.title = f"{doc.name} — UMT - Solfa"
+        return self._meta()
+
+    def _meta(self) -> dict:
+        doc = self._doc
+        if isinstance(doc, PageDoc):
+            return {"name": doc.name, "file": self._path.name, "path": str(self._path), "dirty": False,
+                "omr": self.omr_status(), "kind": "pages", "format": doc.source_fmt,
+                    "pages": [{"w": w, "h": h} for w, h in doc.sizes],
+                    "outputs": self._outputs(PAGE_OUTPUTS), "annotations": self._notes}
+        r = self._renderer
+        return {"name": doc.name, "file": self._path.name, "path": str(self._path), "dirty": self._dirty,
+                "saveInPlace": self._can_save_in_place(), "kind": "score", "format": doc.source_fmt,
+                "pages": [{"w": SCORE_VIEWBOX[0], "h": SCORE_VIEWBOX[1]}] * r.pages,
+                "outputs": self._outputs(list(OUTPUT)), "annotations": self._notes,
+                "tempoEdited": self._tempo_edited, "parts": [p.as_dict() for p in self._parts],
+                "reviewMarks": review_marks(doc.data) if doc.vrv_fmt == "musicxml" else 0}
+
+    def _prepare_instruments(self, doc: Score) -> list[inst.PartSound]:
+        """MusicXML (y MIDI, que llega convertido): se completa con el sonido de cada parte.
+        ABC/MEI/Humdrum se muestran tal cual (Verovio los toca con piano) hasta que se elige un sonido."""
+        if doc.vrv_fmt == "musicxml":
+            xml, parts = inst.apply(doc.musicxml(), self._overrides)
+            doc.replace_musicxml(xml)
+            return parts
+        parts = inst.analyze(doc.musicxml())
+        for p in parts:
+            p.program, p.channel, p.source = 0, 1, "por defecto"
+        return parts
+
+    @staticmethod
+    def _outputs(ids: list[str]) -> list[dict]:
+        return [{"id": k, "ext": OUTPUT[k][0], "label": OUTPUT[k][1], "losses": OUTPUT[k][2]} for k in ids]
+
+    def page(self, n: int) -> dict:
+        n = int(n)
+        if isinstance(self._doc, PageDoc):
+            return {"img": self._doc.png_data_url(n)}
+        if self._renderer:
+            return {"svg": self._renderer.svg(n)}
+        return {}
+
+    # --- reproductor y tempo -------------------------------------------
+    def playback(self) -> dict:
+        if not self._renderer:
+            return {"error": "La reproducción necesita una partitura con notas (no un PDF o una imagen)"}
+        data = self._renderer.playback()
+        data["midi"] = base64.b64encode(self._renderer.midi()).decode()
+        return data
+
+    def set_tempo(self, bpm: float) -> dict:
+        if not isinstance(self._doc, Score):
+            return {"error": "Solo se puede cambiar el tempo de una partitura con notas"}
+        try:
+            xml = set_tempo(self._doc.musicxml(), float(bpm))
+            self._doc.replace_musicxml(xml)
+            self._renderer = Renderer(self._doc)
+        except (ValueError, RuntimeError) as e:
+            return {"error": f"No se pudo cambiar el tempo: {e}"}
+        self._tempo_edited = True
+        self._dirty = True
+        self._update_title()
+        return self._meta()
+
+    def score_outline(self) -> dict:
+        """Partes y compases de la partitura abierta (diálogo «Intercambiar compases»)."""
+        from .core.edit import EditError, outline
+        if not isinstance(self._doc, Score):
+            return {"error": "Solo en partituras con notas"}
+        try:
+            return outline(self._doc.musicxml())
+        except EditError as e:
+            return {"error": str(e)}
+
+    def swap_measures(self, part_a: str, part_b: str, first: str, last: str) -> dict:
+        """Intercambia el contenido de los compases first…last entre dos partes (repetirlo lo deshace)."""
+        from .core.edit import EditError, swap_measures
+        if not isinstance(self._doc, Score):
+            return {"error": "Solo se puede editar una partitura con notas"}
+        try:
+            xml = swap_measures(self._doc.musicxml(), str(part_a), str(part_b), str(first), str(last))
+            self._doc.replace_musicxml(xml)
+            self._renderer = Renderer(self._doc)
+        except EditError as e:
+            return {"error": str(e)}
+        except (ValueError, RuntimeError) as e:
+            return {"error": f"No se pudo hacer el intercambio: {e}"}
+        self._dirty = True
+        self._update_title()
+        return self._meta()
+
+    def clear_review_marks(self) -> dict:
+        """Quita el color naranja/rojo que deja el reconocimiento en las notas a revisar."""
+        if not isinstance(self._doc, Score) or self._doc.vrv_fmt != "musicxml":
+            return {"error": "Esta partitura no tiene marcas de revisión"}
+        self._doc.replace_musicxml(clear_review_marks(self._doc.data))
+        self._renderer = Renderer(self._doc)
+        self._dirty = True
+        self._update_title()
+        return self._meta()
+
+    def set_instrument(self, part_id: str, program: int) -> dict:
+        if not isinstance(self._doc, Score):
+            return {"error": "Solo se puede cambiar el instrumento de una partitura con notas"}
+        program = int(program)
+        if not (program == inst.DRUMS or 0 <= program <= 127):
+            return {"error": "Sonido no válido"}
+        try:
+            self._overrides[str(part_id)] = program
+            if self._doc.vrv_fmt != "musicxml":  # ABC/MEI → MusicXML, como al cambiar el tempo
+                self._doc.replace_musicxml(self._doc.musicxml())
+            self._parts = self._prepare_instruments(self._doc)
+            self._renderer = Renderer(self._doc)
+        except (ValueError, RuntimeError) as e:
+            return {"error": f"No se pudo cambiar el instrumento: {e}"}
+        self._dirty = True
+        self._update_title()
+        return self._meta()
+
+    # --- anotaciones ---------------------------------------------------
+    def save_annotations(self, data: dict) -> dict:
+        if not self._path:
+            return {"error": "No hay ninguna partitura abierta"}
+        self._notes = data
+        try:
+            with self._io:
+                where = ann.save(self._path, data)
+        except OSError as e:
+            return {"error": f"No se pudieron guardar las anotaciones: {e}"}
+        self._refresh_thumb()
+        return {"saved": str(where) if where else None}
+
+    # --- guardar, cerrar, salir ----------------------------------------
+    def _update_title(self) -> None:
+        if self._window and self._doc:
+            self._window.title = f"{'• ' if self._dirty else ''}{self._doc.name} — UMT - Solfa"
+
+    def _can_save_in_place(self) -> bool:
+        return isinstance(self._doc, Score) and self._doc.source_fmt in ("musicxml", "mxl")
+
+    def _write_score(self, target: Path) -> None:
+        xml = self._doc.musicxml()
+        data = to_mxl(xml) if target.suffix.lower() == ".mxl" else xml.encode("utf-8")
+        tmp = target.with_name(target.name + ".tmp")
+        tmp.write_bytes(data)
+        tmp.replace(target)
+
+    def save(self) -> dict:
+        """Guardar: sobrescribe el MusicXML original (con copia .bak la primera vez).
+        MIDI/ABC/MEI no se sobrescriben: se pide «Guardar como» en MusicXML."""
+        if not self._doc:
+            return {"error": "No hay ninguna partitura abierta"}
+        if isinstance(self._doc, PageDoc):
+            return {"saved": str(self._path), "note": "Las anotaciones se guardan solas al dibujar"}
+        if not self._can_save_in_place():
+            return {"needsSaveAs": True}
+        if not self._dirty:
+            return {"saved": str(self._path), "note": "No hay cambios que guardar"}
+        backup = self._path.with_name(self._path.name + ".bak")
+        try:
+            with self._io:
+                if not backup.exists():
+                    backup.write_bytes(self._path.read_bytes())
+                self._write_score(self._path)
+        except OSError as e:
+            return {"error": f"No se pudo guardar: {e}"}
+        self._dirty = False
+        self._update_title()
+        self._refresh_thumb()
+        return {"saved": str(self._path), "backup": str(backup)}
+
+    def save_as(self) -> dict:
+        if not isinstance(self._doc, Score):
+            return {"error": "«Guardar como» es para partituras con notas; un PDF se exporta con Exportar"}
+        res = self._window.create_file_dialog(
+            _SAVE, directory=str(self._path.parent), save_filename=f"{self._doc.name}.mxl",
+            file_types=("MusicXML comprimido (*.mxl)", "MusicXML (*.musicxml)"))
+        if not res:
+            return {"cancelled": True}
+        target = Path(res if isinstance(res, str) else res[0])
+        if target.suffix.lower() not in (".mxl", ".musicxml", ".xml"):
+            target = target.with_suffix(".mxl")
+        try:
+            with self._io:
+                self._write_score(target)
+                if ann.has_any(self._notes):  # las anotaciones acompañan a la copia nueva
+                    ann.save(target, self._notes)
+        except OSError as e:
+            return {"error": f"No se pudo guardar: {e}"}
+        # A partir de aquí se trabaja sobre el archivo nuevo
+        self._path = target
+        self._doc.name = target.stem
+        self._doc.source_fmt = "mxl" if target.suffix.lower() == ".mxl" else "musicxml"
+        self._dirty = False
+        self._update_title()
+        recent.add(target, self._doc.source_fmt, self._renderer.pages)
+        self._refresh_thumb()
+        return {"saved": str(target), "meta": self._meta()}
+
+    @staticmethod
+    def _close_later(doc) -> None:
+        """Cierra un PDF anterior cuando termine su miniatura (los hilos «thumb» lo pueden estar usando)."""
+        for t in threading.enumerate():
+            if t.name == "thumb" and t is not threading.current_thread():
+                t.join(30)
+        doc.close()
+
+    def close_doc(self) -> dict:
+        if isinstance(self._doc, PageDoc):
+            threading.Thread(target=self._close_later, args=(self._doc,), daemon=True, name="thumb").start()
+        self._doc = self._renderer = self._path = None
+        self._notes, self._dirty, self._parts = {"version": 1, "pages": {}}, False, []
+        self._window.title = "UMT - Solfa"
+        return {"closed": True}
+
+    def is_dirty(self) -> bool:
+        return self._dirty
+
+    def quit(self, force: bool = False) -> dict:
+        if self._dirty and not force:
+            return {"dirty": True}
+        self._quit_ok = True
+        threading.Thread(target=self._window.destroy, daemon=True).start()
+        return {"quitting": True}
+
+    def on_closing(self):
+        """Botón ✕ de la ventana: la interfaz guarda lo pendiente y pregunta si hay cambios."""
+        if self._quit_ok:
+            return True
+        threading.Thread(target=lambda: self._window.evaluate_js("app.requestQuit()"), daemon=True).start()
+        return False
+
+    # --- reconocimiento de notas (OMR) -----------------------------------
+    def omr_status(self) -> dict:
+        ok = omr.available()
+        return {"available": ok, "ready": ok and omr.models_ready(), "downloadMB": 135,
+                "running": self._omr.get("state") in ("running",)}
+
+    def omr_start(self) -> dict:
+        if not isinstance(self._doc, PageDoc):
+            return {"error": "El reconocimiento de notas es para PDF e imágenes"}
+        if not omr.available():
+            return {"error": "El reconocimiento de notas no está instalado en esta copia de la app"}
+        if self._omr.get("state") == "running":
+            return {"error": "Ya hay un reconocimiento en marcha"}
+        src = self._path
+        self._omr_cancel.clear()
+        self._omr = {"state": "running", "msg": "Empezando…", "frac": 0.0, "src": str(src), "pages": self._doc.pages}
+
+        def progress(msg, frac):
+            self._omr.update(msg=msg, frac=round(frac, 3))
+
+        def work():
+            try:
+                res = omr.recognize(src, progress, self._omr_cancel)
+                out = self._omr_target(src)
+                out.write_bytes(to_mxl(res.musicxml))
+                self._omr = {"state": "done", "result": str(out), "src": str(src), "pages": res.pages,
+                             "warnings": res.warnings, "frac": 1.0, "msg": "Terminado"}
+            except omr.Cancelled:
+                self._omr = {"state": "cancelled", "src": str(src)}
+            except Exception as e:  # noqa: BLE001 — se muestra al usuario
+                log.exception("OMR")
+                self._omr = {"state": "error", "src": str(src), "error": str(e)}
+        threading.Thread(target=work, daemon=True, name="omr").start()
+        return {"started": True}
+
+    @staticmethod
+    def _omr_target(src: Path) -> Path:
+        return Api._derived_target(src, "reconocido", ".mxl")
+
+    @staticmethod
+    def _derived_target(src: Path, tag: str, ext: str) -> Path:
+        """«obra.pdf» → «obra (reconocido).mxl» al lado (o «(reconocido 2)»…); si la carpeta no se
+        puede escribir, en ~/Partituras."""
+        folder = src.parent if os.access(src.parent, os.W_OK) else Path.home() / "Partituras"
+        folder.mkdir(parents=True, exist_ok=True)
+        target, n = folder / f"{src.stem} ({tag}){ext}", 2
+        while target.exists() or target.with_suffix(".mid").exists():
+            target, n = folder / f"{src.stem} ({tag} {n}){ext}", n + 1
+        return target
+
+    def omr_progress(self) -> dict:
+        return {k: v for k, v in self._omr.items()}
+
+    def omr_cancel(self) -> dict:
+        self._omr_cancel.set()
+        return {"cancelling": True}
+
+    def omr_ack(self) -> dict:
+        """La interfaz ya mostró el resultado: vuelve a reposo."""
+        if self._omr.get("state") != "running":
+            self._omr = {"state": "idle"}
+        return {"ok": True}
+
+    # --- transcripción de audio -----------------------------------------
+    def audio_dialog(self) -> dict:
+        audio = ";".join(f"*{e}" for e in tr.AUDIO_EXT)
+        res = self._window.create_file_dialog(_OPEN, file_types=(f"Audio ({audio})", "Todos (*.*)"))
+        if not res:
+            return {"cancelled": True}
+        return self.audio_info(res[0])
+
+    def audio_info(self, path: str) -> dict:
+        p = Path(path)
+        if not tr.available():
+            return {"error": "La transcripción de audio no está instalada en esta copia de la app"}
+        try:
+            import soundfile as sf
+            info = sf.info(str(p))
+        except Exception as e:  # noqa: BLE001
+            return {"error": f"No se puede leer «{p.name}» como audio: {e}"}
+        return {"audio": True, "path": str(p), "file": p.name, "name": p.stem,
+                "duration": round(info.duration, 1), "sampleRate": info.samplerate, "channels": info.channels,
+                "instruments": [{"key": i.key, "label": i.label} for i in tr.INSTRUMENTS.values()],
+                "ensembles": [{"key": k, "label": v[0]} for k, v in ENSEMBLES.items()],
+                "running": self._tr.get("state") == "running"}
+
+    def open_url(self, url: str) -> dict:
+        """Abre una página en el navegador (solo https: lo usa la guía de transcripción)."""
+        import webbrowser
+        url = str(url or "")
+        if not url.startswith("https://") or any(c in url for c in " \n\r\t\"'<>"):
+            return {"ok": False}
+        try:
+            return {"ok": bool(webbrowser.open(url))}
+        except Exception:  # noqa: BLE001
+            return {"ok": False}
+
+    def copy_text(self, text: str) -> dict:
+        """Copia al portapapeles del sistema (el del motor web no siempre está permitido)."""
+        import shutil
+        import subprocess
+        text = str(text or "")[:2000]
+        if os.name == "nt":
+            cmds = [(["clip"], text.encode("utf-16-le"))]
+        else:
+            cmds = [(["wl-copy"], text.encode()), (["xclip", "-selection", "clipboard"], text.encode()),
+                    (["xsel", "--clipboard", "--input"], text.encode())]
+        for cmd, data in cmds:
+            if shutil.which(cmd[0]):
+                try:
+                    subprocess.run(cmd, input=data, timeout=5, check=True,
+                                   creationflags=0x08000000 if os.name == "nt" else 0)
+                    return {"ok": True}
+                except Exception:  # noqa: BLE001
+                    continue
+        return {"ok": False}
+
+    def hq_status(self) -> dict:
+        """¿Está listo el motor de alta calidad (MuScriptor)? Qué falta, si falta algo."""
+        from .core import muscriptor as ms
+        return ms.status()
+
+    def lineup_check(self, text: str) -> dict:
+        """Lo que la app entiende de la plantilla escrita (para mostrarlo mientras se escribe)."""
+        from .core import lineup as lu
+        try:
+            seats = lu.parse(str(text or "")[:500])
+        except ValueError as e:
+            return {"error": str(e)}
+        return {"seats": [(f"{st.count} × " if st.count > 1 else "") + st.name for st in seats]}
+
+    def transcribe_start(self, path: str, options: dict) -> dict:
+        if self._tr.get("state") == "running":
+            return {"error": "Ya hay una transcripción en marcha"}
+        src = Path(path)
+        try:
+            tempo = float(options.get("tempo") or 0) or None
+            ens = str(options.get("ensemble", "auto"))
+            if ens not in ENSEMBLES:
+                raise ValueError(ens)
+            lineup = str(options.get("lineup", "") or "")[:500]
+            if lineup.strip():
+                from .core import lineup as lu
+                lu.parse(lineup)
+            engine = str(options.get("engine", "estandar"))
+            hq_model = str(options.get("hqModel", "medium"))
+            if engine not in ("estandar", "muscriptor") or hq_model not in ("small", "medium", "large"):
+                raise ValueError(f"{engine}/{hq_model}")
+            opts = tr.Options(instrument=str(options.get("instrument", "todos")), ensemble=ens, lineup=lineup,
+                              engine=engine, hq_model=hq_model,
+                              time_signature=str(options.get("timeSignature", "auto")),
+                              tempo=tempo if tempo and 30 <= tempo <= 300 else None,
+                              sensitivity=float(options.get("sensitivity", 0.5)),
+                              grid=int(options.get("grid", 4)), title=src.stem)
+            if opts.time_signature not in ("auto", "4/4", "3/4", "2/4", "6/8", "2/2", "12/8", "9/8"):
+                raise ValueError(opts.time_signature)
+        except (TypeError, ValueError) as e:
+            return {"error": f"Opciones no válidas: {e}"}
+        self._tr_cancel.clear()
+        self._tr = {"state": "running", "msg": "Empezando…", "frac": 0.0, "src": str(src)}
+
+        def progress(msg, frac):
+            self._tr.update(msg=msg, frac=round(frac, 3))
+
+        def work():
+            try:
+                res = tr.transcribe(src, opts, progress, self._tr_cancel)
+                mxl = self._derived_target(src, "transcrito", ".mxl")
+                mxl.write_bytes(to_mxl(res.musicxml))
+                mid = mxl.with_suffix(".mid")
+                mid.write_bytes(res.midi)
+                self._tr = {"state": "done", "result": str(mxl), "midi": str(mid), "src": str(src),
+                            "notes": res.notes, "tempo": res.tempo, "key": res.key, "polyphony": res.polyphony,
+                            "instrument": res.instrument, "warnings": res.warnings, "frac": 1.0,
+                            "parts": res.parts}
+            except tr.TranscribeError as e:
+                self._tr = {"state": "cancelled" if str(e) == "Cancelado" else "error", "src": str(src),
+                            "error": str(e)}
+            except Exception as e:  # noqa: BLE001 — se muestra al usuario
+                log.exception("transcripción")
+                self._tr = {"state": "error", "src": str(src), "error": str(e)}
+        threading.Thread(target=work, daemon=True, name="transcribe").start()
+        return {"started": True}
+
+    def transcribe_progress(self) -> dict:
+        return dict(self._tr)
+
+    def transcribe_cancel(self) -> dict:
+        self._tr_cancel.set()
+        return {"cancelling": True}
+
+    def transcribe_ack(self) -> dict:
+        if self._tr.get("state") != "running":
+            self._tr = {"state": "idle"}
+        return {"ok": True}
+
+    # --- recientes -----------------------------------------------------
+    def _refresh_thumb(self) -> None:
+        doc, r, path = self._doc, self._renderer, self._path
+        if not doc or not path:
+            return
+
+        def work():
+            try:
+                thumbs.make(path, doc, r)
+            except Exception:  # noqa: BLE001 — una miniatura que falla no debe molestar
+                log.debug("miniatura", exc_info=True)
+        threading.Thread(target=work, daemon=True, name="thumb").start()
+
+    def recent_list(self) -> list[dict]:
+        items = recent.list_items()
+        for e in items:
+            e["thumb"] = thumbs.cached(e["path"]) if e["exists"] else None
+        return items
+
+    def recent_remove(self, path: str) -> list[dict]:
+        recent.remove(path)
+        return self.recent_list()
+
+    def recent_pin(self, path: str, pinned: bool) -> list[dict]:
+        recent.set_pinned(path, pinned)
+        return self.recent_list()
+
+    def recent_clear(self) -> list[dict]:
+        recent.clear(keep_pinned=True)
+        return self.recent_list()
+
+    def open_folder(self, path: str) -> dict:
+        """Abre la carpeta del archivo en el gestor de archivos del sistema."""
+        from .core.sysdirs import show_in_file_manager
+        folder = Path(path).parent
+        if not folder.exists():
+            return {"error": f"La carpeta ya no existe: {folder}"}
+        show_in_file_manager(Path(path))
+        return {"ok": True}
+
+    # --- exportar ------------------------------------------------------
+    def export_dialog(self, fmt: str) -> dict:
+        if not self._doc:
+            return {"error": "No hay ninguna partitura abierta"}
+        ext, label, losses = OUTPUT[fmt]
+        suffix = ".sibelius" if fmt == "sibelius" else (".anotado" if fmt == "pdf" and ann.has_any(self._notes) else "")
+        res = self._window.create_file_dialog(
+            _SAVE, directory=str(self._path.parent), save_filename=f"{self._doc.name}{suffix}{ext}")
+        if not res:
+            return {"cancelled": True}
+        target = res if isinstance(res, str) else res[0]
+        try:
+            out = export(self._doc, fmt, target, self._renderer, self._notes)
+        except Exception as e:  # noqa: BLE001 — se muestra al usuario
+            log.exception("export")
+            return {"error": f"{label}: {e}"}
+        return {"path": str(out), "label": label, "losses": losses}
+
+
+BACKGROUND = ("thumb", "omr")   # hilos de trabajo con código nativo (cairo, onnxruntime)
+
+
+def wait_background(timeout: float = 5.0) -> None:
+    """Espera a los hilos de trabajo antes de que Python se apague: si el intérprete se cierra mientras
+    cairo u onnxruntime están a medias, el proceso puede abortar con memoria corrupta."""
+    import time
+    end = time.monotonic() + timeout
+    for t in threading.enumerate():
+        if t.name in BACKGROUND and t.is_alive():
+            t.join(max(0.0, end - time.monotonic()))
+
+
+class _QuietHandler(SimpleHTTPRequestHandler):
+    """Sirve solo la carpeta de la interfaz. Sin listados de directorio ni registros en consola."""
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript",
+                      ".woff2": "font/woff2", ".sf3": "application/octet-stream"}
+
+    def list_directory(self, path):  # noqa: D401
+        self.send_error(404)
+
+    def log_message(self, *args):
+        pass
+
+
+def _serve_ui() -> str:
+    """Servidor HTTP local (127.0.0.1, puerto aleatorio). Hace falta porque el audio (AudioWorklet)
+    y los módulos JS no se pueden cargar desde file:// por seguridad del motor web."""
+    ui_dir = str(resources.files("partituras") / "ui")
+    handler = functools.partial(_QuietHandler, directory=ui_dir)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True, name="ui-http").start()
+    return f"http://127.0.0.1:{server.server_address[1]}/index.html"
+
+
+SELFTEST_JS = r"""
+window.__selftest = "";
+(async () => {
+  const r = { motorWeb: (await app.api.info()).engine };
+  try { r.audio = await audio.init(); } catch (e) { r.audio = "error: " + e; }
+  r.audioWorklet = typeof AudioWorkletNode !== "undefined";
+  try { await document.fonts.load('16px "Plex Cond"'); } catch (e) {}
+  r.fuente = document.fonts.check('16px "Plex Cond"');
+  const o = await app.api.omr_status(); r.reconocedor = o.available ? (o.ready ? "listo" : "instalado (modelos sin descargar)") : "no instalado";
+  window.__selftest = JSON.stringify(r);
+})();
+"ok";
+"""
+
+
+def run(initial: str | None = None, debug: bool = False, selftest: bool = False) -> None:
+    # Qt aplica el locale del sistema (es_ES → coma decimal) a todo el proceso; las librerías C
+    # que escriben números (Verovio) deben ver "C". Se fija antes de que Qt arranque.
+    os.environ["LC_NUMERIC"] = "C"
+    api = Api()
+    window = webview.create_window("UMT - Solfa", url=_serve_ui(), js_api=api,
+                                   width=1280, height=900, min_size=(760, 520), background_color="#2C2E33")
+    api.bind(window)
+    window.events.closing += api.on_closing
+
+    def on_ready():
+        if selftest:
+            def check():
+                import json
+                import time
+                time.sleep(1.5)
+                try:
+                    window.evaluate_js(SELFTEST_JS)
+                    raw = ""
+                    for _ in range(120):  # hasta 30 s (cargar el SoundFont la primera vez)
+                        raw = window.evaluate_js("window.__selftest || ''")
+                        if raw:
+                            break
+                        time.sleep(0.25)
+                    res = json.loads(raw) if raw else {"audio": "sin respuesta"}
+                    ok = res.get("audio") == "soundfont"
+                    line = ("✅" if ok else "⚠️ ") + " Diagnóstico: " + ", ".join(f"{k}={v}" for k, v in res.items())
+                    print(line, flush=True)
+                    if os.environ.get("PARTITURAS_SELFTEST_FILE"):   # el .exe de Windows no tiene consola
+                        Path(os.environ["PARTITURAS_SELFTEST_FILE"]).write_text(line, encoding="utf-8")
+                finally:
+                    api._quit_ok = True   # el diagnóstico cierra sin pasar por «¿guardar cambios?»
+                    window.destroy()
+            threading.Thread(target=check, daemon=True).start()
+            return
+        _enable_drop(window)
+        if initial:
+            window.evaluate_js(f"app.openPath({str(Path(initial).resolve())!r})")
+
+    window.events.loaded += on_ready
+    import atexit
+    atexit.register(wait_background)
+    # PARTITURAS_GUI=gtk permite forzar WebKitGTK si Qt da problemas en tu escritorio
+    webview.start(gui=_pick_gui(), debug=debug)
+
+
+def _pick_gui() -> str:
+    """Motor de la ventana. Qt por defecto; en Windows, si Qt no carga en ese equipo (DLL bloqueada por
+    un antivirus, Windows antiguo, runtime de otro programa…), se usa Edge WebView2, que viene con
+    Windows 10/11. El error real de Qt queda en el log. PARTITURAS_GUI fuerza uno (qt, gtk, edgechromium)."""
+    forced = os.environ.get("PARTITURAS_GUI")
+    if forced:
+        return forced
+    if sys.platform != "win32":
+        return "qt"
+    try:
+        import webview.platforms.qt  # noqa: F401
+        return "qt"
+    except Exception:  # noqa: BLE001 — cualquier fallo de Qt → plan B
+        import traceback
+        print("⚠️ Qt no se pudo cargar; se usa Edge WebView2. Causa:", file=sys.stderr)
+        traceback.print_exc()
+        return "edgechromium"
+
+
+def _enable_drop(window) -> None:
+    """Arrastrar y soltar archivos sobre la ventana (pywebview ≥5 expone la ruta real)."""
+    try:
+        def on_drop(e):
+            files = e.get("dataTransfer", {}).get("files", [])
+            if files and files[0].get("pywebviewFullPath"):
+                window.evaluate_js(f"app.openPath({files[0]['pywebviewFullPath']!r})")
+        window.dom.document.events.drop += webview.dom.DOMEventHandler(on_drop, True, True)
+    except Exception:  # noqa: BLE001 — el DnD es opcional
+        log.debug("drag&drop no disponible", exc_info=True)
