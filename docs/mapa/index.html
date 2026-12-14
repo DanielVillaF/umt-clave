@@ -87,7 +87,7 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: estrenar interfaz y afinar la banda</h2>
+  <h2>Siguiente: estrenar interfaz y leer más compases</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
  </div>
@@ -115,7 +115,8 @@ html{scroll-padding-top:72px}
   <ol class="plan" id="plan"></ol>
   <div class="caps">
    <figure class="big"><img src="img/visor.webp" width="1280" height="900" alt="Visor con un cuarteto de Mozart sonando: las notas que suenan, en rojo"><figcaption>Visor: en rojo, lo que suena; en oro, la herramienta activa</figcaption></figure>
-   <figure><img src="img/inicio.webp" width="1280" height="900" loading="lazy" alt="Pantalla de inicio con panel dorado y partituras recientes"><figcaption>Inicio, con las partituras recientes</figcaption></figure>
+   <figure><img src="img/inicio.webp" width="1280" height="900" loading="lazy" alt="Pantalla de inicio en estilo Cristal, con el escudo de la banda"><figcaption>Inicio, estilo Cristal</figcaption></figure>
+   <figure><img src="img/clasico.webp" width="1280" height="900" loading="lazy" alt="Pantalla de inicio en estilo Clásico"><figcaption>Inicio, estilo Clásico</figcaption></figure>
    <figure><img src="img/mezclador.webp" width="1280" height="900" loading="lazy" alt="Mezclador con una parte silenciada"><figcaption>Mezclador, con una parte silenciada</figcaption></figure>
    <figure><img src="img/transcribir.webp" width="1280" height="900" loading="lazy" alt="Diálogo para transcribir un audio"><figcaption>Transcribir un audio</figcaption></figure>
    <figure><img src="img/oscuro.webp" width="1280" height="900" loading="lazy" alt="Tema oscuro con la partitura también oscurecida"><figcaption>Tema oscuro, con la partitura oscurecida</figcaption></figure>
@@ -176,12 +177,12 @@ claude</pre><button type="button" data-c="c2">Copiar</button></div>
 
 <script>
 {
-const F=[['14','versiones'],['230','pruebas'],['11.400','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const F=[['14','versiones'],['264','pruebas'],['11.400','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
 const B=[
  {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
  {t:'Escuchar',x:40,y:280,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
  {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','pen'],['Editar notas sueltas','pen']]},
- {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8 y cambios de compás','pen']]},
+ {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','pen'],['Cambios de compás y 5/4, 7/8…','pen']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
  {t:'App y plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Repo y Claude Code','ok'],['Interfaz con los colores de la UMT','par']]}
@@ -194,9 +195,10 @@ const M=[
  ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1]
 ];
 const L=[
- {t:'Ahora',c:'now',s:[['Probar la interfaz nueva y sus temas','Daniel · ya está en la app del menú; si le gusta, sale la 0.15.0'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado'],['Afinar lo medido en Seis Manuel','batería demasiado fuerte, sonido del saxo barítono, acordes de Trompeta 4']]},
- {t:'Después',c:'',s:[['Seleccionar compases con el ratón y moverlos de parte','con deshacer de verdad'],['Compás 2/4, 6/8 y cambios de compás en audio','hoy solo 3/4 y 4/4 automático'],['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo']]},
- {t:'Más adelante',c:'',s:[['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
+ {t:'0.15 · Ahora',c:'now',s:[['Visto bueno a la interfaz y los temas','Daniel · ya está en la app del menú; con eso sale la 0.15.0'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado; no frena la versión'],['Batería, saxo barítono y atriles','hecho y medido: la batería ya no tapa al resto'],['Instalador de Windows','se construye y se prueba solo en un Windows de GitHub']]},
+ {t:'0.16 · Después',c:'',s:[['Seleccionar compases con el ratón y moverlos de parte','con deshacer de verdad'],['Compases habituales al transcribir audio','2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4 y 3/2, con el vals rápido «a uno»'],['Los mismos en imágenes','hoy se lee la cifra de abajo y se calcula la de arriba']]},
+ {t:'0.17 · Compases difíciles',c:'',s:[['Cambios de compás dentro de la obra','en audio, imágenes y PDF'],['5/4, 5/8, 7/4, 7/8, 8/8, 10/8, 11/8','con su agrupación: 2+3, 3+2+2…'],['Amalgamas y compases aditivos','6/8 + 3/4, 3+2/8']]},
+ {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
 ];
 const C=[
  ['Blanco base','#FAFAFA',55,'Fondo de la ventana, barras, menús y diálogos. La partitura se separa con sombra y un borde fino.'],

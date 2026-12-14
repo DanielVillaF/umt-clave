@@ -35,6 +35,20 @@ $d = Get-Content "$out\diagnostico.txt" -Encoding utf8
 Write-Host $d
 if ($d -notmatch "audio=soundfont") { Falla "El sonido no funciona" }
 
+# Captura de la ventana, para mirarla en el artefacto (si falla, no es motivo para parar)
+Write-Host "== Captura de la ventana"
+try {
+  $p = Start-Process "$app\Partituras.exe" @("$repo\tests\data\bach.mxl") -PassThru
+  Start-Sleep 25
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+  $img.Save("$out\ventana.png")
+  Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+  Start-Sleep 5
+} catch { Write-Host "Sin captura: $_" }
+
 Orden "Desinstalar" "$app\Desinstalar.exe" @("/S") 120
 Start-Sleep 15      # el desinstalador de NSIS sigue desde una copia temporal
 if (Test-Path "$app\Partituras.exe") { Falla "La desinstalación deja la app" }

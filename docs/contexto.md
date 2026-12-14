@@ -72,7 +72,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | `core/drums.py` | Batería y pequeña percusión (15 clases) en pentagrama de percusión. |
 | `core/muscriptor.py`, `models/muscriptor_runner.py` | Motor de alta calidad: lanza MuScriptor con `uvx`, progreso, caché, reintento si falta memoria de GPU, grupos → clases, tesituras. |
 | `core/edit.py` | Intercambiar compases entre partes (MusicXML). |
-| `core/settings.py`, `system_theme.py` | Ajustes guardados (tema) y si el escritorio está en modo oscuro. |
+| `core/settings.py`, `system_theme.py` | Ajustes guardados (estilo y tema) y si el escritorio está en modo oscuro. |
 | `core/instruments.py` | Sonido General MIDI por parte y canales (un canal por sonido con más de 15 partes). |
 | `tools/` | Bancos de pruebas: `omr-benchmark`, `pdf-vector-benchmark`, `audio-benchmark`, `instrument-training` (generar datos, entrenar y evaluar el modelo de timbre). |
 
@@ -91,10 +91,9 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 0. ~~Renombrar el repositorio a `umt-clave` y crear la etiqueta y la Release de la 0.14.0.~~ **Hecho el 14-12-2026**:
    etiqueta `v0.14.0` sobre `2b9d31a`, tras pasar los 220 tests en el PC (CachyOS, Python 3.14).
-1. **Seis Manuel, medido el 14-12-2026** (detalle en `docs/transcripcion-audio.md`): 19 min con el grande en la RTX 3060, 28
-   partes, intensidades y divisi funcionando. Sale de ahí, por orden: intensidad de la batería (fija en 109, tapa al
-   resto), sonido propio para el saxo barítono, acordes de Trompeta 4 y partes casi vacías (Fagot 3, Tuba 3). Falta que
-   Daniel la escuche y diga qué pasajes están en el instrumento equivocado.
+1. **0.15.0, lista a falta del visto bueno de Daniel** (interfaz y temas). Hecho el 14-12-2026: interfaz, temas, arreglos
+   de banda medidos en Seis Manuel (`docs/transcripcion-audio.md`, tercera pasada) e instalador de Windows construido en
+   GitHub Actions. Daniel tiene pendiente escuchar Seis Manuel y decir qué pasajes están en el instrumento equivocado.
    **Interfaz nueva** (hecha el 14-12-2026, en `[Sin publicar]`; falta su visto bueno): colores de la **Unión Musical de Tenorio**, que
    es la «UMT» del nombre. Blanco `#FAFAFA` 55 %, oro `#B69918` 20 %, rojo `#B81D24` 15 %, verde `#0A8538` 7 %, bronce
    `#704214` 3 %. Papeles: blanco = fondo; oro = identidad y selección (nunca texto sobre blanco: 2,7:1; de fondo, con tinta
@@ -107,9 +106,34 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    **Temas** (hechos el 14-12-2026): cada uno es un bloque `:root[data-tema=…]` que solo cambia variables; nada de colores
    sueltos en el CSS. Lo que va sobre un color usa su pareja (`--sobre-oro`…) y lo de la hoja, `--papel`, `--suena` y
    `--lapiz-*`. `tests/test_themes.py` calcula el contraste de cada tema desde el CSS. Se guardan en `ajustes.json`.
-2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
-   deshacer de verdad (hoy, repitiendo el intercambio).
-3. **Compás 2/4, 6/8 y cambios de compás** en la transcripción de audio (hoy solo 3/4-4/4 automático).
+   **Estilos** (14-12-2026, a petición de Daniel: le gustan las transparencias y lo redondo): `data-estilo` = cristal (por
+   defecto) | redondo | clasico, y `data-forma` = redonda | recta. Clásico es el CSS base; lo redondo va en un bloque aparte
+   al final y Cristal añade transparencia. `--barra` y `--hueco` fijan que arriba y abajo midan igual. Alto contraste nunca
+   es translúcido. La ventana transparente solo se crea en Linux; las capturas de la ventana real se hacen con `grim -T`.
+   Rendimiento: `.atril` necesita `will-change` (sin él, 47 fps al desplazar; con él, 60, en la RTX 3060).
+   Pulido con `impeccable` hecho sobre los tres estilos: los avisos son un `popover` (capa superior, se ven sobre un diálogo).
+   **Windows**: instalador construido y probado en GitHub Actions (ventana, sonido, OMR, transcripción y desinstalación). Los
+   `icu*.dll` sin versión de conda impedían cargar Qt: `build-windows.ps1` los aparta y para si Qt no carga.
+   Escudo: `ui/escudo.svg`, hecho con `tools/escudo/monocromo.py` a partir del logo en color; el CSS lo usa de máscara.
+2. **0.16.0: mover compases con el ratón y compases habituales** (aceptado por Daniel el 14-12-2026).
+   - Seleccionar compases en el visor y moverlos a otra parte (hoy, por diálogo), con deshacer de verdad.
+   - **Audio**: detectar 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4 y 3/2, incluido el **vals rápido «a uno»** (el pulso
+     que se oye es el compás entero). Poder elegirlos todos a mano.
+   - **Imágenes**: asegurar la cifra de arriba (ver abajo) y el 2/4 frente al 4/4 y el 6/8 frente al 3/4.
+3. **0.17.0: cambios de compás y compases difíciles.**
+   - **Audio**: cambios de compás dentro de la obra, 5/4, 5/8, 7/4, 7/8, 8/8, 10/8, 11/8 con su agrupación (2+3, 3+2+2…) y
+     amalgamas (6/8 + 3/4).
+   - **Imágenes y PDF**: los mismos, con cambios a mitad de obra, compases aditivos (3+2/8) y compases sin cifra.
+   **Para las dos: medir antes de tocar nada.** Banco con obras de dominio público del corpus de music21, que trae el
+   compás anotado (2/4 3.737 apariciones, 4/4 3.457, 6/8 2.258, 3/4 2.186, 2/2 1.112, 3/8 434, 9/8 208, 5/8 41, 5/4 40,
+   7/8 21, 12/8 9…), sintetizadas a audio y grabadas como imagen y PDF; aciertos por compás, no solo el total.
+   Cómo está hoy:
+   - Audio: `guess_meter` solo decide entre 3/4 (la mitad reconocidos) y 4/4; el diálogo ofrece además 2/4, 6/8, 2/2, 9/8 y
+     12/8 a mano.
+   - Imagen: homr solo lee la cifra **de abajo**; la de arriba la calcula por lo que duran los compases, así que un error de
+     ritmo da un compás falso.
+   - PDF de editor: lee las dos cifras como texto, cualquiera que sea, y sus cambios (100 % en su banco). Faltan por probar
+     los aditivos.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. Editor ligero de notas (cambiar altura o duración de una nota) — solo si hace falta de verdad.

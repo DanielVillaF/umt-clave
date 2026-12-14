@@ -38,6 +38,12 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Al abrir una partitura sin sonidos indicados, «Saxo barítono», «Saxo tenor», «Saxo soprano» y «Trombón tenor» se
   tomaban por voces, «Corno inglés» y «Flugelhorn» por trompa y «Clarinete contrabajo» por contrabajo de cuerda.
 - En el diálogo de transcripción, los campos se salían del margen derecho.
+- Los avisos de error se ven también con un diálogo abierto; antes quedaban detrás de su velo.
+- Al abrir otra obra, se empieza por el principio: antes se mantenía el desplazamiento de la anterior.
+- Al cambiar el tempo, un instrumento o intercambiar compases, la vista se queda donde estaba.
+- Al arrastrar un archivo con una partitura abierta, la ventana indica que se puede soltar.
+- En los recientes, de una carpeta larga se ve el final, y «No encontrado» ya no sale cortado.
+- El primer y el último compás de la regla de reproducción ya no se cortan en el borde.
 - Con la ventana pequeña, el botón Exportar ya no se sale de la barra superior.
 - `partituras convert partitura.pdf salida.musicxml` (y `.mid`, `.mxl`…) daba error: ahora reconoce las notas y convierte,
   como ya hacía la app.
