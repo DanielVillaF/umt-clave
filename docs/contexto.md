@@ -130,8 +130,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    - A medias: **audio**. Modelo `models/meter/meter.onnx` (es `m3a.pt`). Medido en obras apartadas: habituales 52 % exacto y
      72 % por familia (antes, 11 % y 31 %), irregulares 70 %, con cambios 54 % del tiempo bien; canciones 75 % y 89 %.
      En 13 grabaciones reales, las 11 de pop y rock salen en 4/4 o 2/2; falla el vals de André Rieu (da 4/4, es 3/4).
-   - **Siguiente paso**: en `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/compas-audio/` (modelos, datos y guiones; copiar
-     a una carpeta de `/tmp`, porque los guiones llevan esas rutas, y crear `tv/` con PyTorch CUDA) generar más canciones y
+   - **Siguiente paso**: en `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/compas-audio/` (modelos, datos y guiones; **las órdenes
+     exactas, en `LEEME.md` de la carpeta de encima**) generar más canciones y
      valses (`lanza2.sh`, iba por 1.124 de 4.600), entrenar `m3b` desde `m3a.pt` con `PR=.85`, medir con `evala.py` (carpetas
      `aud2`, `audpopt` y `audvt`) y con grabaciones reales, y publicar 0.16.0, 0.17.0 y 1.0.0.
    - La hoja de ruta de la **2.0** está en el mapa, con su tiempo estimado: de 15 a 20 h de Claude, en 4 a 6 sesiones. No
