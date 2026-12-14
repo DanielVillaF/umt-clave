@@ -57,8 +57,10 @@ python3 -m venv .venv
 ## Cuándo sacar versión
 - **Agrupar.** Arreglos y pasos intermedios como commits normales, anotados en `## [Sin publicar]` al principio de
   `CHANGELOG.md`. La versión (etiqueta, Release y mapa) al cerrar algo completo, como mucho una por sesión, o cuando
-  Daniel la pida. `docs/contexto.md` se pone al día al final de cada sesión, haya versión o no; la app instalada se
-  actualiza tras cada cambio que él vaya a probar.
+  Daniel la pida. `docs/contexto.md` se pone al día al final de cada sesión, haya versión o no.
+- **Cada cambio**: revisar el diff, pasar los tests, commit, `git push` y actualizar la app instalada
+  (`bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave`), para que Daniel lo pruebe desde el
+  menú. Comprobar que la copia arranca y avisarle si tenía la app abierta (hay que cerrarla y volver a abrirla).
 
 ## Flujo de cada versión
 1. Cambios + tests.

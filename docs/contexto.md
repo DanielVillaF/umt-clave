@@ -30,7 +30,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - **La app debe ser autocontenida**: nada de depender de programas instalados aparte (descartó MuseScore CLI y
   Audiveris). Excepción aceptada: el motor opcional MuScriptor, que se instala aparte con `uv`.
 - **Cada cambio se revisa y se guarda en un commit** (pedido el 14-12-2026): repasar el diff, pasar los tests, anotarlo en
-  `[Sin publicar]` si afecta a la app y hacer el commit. Las versiones siguen agrupándose (`CLAUDE.md`). Si hay dudas,
+  `[Sin publicar]` si afecta a la app, hacer el commit, subirlo y **actualizar la app instalada** para que la pruebe en su
+  PC. Las versiones siguen agrupándose (`CLAUDE.md`). Si hay dudas,
   preguntarle.
 - **Evita la terminal**: todo desde la app y el lanzador del escritorio. Comandos para él: Ubuntu 24.04+; lo propio de
   CachyOS/Arch, aparte. Su shell es **fish**.
