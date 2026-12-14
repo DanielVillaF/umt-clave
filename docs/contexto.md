@@ -84,6 +84,9 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 ## 6. Lo pendiente (hoja de ruta; el mapa la muestra)
 
+0. **Primera sesión de Claude Code en el PC**: crear la etiqueta y la Release de la 0.14.0 (`git tag v0.14.0` sobre el
+   primer commit, `git push origin v0.14.0`, `gh release create v0.14.0 --title "UMT - Solfa 0.14.0"` con su sección
+   del CHANGELOG). Desde las sesiones en la nube no se pueden crear repositorios, etiquetas ni Releases.
 1. **Volver a transcribir Seis Manuel con la 0.13+** y medir: intensidades, Trompa 1-4/Trompeta 1-4, tiempo con la GPU.
 2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
    deshacer de verdad (hoy, repitiendo el intercambio).
@@ -104,7 +107,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - El modelo de timbre entrenado con un banco de sonidos generaliza mal a otro (0,16-0,19 por nota): hacen falta
   grabaciones reales con partitura para mejorarlo de verdad.
 - Desde el entorno de Claude en la nube no se llega a Hugging Face ni a la GPU: lo de MuScriptor real se prueba en el PC
-  de Daniel.
+  de Daniel. Tampoco se pueden crear repositorios, subir etiquetas ni crear Releases: eso, desde Claude Code en el PC.
 
 ## 8. Entorno local de Daniel
 
