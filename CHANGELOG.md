@@ -30,6 +30,8 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Al abrir una partitura sin sonidos indicados, «Saxo barítono», «Saxo tenor», «Saxo soprano» y «Trombón tenor» se
   tomaban por voces, «Corno inglés» y «Flugelhorn» por trompa y «Clarinete contrabajo» por contrabajo de cuerda.
 - Con la ventana pequeña, el botón Exportar ya no se sale de la barra superior.
+- `partituras convert partitura.pdf salida.musicxml` (y `.mid`, `.mxl`…) daba error: ahora reconoce las notas y convierte,
+  como ya hacía la app.
 
 ## [0.14.0] - 2026-12-14
 ### Cambiado

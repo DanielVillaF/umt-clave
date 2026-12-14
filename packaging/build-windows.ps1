@@ -12,6 +12,11 @@ function Paso([string]$que, [scriptblock]$orden) {
   if ($LASTEXITCODE -ne 0) { throw "Ha fallado: $que (código $LASTEXITCODE)" }
 }
 Paso "Dependencias" { python -m pip install -q -e ".[gui,omr,audio,dev]" }
+# conda trae un icuuc.dll sin versión que tapa al de Windows, y entonces Qt no carga («procedure could not be found»)
+Get-ChildItem (Join-Path (Split-Path (Get-Command python).Source) "Library\bin\icu*.dll") -ErrorAction SilentlyContinue |
+  Where-Object { $_.BaseName -notmatch "\d" } | ForEach-Object { Write-Host "Aparto $($_.Name)"; Rename-Item $_.FullName "$($_.Name).conda" }
+# Si Qt no carga aquí, PyInstaller solo avisa y el instalador saldría sin ventana: mejor parar
+Paso "Qt y cairo cargan" { python -c "from PySide6 import QtCore, QtWebEngineWidgets; import cairosvg; print('Qt', QtCore.qVersion())" }
 $version = python packaging\version-info.py
 Paso "Tests" { python -m pytest -q -m "not slow" }
 Paso "PyInstaller" { python -m PyInstaller --noconfirm --log-level WARN --distpath build\win-dist --workpath build\win-work packaging\partituras-win.spec }

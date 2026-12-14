@@ -7,6 +7,7 @@
   partituras reconocer PARTITURA.pdf [SALIDA.mxl]   (reconocimiento de notas en PDF/imagen)
   partituras transcribir AUDIO.mp3 [SALIDA.mxl|.mid] [--instrumento piano] [--compas 3/4] [--tempo 90]
   partituras convert AUDIO.flac SALIDA.mid|.musicxml|.pdf…   (transcribe y convierte)
+  partituras convert PARTITURA.pdf SALIDA.musicxml|.mid…      (reconoce las notas y convierte)
 """
 from __future__ import annotations
 
@@ -42,16 +43,27 @@ def _recognize(argv: list[str]) -> int:
     p.add_argument("src")
     p.add_argument("dst", nargs="?", help="por defecto: «obra (reconocido).mxl» junto al original")
     a = p.parse_args(argv)
+    from .core import omr
+    from .core.export import to_mxl
+    src = Path(a.src)
+    dst = Path(a.dst) if a.dst else src.with_name(f"{src.stem} (reconocido).mxl")
+    try:
+        res = _run_recognition(src)
+    except omr.OmrError as e:
+        print(f"❌ {e}", file=sys.stderr)
+        return 1
+    dst.write_bytes(to_mxl(res.musicxml) if dst.suffix.lower() == ".mxl" else res.musicxml.encode())
+    print(f"✅ {dst}  ({res.pages} página(s); revisa el resultado: el reconocimiento puede fallar)")
+    return 0
+
+
+def _run_recognition(src: Path):
     import contextlib
     import io
 
     from .core import omr
-    from .core.export import to_mxl
     if not omr.available():
-        print("❌ El reconocimiento de notas no está instalado (extra «omr»)", file=sys.stderr)
-        return 1
-    src = Path(a.src)
-    dst = Path(a.dst) if a.dst else src.with_name(f"{src.stem} (reconocido).mxl")
+        raise omr.OmrError("El reconocimiento de notas no está instalado (extra «omr»)")
     last = ["", -1.0]
 
     def progress(msg, frac):
@@ -59,17 +71,11 @@ def _recognize(argv: list[str]) -> int:
         if key != last[0] or frac - last[1] >= 0.1 or frac == 1.0:   # sin una línea por cada MB
             print(f"  {frac:4.0%}  {msg}", flush=True)
             last[0], last[1] = key, frac
-    try:
-        with contextlib.redirect_stderr(io.StringIO()):   # homr es muy hablador
-            res = omr.recognize(src, progress)
-    except omr.OmrError as e:
-        print(f"❌ {e}", file=sys.stderr)
-        return 1
-    dst.write_bytes(to_mxl(res.musicxml) if dst.suffix.lower() == ".mxl" else res.musicxml.encode())
+    with contextlib.redirect_stderr(io.StringIO()):   # homr es muy hablador
+        res = omr.recognize(src, progress)
     for w in res.warnings:
         print(f"⚠️  {w}")
-    print(f"✅ {dst}  ({res.pages} página(s); revisa el resultado: el reconocimiento puede fallar)")
-    return 0
+    return res
 
 
 def _transcribe_args(p: argparse.ArgumentParser) -> None:
@@ -200,6 +206,11 @@ def _cli(argv: list[str]) -> int:
         fmt = a.to or next((k for k, v in OUTPUT.items() if v[0] == Path(a.dst).suffix.lower()), None)
         if not fmt:
             p.error("No sé deducir el formato de salida; usa --to")
+        if r is None and fmt != "pdf":      # PDF o imagen a un formato con notas: primero hay que reconocerlas
+            from .core.score import Score
+            res = _run_recognition(Path(a.src))
+            doc = Score(name=doc.name, data=res.musicxml, vrv_fmt="musicxml", source_fmt="omr")
+            r, notes = Renderer(doc), []     # los trazos eran de aquellas páginas, no de estas
         out = export(doc, fmt, a.dst, r, notes)
         print(f"✅ {out}  (pérdidas: {OUTPUT[fmt][2]})")
         return 0
