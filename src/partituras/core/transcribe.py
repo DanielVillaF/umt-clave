@@ -982,9 +982,14 @@ def _solo_class(poly: list[Note], P: np.ndarray, classes: list, allowed: set | N
         return None
     avg = P.mean(axis=0)
     order = np.argsort(-avg)
-    for i in order:
-        key = classes[i]
-        if key in BY_KEY and (allowed is None or key in allowed) and not BY_KEY[key].poly:
+    line = [n.pitch for n in _monophonize(poly)]
+    keys = [classes[i] for i in order if classes[i] in BY_KEY and not BY_KEY[classes[i]].poly
+            and (allowed is None or classes[i] in allowed)]
+    # el timbre puede engañar; la tesitura no: un «bajo» que sube a Do5 no es un bajo, y quedarse con su
+    # tesitura tiraría casi todas las notas
+    for key in keys:
+        k = BY_KEY[key]
+        if sum(k.low - 2 <= p <= k.high + 2 for p in line) >= 0.9 * len(line):
             return key
     return None
 

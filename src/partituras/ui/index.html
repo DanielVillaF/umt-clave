@@ -117,7 +117,8 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 
 /* ── Barra superior ─────────────────────────────── */
 .top { display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: var(--fondo-barra); border-bottom: 3px solid var(--oro); min-width: 0; }
-.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: .01em; margin-right: 4px; white-space: nowrap; flex: none; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: .01em; margin-right: 4px; white-space: nowrap; flex: none; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; cursor: pointer; border-radius: var(--r-m); }
+.brand:hover .brand-mark { filter: brightness(1.08); } .brand:active .brand-mark { transform: scale(.95); }
 .brand-mark { width: 30px; height: 34px; display: grid; place-items: center; border-radius: 5px; background: var(--oro); color: var(--sobre-oro); }
 .brand-mark svg { height: 28px; width: 12px; fill: currentColor; }
 .btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--borde); border-radius: var(--r-m); background: var(--superficie); cursor: pointer; white-space: nowrap; transition: background-color .15s ease, border-color .15s ease; }
@@ -549,7 +550,7 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
 </svg>
 
 <header class="top">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="-1 -1084 648 1740"><use href="#i-clave" x="-1" y="-1084" width="648" height="1740"/></svg></span><span class="brand-name">UMT - Clave</span></div>
+  <button class="brand" id="btnHome" title="Ir al inicio" aria-label="UMT - Clave: ir al inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="-1 -1084 648 1740"><use href="#i-clave" x="-1" y="-1084" width="648" height="1740"/></svg></span><span class="brand-name">UMT - Clave</span></button>
   <nav class="menubar" role="menubar" aria-label="Menú principal">
     <button data-menu="archivo" role="menuitem" aria-haspopup="menu" aria-expanded="false">Archivo</button>
     <button data-menu="editar" role="menuitem" aria-haspopup="menu" aria-expanded="false">Editar</button>
@@ -2051,6 +2052,7 @@ document.querySelectorAll(".menubar > button").forEach(b => {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); const bs = [...document.querySelectorAll(".menubar > button")]; bs[(bs.indexOf(b) + (e.key === "ArrowRight" ? 1 : -1) + bs.length) % bs.length].focus(); }
   };
 });
+$("#btnHome").onclick = () => app.doc ? app.close() : ($("#atril").scrollTo({ top: 0 }), $(".start-main")?.scrollTo({ top: 0 }));
 $("#btnExport").onclick = e => {
   e.stopPropagation(); menu.closeAll(); menu.opener = $("#btnExport");
   menu.open((app.doc?.outputs || []).map(o => ({ label: o.label, hint: o.ext, title: `Se pierde: ${o.losses}`, action: () => app.export(o.id) })), { anchor: $("#btnExport"), align: "right", label: "Exportar" });

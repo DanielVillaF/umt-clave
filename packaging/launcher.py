@@ -1,4 +1,14 @@
+import os
 import sys
+
+if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
+    # El arranque del paquete apunta LD_LIBRARY_PATH a las librerías de la app. Este proceso ya las ha leído;
+    # lo que se lance después (navegador, gestor de archivos, uv de MuScriptor) debe usar las del sistema.
+    previous = os.environ.pop("LD_LIBRARY_PATH_ORIG", "")
+    if previous:
+        os.environ["LD_LIBRARY_PATH"] = previous
+    else:
+        os.environ.pop("LD_LIBRARY_PATH", None)
 
 
 def _windows_streams() -> None:
@@ -6,7 +16,6 @@ def _windows_streams() -> None:
     - Modo línea de órdenes (partituras convert …): se engancha a la consola desde la que se lanzó.
     - Modo ventana: los mensajes van a %LOCALAPPDATA%\\Partituras\\cache\\partituras.log (para soporte)."""
     import ctypes
-    import os
     cli = len(sys.argv) > 1 and sys.argv[1] in ("convert", "info", "formats", "reconocer",
                                                 "--version", "-h", "--help")
     if cli and ctypes.windll.kernel32.AttachConsole(-1):   # -1 = consola del proceso padre

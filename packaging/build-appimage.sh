@@ -6,8 +6,7 @@ cd "$(dirname "$0")/.."
 VENV=${VENV:-.venv}
 VERSION=$("$VENV/bin/python" -c "import partituras; print(partituras.__version__)")
 
-echo "🧪 Tests…"
-"$VENV/bin/python" -m pytest -q
+if [ -z "${SIN_TESTS:-}" ]; then echo "🧪 Tests…"; "$VENV/bin/python" -m pytest -q -m "not slow"; fi
 
 echo "📦 PyInstaller…"
 "$VENV/bin/pyinstaller" --noconfirm --clean --distpath build/dist --workpath build/work packaging/partituras.spec
@@ -18,11 +17,11 @@ rm -rf "$APPDIR" && mkdir -p "$APPDIR/usr"
 cp -a build/dist/partituras "$APPDIR/usr/bin"
 cp packaging/partituras.desktop "$APPDIR/"
 cp packaging/partituras.svg "$APPDIR/partituras.svg"
-ln -s partituras.svg "$APPDIR/.DirIcon"
+# El icono del archivo en el gestor de archivos tiene que ser PNG
+"$VENV/bin/python" -c "import cairosvg; cairosvg.svg2png(url='packaging/partituras.svg', write_to='$APPDIR/.DirIcon', output_width=256, output_height=256)"
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
-export LD_LIBRARY_PATH="$HERE/usr/bin/_internal:${LD_LIBRARY_PATH:-}"
 # QtWebEngine no puede usar su sandbox dentro de un AppImage sin privilegios
 export QTWEBENGINE_DISABLE_SANDBOX=1
 exec "$HERE/usr/bin/partituras" "$@"

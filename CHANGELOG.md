@@ -15,6 +15,8 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Temas en Ver → Tema: claro (el de siempre), oscuro, sepia, alto contraste y según el sistema. Se recuerdan al cerrar.
 - Ver → Oscurecer también la partitura: con un tema oscuro, la partitura o el PDF se ven en claro sobre papel oscuro y
   las anotaciones cambian de tono para leerse. Solo afecta a la pantalla: lo que se guarda y exporta no cambia.
+- Pulsar el icono de la app (arriba a la izquierda) lleva al inicio; si hay cambios sin guardar, pregunta antes.
+- Paquete para Linux: un AppImage que funciona sin instalar nada, junto al instalador de Windows.
 ### Cambiado
 - Interfaz nueva, clara, con los colores de la Unión Musical de Tenorio: blanco de fondo, oro para la identidad y lo
   seleccionado, rojo para la acción principal y lo que suena, verde para el progreso y bronce para iconos, contornos y
@@ -31,6 +33,8 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   libre. Hasta 5 atriles si al menos una de cada cinco notas lo necesita (trompetas y fliscornos). En obras de más de dos
   minutos, un 3.er atril casi vacío se junta con el anterior.
 ### Corregido
+- Transcribir a un solista sin indicar el instrumento ya no pierde las notas si el timbre se confunde con otro de
+  distinta tesitura (una escala aguda tomada por un bajo se quedaba en dos notas).
 - La batería y la percusión transcritas sonaban siempre igual de fuertes (109 de 127) y tapaban al resto: ahora la
   intensidad de cada golpe se mide en el audio, en los dos motores.
 - Al transcribir con MuScriptor, una misma nota podía salir escrita dos veces en el mismo instrumento.

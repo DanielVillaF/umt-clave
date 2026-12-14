@@ -332,3 +332,13 @@ def test_sixteenths_share_secondary_beam():
     out = _normalize_beams_xml(xml)
     second = re.findall(r'<beam number="2">([^<]*)</beam>', out)
     assert second == ["begin", "continue", "continue", "end", "begin", "end"]
+
+
+def test_solo_outside_the_range_of_its_timbre_keeps_its_notes():
+    """Si el timbre se confunde con un «bajo», la melodía que sube a Do5 no se puede quedar en dos notas."""
+    line = [tr.Note(i * 0.5, i * 0.5 + 0.48, p, 0.8) for i, p in enumerate([60, 62, 64, 65, 67, 69, 71, 72] * 2)]
+    classes = ["bajo", "flauta"]
+    P = np.tile([0.9, 0.1], (len(line), 1))
+    assert tr._solo_class(line, P, classes, None) == "flauta"
+    low = [tr.Note(n.start, n.end, n.pitch - 24, n.velocity) for n in line]
+    assert tr._solo_class(low, P, classes, None) == "bajo"

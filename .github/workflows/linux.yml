@@ -1,0 +1,59 @@
+# AppImage de Linux, construido en Ubuntu 24.04 (para que funcione también en distribuciones con glibc
+# más nueva) y probado allí mismo.
+# - A mano (pestaña Actions → AppImage de Linux → Run workflow): queda como artefacto 14 días.
+# - Al subir una etiqueta vX.Y.Z: además se adjunta a la Release de esa versión.
+name: AppImage de Linux
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  appimage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Librerías del sistema
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libcairo2 libxcb-cursor0 libegl1 libgl1 libopengl0 libxkbcommon-x11-0 libxcb-icccm4 \
+            libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libnss3 libasound2t64 libxcomposite1 libxdamage1 \
+            libxrandr2 libxtst6 libxkbfile1 xvfb fonts-dejavu-core
+      - name: Entorno
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -U pip
+          .venv/bin/pip install -q -e ".[gui,omr,audio,dev]"
+      - name: Tests, PyInstaller y AppImage
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: bash packaging/build-appimage.sh
+      - name: Probar el AppImage como un usuario
+        run: bash packaging/test-appimage.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: appimage-linux
+          path: |
+            dist/*.AppImage
+            build/prueba-linux/*.*
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Adjuntar a la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # la Release la crea quien publica la versión; si aún no está, se espera un poco antes de crearla
+          for i in $(seq 10); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 15; done
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --draft --title "UMT - Clave ${GITHUB_REF_NAME#v}" --notes ""
+          gh release upload "$GITHUB_REF_NAME" dist/*.AppImage --clobber
