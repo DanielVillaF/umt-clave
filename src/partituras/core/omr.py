@@ -115,11 +115,34 @@ def release() -> None:
         m = sys.modules.get(mod)
         if m is not None and getattr(m, attr, None) is not None:
             setattr(m, attr, None)
+    from . import omr_time
+    omr_time.release()
     gc.collect()
 
 
 def models_ready() -> bool:
     return available() and all(p.exists() for p in _model_paths())
+
+
+RETRY_WAITS = (2, 6, 15)       # segundos: GitHub devuelve de vez en cuando un 500 o corta la conexión
+
+
+def _open_url(url: str, cancel: threading.Event | None = None):
+    """urlopen con reintentos ante fallos pasajeros (errores 5xx, 429 y de red); un 404 falla a la primera."""
+    for wait in (*RETRY_WAITS, None):
+        try:
+            return urllib.request.urlopen(url, timeout=60)
+        except OSError as e:
+            code = getattr(e, "code", None)
+            if wait is None or (code is not None and code < 500 and code != 429):
+                raise
+            log.warning("Descarga de %s: %s; se reintenta en %s s", url, e, wait)
+            if cancel is not None:
+                if cancel.wait(wait):
+                    raise Cancelled("Descarga cancelada") from e
+            else:
+                time.sleep(wait)
+    raise AssertionError("inalcanzable")
 
 
 def download_models(progress: Progress | None = None, cancel: threading.Event | None = None) -> None:
@@ -131,7 +154,7 @@ def download_models(progress: Progress | None = None, cancel: threading.Event | 
         url = BASE_URL + target.stem + ".zip"
         tmp = d / (target.stem + ".zip.part")
         try:
-            with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+            with _open_url(url, cancel) as r, open(tmp, "wb") as f:
                 total = int(r.headers.get("Content-Length") or 0)
                 done = 0
                 while chunk := r.read(1 << 16):
@@ -233,6 +256,8 @@ def recognize(src: str | Path, progress: Progress | None = None,
     if not available():
         raise OmrError("El reconocimiento de notas no está instalado (paquete «homr»)")
     _patch_paths()
+    from . import omr_time
+    omr_time.patch()
     report = progress or (lambda *_: None)
     need_download = not models_ready()
     if need_download:

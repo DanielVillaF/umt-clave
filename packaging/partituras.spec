@@ -8,7 +8,7 @@ ROOT = Path(SPECPATH).parent
 datas = []
 datas += collect_data_files("verovio")                      # fuentes SMuFL (Bravura, Leipzig…) + Times
 datas += collect_data_files("partituras", includes=["ui/*", "ui/fonts/*", "ui/vendor/*", "ui/sounds/*",
-                                                    "models/basic_pitch/*", "models/*.npz", "models/*.py"])
+                                                    "models/basic_pitch/*", "models/meter/*", "models/omr/*", "models/*.npz", "models/*.py"])
 datas += collect_data_files("_soundfile_data")   # libsndfile (leer MP3, FLAC, OGG…)  # interfaz HTML
 # Reconocimiento de notas: tokenizadores de homr y configuración de rapidocr (los modelos grandes se
 # descargan la primera vez a ~/.cache/partituras/omr, no van dentro del AppImage)

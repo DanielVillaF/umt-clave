@@ -181,3 +181,29 @@ def test_sessions_released_after_recognition(models, tmp_path):
     omr.recognize(pdf)
     assert sys.modules["homr.segmentation.inference_segnet"]._segnet_inference is None
     assert sys.modules["homr.staff_parsing_tromr"].inference is None
+
+
+def test_model_download_retries_transient_errors(monkeypatch):
+    import io
+    import urllib.error
+
+    from partituras.core import omr
+    calls = []
+
+    def fake(url, timeout=0):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(url, 500, "Internal Server Error", {}, None)
+        return io.BytesIO(b"ok")
+    monkeypatch.setattr(omr, "RETRY_WAITS", (0, 0, 0))
+    monkeypatch.setattr(omr.urllib.request, "urlopen", fake)
+    assert omr._open_url("https://example.invalid/m.zip").read() == b"ok" and len(calls) == 3
+
+    def gone(url, timeout=0):
+        calls.append(url)
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+    calls.clear()
+    monkeypatch.setattr(omr.urllib.request, "urlopen", gone)
+    with pytest.raises(urllib.error.HTTPError):
+        omr._open_url("https://example.invalid/m.zip")
+    assert len(calls) == 1                       # un 404 no se arregla repitiendo

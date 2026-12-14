@@ -904,7 +904,7 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
         rhythm = rhythm + [Note(h.time, h.time + 0.1, 36, min(1.0, h.strength), 1.0) for h in hits]
     if timing is None:              # sin el modelo (o con muy pocas notas): autocorrelación de los ataques
         import dataclasses
-        auto_meter = opts.time_signature == "auto"
+        auto_meter = opts.time_signature in AUTO
         num, den = (4, 4) if auto_meter else (int(x) for x in opts.time_signature.split("/"))
         per_bar = num // 3 if den == 8 and num % 3 == 0 else num
         pulse = opts.tempo or estimate_tempo(rhythm, dur, per_bar)
@@ -965,12 +965,12 @@ def _find_meter(notes: list[Note], hits: list, dur: float, opts: Options, warnin
     from . import meter as mt
     if len(notes) + len(hits) < 8 or not mt.available():
         return None
-    auto = opts.time_signature == "auto"
+    auto = opts.time_signature in AUTO
     fixed = None if auto else opts.time_signature
     tempo = opts.tempo
     if tempo and fixed in ("2/2", "3/2") and tempo < 130:
         tempo *= 2                            # en estos compases el tempo se da en blancas; el modelo cuenta negras
-    reading = mt.read(notes, hits, dur, signature=fixed, tempo=tempo, changes=auto and CHANGES)
+    reading = mt.read(notes, hits, dur, signature=fixed, tempo=tempo, changes=opts.time_signature == "cambios")
     if len(reading.bars) < 2 or len(reading.beats) < 4:
         return None
     if auto:
@@ -978,7 +978,9 @@ def _find_meter(notes: list[Note], hits: list, dur: float, opts: Options, warnin
     return Timing.from_reading(reading)
 
 
-CHANGES = False                       # admitir cambios de compás dentro de la obra
+AUTO = ("auto", "cambios")            # «cambios»: automático, admitiendo cambios de compás dentro de la obra
+TIME_SIGNATURES = [*AUTO, "2/4", "3/4", "4/4", "2/2", "3/8", "6/8", "9/8", "12/8", "6/4", "3/2",
+                   "5/4", "7/4", "5/8", "7/8", "8/8", "10/8", "11/8"]
 HARMONIC_INTERVALS = {12, 19, 24, 28, 31, 36}
 
 
@@ -1271,7 +1273,8 @@ def _anacrusis(xml: str) -> str:
     t_el = parts[0].find("measure/attributes/time")
     if t_el is None or not lead:
         return xml
-    bar = Fr(int(t_el.findtext("beats")) * 4, int(t_el.findtext("beat-type")))
+    from .omr_fix import bar_length
+    bar = bar_length(t_el)
     if lead >= bar:
         return xml
     for part, meas, div, voices in plans:     # quitar «lead» del principio de cada voz (exacto o no se hace)

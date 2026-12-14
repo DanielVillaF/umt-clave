@@ -1691,9 +1691,9 @@ const guide = {
       <h3>Para que salga mejor</h3>
       <table class="g-table">
         <tr><td>Calidad del audio</td><td>FLAC o WAV mejor que MP3; poca reverberación; en estéreo (la app usa la posición de cada instrumento).</td></tr>
-        <tr><td>Compás</td><td>«Automático» distingue 3/4 y 4/4. Si es 2/4, 6/8 u otro, elígelo a mano.</td></tr>
+        <tr><td>Compás</td><td>«Automático» escucha el compás: los habituales (2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4, 3/2) y los irregulares (5/4, 7/8…). Si la obra cambia de compás, elige «Automático, con cambios de compás». Si no acierta, indícalo a mano: suele fallar entre compases que suenan igual (2/4 y 4/4).</td></tr>
         <tr><td>Avisos</td><td>Lee los avisos al terminar: compás detectado, instrumentos no oídos, notas recolocadas, motor usado.</td></tr>
-        <tr><td>Instrumento equivocado</td><td>Si un pasaje lo lleva otro instrumento (la melodía en la trompeta y no en el clarinete): Editar → Intercambiar compases entre partes. Repetirlo lo deshace.</td></tr>
+        <tr><td>Instrumento equivocado</td><td>Si un pasaje lo lleva otro instrumento (la melodía en la trompeta y no en el clarinete): Editar → Intercambiar compases entre partes. Ctrl+Z lo deshace.</td></tr>
         <tr><td>Expectativas</td><td>Es un borrador muy trabajable, no una edición final: repasa ritmos rápidos y notas dobladas.</td></tr></table>
       <p class="g-note">Puedes volver a esta guía desde Ayuda → Guía de transcripción o desde el enlace del diálogo de transcripción.</p>`;
   },
@@ -1882,7 +1882,7 @@ const trUI = {
             placeholder="Opcional: 2 flautas, 3 clarinetes, 2 trompetas, bombardino, tuba…">
           <small id="trLineupHint">Si sabes qué instrumentos suenan, escríbelos: el resultado mejora mucho.</small></div>
         <label for="trTs">Compás</label>
-        <select id="trTs">${opt("auto", "Automático (3/4 o 4/4)", p.timeSignature)}${["4/4", "3/4", "2/4", "6/8", "2/2", "9/8", "12/8"].map(t => opt(t, t, p.timeSignature)).join("")}</select>
+        <select id="trTs">${opt("auto", "Automático", p.timeSignature)}${opt("cambios", "Automático, con cambios de compás", p.timeSignature)}${[["Habituales", ["2/4", "3/4", "4/4", "2/2", "3/8", "6/8", "9/8", "12/8", "6/4", "3/2"]], ["Irregulares", ["5/4", "7/4", "5/8", "7/8", "8/8", "10/8", "11/8"]]].map(([g, l]) => `<optgroup label="${g}">${l.map(t => opt(t, t, p.timeSignature)).join("")}</optgroup>`).join("")}</select>
         <label for="trTempo">Tempo</label>
         <div class="row"><input id="trTempo" type="number" min="30" max="300" step="1" placeholder="Detectar" value="${esc(p.tempo)}" style="width:110px">
           <small>negras por minuto; vacío = detectarlo</small></div>

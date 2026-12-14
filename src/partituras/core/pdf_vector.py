@@ -48,6 +48,7 @@ CLEFS = {0xE050: ("G", 0), 0xE051: ("G", -2), 0xE052: ("G", -1), 0xE053: ("G", 1
          0xE069: ("percussion", 0), 0xE06A: ("percussion", 0), 0xE06D: ("TAB", 0)}
 CLEF_PITCH = {"G": 4 * 7 + 4, "F": 3 * 7 + 3, "C": 4 * 7 + 0}   # índice diatónico de la nota de la clave
 TIME_DIGITS = {0xE080 + i: i for i in range(10)}
+TIME_PLUS = {0xE08C, 0xE08D}         # 3+2/8: compases aditivos; entre dos compases (6/8 + 3/4), su suma
 TIME_SYMBOLS = {0xE08A: ("4", "4", "common"), 0xE08B: ("2", "2", "cut")}
 TUPLET_DIGITS = {0xE880 + i: i for i in range(10)}
 FLAGS = {0xE240 + i: (i // 2 + 1, "up" if i % 2 == 0 else "down") for i in range(10)}
@@ -977,20 +978,40 @@ class Builder:
                     time_items.append((g.x0, TIME_SYMBOLS[g.cp], [g]))
                     g.used = True
                 continue
+        plus = [g for g in glyphs if g.cp in TIME_PLUS and not g.used and s.top - sp <= g.y <= s.bottom + sp]
         num = [g for g in digits if g.cp in TIME_DIGITS and s.top - 0.6 * sp <= g.y <= s.mid + 0.2 * sp]
         den = [g for g in digits if g.cp in TIME_DIGITS and s.mid - 0.2 * sp < g.y <= s.bottom + 0.6 * sp]
         above = [g for g in digits if g.cp in TIME_DIGITS and g.y < s.top - 0.6 * sp]
+        row = sorted(g.cy for g in num)[len(num) // 2] if num else s.mid
+        num += [g for g in plus if abs(g.cy - row) < 0.7 * sp]
+        between = [g for g in plus if abs(g.cy - s.mid) < 0.6 * sp and g not in num]
         for grp in _runs(num, sp):
+            while grp and grp[0] in plus:
+                grp.pop(0)
+            while grp and grp[-1] in plus:
+                grp.pop()
+            if not grp:
+                continue
             cx = (grp[0].x0 + grp[-1].x1) / 2
             dd = [g for g in den if abs((g.x0 + g.x1) / 2 - cx) < 1.5 * sp]
             if not dd:
                 continue
             dd = _runs(dd, sp)[0] if _runs(dd, sp) else dd
-            n = "".join(str(TIME_DIGITS[g.cp]) for g in grp)
+            n = "".join(str(TIME_DIGITS.get(g.cp, "+")) for g in grp)
             m = "".join(str(TIME_DIGITS[g.cp]) for g in sorted(dd, key=lambda g: g.x0))
             for g in grp + dd:
                 g.used = True
             time_items.append((min(grp[0].x0, dd[0].x0), (n, m, None), grp + dd))
+        time_items.sort(key=lambda it: it[0])
+        for g in between:                             # 6/8 + 3/4: un solo compás, la suma de los dos
+            left = [it for it in time_items if it[0] < g.cx and g.cx - it[0] < 5 * sp]
+            right = [it for it in time_items if 0 < it[0] - g.cx < 3 * sp]
+            if left and right:
+                a, b = left[-1], right[0]
+                g.used = True
+                time_items[time_items.index(a)] = (a[0], (f"{a[1][0]}|{b[1][0]}", f"{a[1][1]}|{b[1][1]}", None),
+                                                   a[2] + b[2])
+                time_items.remove(b)
         for x, t, gs in time_items:
             items.append(("time", x, t, gs[0]))
         # silencios multicompás: barra gruesa horizontal en la línea central + número encima
@@ -1650,8 +1671,9 @@ class Builder:
                         t_el = ET.SubElement(a_el, "time")
                         if sym:
                             t_el.set("symbol", sym)
-                        ET.SubElement(t_el, "beats").text = n
-                        ET.SubElement(t_el, "beat-type").text = dnm
+                        for a, b in zip(n.split("|"), dnm.split("|")):
+                            ET.SubElement(t_el, "beats").text = a
+                            ET.SubElement(t_el, "beat-type").text = b
                     if mno == 1 and nst > 1:
                         ET.SubElement(a_el, "staves").text = str(nst)
                     for k, (sign, line, octv) in sorted(att.get("clef", {}).items()):
@@ -1707,7 +1729,7 @@ class Builder:
 
     def _rest_measure(self, m, divisions, cur, nst, first=True):
         n, dnm = cur["time"] or ("4", "4")
-        dur = int(Fraction(int(n) * 4, int(dnm)) * divisions)
+        dur = int(_bar_length(n, dnm) * divisions)
         for k in range(nst):
             if k:
                 b = ET.SubElement(m, "backup")
@@ -1767,7 +1789,7 @@ class Builder:
     # --------------------------------------------------------------------------- notas de un compás
     def _notes(self, m, staff_measures, divisions, cur, nst, mno):
         n, dnm = cur["time"] or ("4", "4")
-        target = Fraction(int(n) * 4, int(dnm))
+        target = _bar_length(n, dnm)
         written = Fraction(0)
         fifths = cur["key"] or 0
         # mapa x → tiempo con las voces completas de todos los pentagramas (para voces con silencios ocultos)
@@ -2107,6 +2129,12 @@ class Builder:
             ET.SubElement(dt, "wedge", type=a)
         if nst > 1:
             ET.SubElement(d, "staff").text = str(k + 1)
+
+
+def _bar_length(num: str, den: str) -> Fraction:
+    """Negras de un compás: 3/4, 3+2/8 o la suma de varios («6|3», «8|4» = 6/8 + 3/4)."""
+    return sum((Fraction(sum(int(v) for v in a.split("+")) * 4, int(b))
+                for a, b in zip(num.split("|"), den.split("|"))), Fraction(0))
 
 
 def _runs(glyphs, sp, gap=1.2):

@@ -79,7 +79,7 @@ def _run_recognition(src: Path):
 
 
 def _transcribe_args(p: argparse.ArgumentParser) -> None:
-    from .core.transcribe import INSTRUMENTS
+    from .core.transcribe import INSTRUMENTS, TIME_SIGNATURES
     p.add_argument("--instrumento", default="todos", choices=list(INSTRUMENTS),
                    help="«todos» = partitura completa con un pentagrama por instrumento (por defecto); "
                         "si es un solo instrumento, nómbralo: el resultado es más fiable")
@@ -92,7 +92,8 @@ def _transcribe_args(p: argparse.ArgumentParser) -> None:
                    help="muscriptor = alta calidad (externo: necesita uv y cuenta de Hugging Face; ver docs)")
     p.add_argument("--modelo", default="medium", choices=["small", "medium", "large"],
                    help="con --motor muscriptor: tamaño del modelo")
-    p.add_argument("--compas", default="auto", choices=["auto", "4/4", "3/4", "2/4", "6/8", "2/2", "9/8", "12/8"])
+    p.add_argument("--compas", default="auto", choices=TIME_SIGNATURES, metavar="COMPÁS",
+                   help="auto (por defecto), cambios (automático, con cambios de compás) o uno: 4/4, 3/8, 7/8…")
     p.add_argument("--tempo", type=float, help="negras por minuto (por defecto: se detecta)")
     p.add_argument("--sensibilidad", type=float, default=0.5, help="0 = solo notas claras … 1 = todas")
     p.add_argument("--corcheas", action="store_true", help="ritmo hasta corcheas (más sencillo de leer)")

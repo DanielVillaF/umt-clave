@@ -168,3 +168,24 @@ def test_review_marks_can_be_cleared():
     x = '<note color="#E07800"><x/></note><note color="#D0021B"/><note color="#123456"/>'
     assert omr_fix.review_marks(x) == 2
     assert omr_fix.clear_review_marks(x) == '<note><x/></note><note/><note color="#123456"/>'
+
+
+def _beamed(time: str, n: int) -> list[str]:
+    """Compás de n corcheas sueltas → su primera barra («b» empieza, «c» sigue, «e» acaba)."""
+    import xml.etree.ElementTree as ET
+
+    from partituras.core.omr_fix import add_beams
+    note = "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>eighth</type></note>"
+    root = ET.fromstring(f"<score-partwise><part><measure><attributes><divisions>2</divisions><time>{time}</time>"
+                         f"</attributes>{note * n}</measure></part></score-partwise>")
+    add_beams(root)
+    return "".join((b.text or "-")[0] if (b := x.find("beam")) is not None else "-" for x in root.iter("note"))
+
+
+def test_irregular_meters_are_beamed_in_their_groups():
+    assert _beamed("<beats>7</beats><beat-type>8</beat-type>", 7) == "bebebce"
+    assert _beamed("<beats>3+2</beats><beat-type>8</beat-type>", 5) == "bcebe"
+    assert _beamed("<beats>2+3</beats><beat-type>8</beat-type>", 5) == "bebce"
+    assert _beamed("<beats>6</beats><beat-type>8</beat-type><beats>3</beats><beat-type>4</beat-type>", 12) \
+        == "bcebcebebebe"
+    assert _beamed("<beats>6</beats><beat-type>8</beat-type>", 6) == "bcebce"

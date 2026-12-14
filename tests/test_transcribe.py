@@ -198,7 +198,7 @@ def test_app_flow(melody_wav, tmp_path):
             break
         time.sleep(0.1)
     assert api.transcribe_progress()["result"].endswith("(transcrito 2).mxl")
-    assert api.transcribe_start(str(src), {"timeSignature": "5/4"})["error"].startswith("Opciones")
+    assert api.transcribe_start(str(src), {"timeSignature": "5/7"})["error"].startswith("Opciones")
 
 
 def test_group_melody_takes_the_top_line(tmp_path):

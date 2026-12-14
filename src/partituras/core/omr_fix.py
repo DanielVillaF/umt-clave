@@ -156,7 +156,7 @@ def _fix_durations(root: ET.Element, rep: Report) -> None:
                 t = a.find("time")
                 if t is not None and t.findtext("beats") and t.findtext("beat-type"):
                     try:
-                        beats = Fraction(int(t.findtext("beats")) * 4, int(t.findtext("beat-type")))
+                        beats = bar_length(t)
                     except ValueError:
                         beats = None
             if beats is None:
@@ -207,6 +207,12 @@ def _fix_durations(root: ET.Element, rep: Report) -> None:
                                 f"(marcado en rojo)")
 
 
+def bar_length(time: ET.Element) -> Fraction:
+    """Negras que dura un compás: 3/4, aditivo (3+2/8) o suma de varios (6/8 + 3/4)."""
+    return sum((Fraction(sum(int(v) for v in b.text.split("+")) * 4, int(bt.text))
+                for b, bt in zip(time.findall("beats"), time.findall("beat-type"))), Fraction(0))
+
+
 def _fmt(q: Fraction) -> str:
     whole, frac = divmod(q, 1)
     names = {Fraction(1, 2): "½", Fraction(1, 4): "¼", Fraction(3, 4): "¾", Fraction(1, 8): "⅛",
@@ -238,9 +244,49 @@ def _beam_rules(beats: int, beat_type: int) -> tuple[Fraction, Fraction, bool]:
     return span, beat, True
 
 
+DEFAULT_GROUPS = {5: (3, 2), 7: (2, 2, 3), 8: (3, 3, 2), 10: (3, 3, 2, 2), 11: (3, 3, 3, 2), 13: (3, 3, 3, 2, 2),
+                  14: (3, 3, 2, 3, 3)}
+
+
+def _group_choices(time: ET.Element) -> list[tuple[int, ...]]:
+    """Agrupaciones de corcheas posibles en un compás irregular, la preferida primero ([] si es regular)."""
+    beats, types = [b.text for b in time.findall("beats")], [int(b.text) for b in time.findall("beat-type")]
+    if len(beats) == 1 and "+" in beats[0] and types[0] == 8:
+        return [tuple(int(v) for v in beats[0].split("+"))]
+    if len(beats) > 1 and all(t in (4, 8) for t in types):       # 6/8 + 3/4
+        out: list[int] = []
+        for b, bt in zip(beats, types):
+            n = sum(int(v) for v in b.split("+"))
+            out += [2] * n if bt == 4 else [3] * (n // 3) if n % 3 == 0 else list(DEFAULT_GROUPS.get(n, (n,)))
+        return [tuple(out)]
+    if len(beats) == 1 and types[0] == 8 and beats[0].isdigit() and int(beats[0]) in DEFAULT_GROUPS:
+        first = DEFAULT_GROUPS[int(beats[0])]
+        from itertools import permutations
+        return [first, *sorted(set(permutations(first)) - {first})]
+    return []
+
+
+def _cuts(groups: tuple[int, ...]) -> set[Fraction]:
+    out, at = {Fraction(0)}, 0
+    for g in groups:
+        at += g
+        out.add(Fraction(at, 2))
+    return out
+
+
+def _best_cuts(choices: list[tuple[int, ...]], spans: list[tuple[Fraction, Fraction]]) -> set[Fraction]:
+    """La agrupación que menos figuras del compás parte por la mitad (a igualdad, la primera)."""
+    def crossed(g):
+        c = _cuts(g)
+        return sum(1 for a, b in spans if any(a < x < b for x in c)) - 0.5 * sum(1 for a, _ in spans if a in c)
+    return _cuts(min(choices, key=crossed))
+
+
 def _breaks_between(a: ET.Element, b: ET.Element, pos: Fraction, span: Fraction, beat: Fraction,
-                    simple: bool) -> bool:
+                    simple: bool, cuts: set[Fraction] | None = None) -> bool:
     la, lb = BEAMS[a.findtext("type")], BEAMS[b.findtext("type")]
+    if cuts is not None:
+        return pos in cuts or (pos % Fraction(1, 2) == 0 and min(la, lb) >= 3)
     if pos % span == 0:
         return True
     if pos % beat == 0 and max(la, lb) >= 2:      # en el pulso se corta si hay semicorcheas o menores
@@ -253,7 +299,7 @@ def _breaks_between(a: ET.Element, b: ET.Element, pos: Fraction, span: Fraction,
 def add_beams(root: ET.Element) -> None:
     """homr no exporta barras de agrupación: sin ellas todo sale con corchetes sueltos y cuesta leerlo.
     Se agrupan como lo haría un editor (reglas de MuseScore), cortando en silencios."""
-    div, rules = 1, _beam_rules(4, 4)
+    div, rules, choices = 1, _beam_rules(4, 4), []
     for part in root.iter("part"):
         for m in part.findall("measure"):
             for a in m.findall("attributes"):
@@ -262,7 +308,9 @@ def add_beams(root: ET.Element) -> None:
                 t = a.find("time")
                 if t is not None and t.findtext("beats") and t.findtext("beat-type"):
                     try:
-                        rules = _beam_rules(int(t.findtext("beats")), int(t.findtext("beat-type")))
+                        choices = _group_choices(t)
+                        rules = _beam_rules(sum(int(v) for v in t.findtext("beats").split("+")),
+                                            int(t.findtext("beat-type")))
                     except ValueError:
                         pass
             if m.find("backup") is not None or m.find("note/beam") is not None:
@@ -271,6 +319,15 @@ def add_beams(root: ET.Element) -> None:
             groups, cur, pos = [], [], Fraction(0)
             chord_of: dict[int, list[ET.Element]] = {}
             last = None
+            cuts = None
+            if choices:
+                spans, at = [], Fraction(0)
+                for c in m:
+                    if c.tag == "forward" or (c.tag == "note" and c.find("chord") is None and c.find("grace") is None):
+                        q = Fraction(int(c.findtext("duration") or 0), div)
+                        spans.append((at, at + q))
+                        at += q
+                cuts = _best_cuts(choices, spans)
             for c in m:
                 if c.tag == "forward":
                     pos += Fraction(int(c.findtext("duration") or 0), div)
@@ -289,7 +346,7 @@ def add_beams(root: ET.Element) -> None:
                 if not beamable:
                     groups.append(cur); cur = []
                 else:
-                    if cur and _breaks_between(cur[-1], c, pos, span, beat, simple):
+                    if cur and _breaks_between(cur[-1], c, pos, span, beat, simple, cuts):
                         groups.append(cur); cur = []
                     cur.append(c)
                 pos += Fraction(int(c.findtext("duration") or 0), div)

@@ -266,8 +266,8 @@ def _length(part: ET.Element, i: int) -> F:
                     div = F(int(el.findtext("divisions")))
                 t = el.find("time")
                 if t is not None and t.findtext("beats"):
-                    bar = sum((F(sum(int(x) for x in b.text.split("+")) * 4, int(bt.text))
-                               for b, bt in zip(t.findall("beats"), t.findall("beat-type"))), F(0))
+                    from .omr_fix import bar_length
+                    bar = bar_length(t)
             elif el.tag == "backup":
                 pos -= F(int(el.findtext("duration") or 0)) / div
             elif el.tag == "forward" or (el.tag == "note" and el.find("chord") is None and el.find("grace") is None):

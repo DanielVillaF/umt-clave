@@ -67,3 +67,13 @@ def test_recognize_uses_vector_reader_without_homr(monkeypatch):
     res = omr.recognize(DATA / "coral.pdf")
     assert "Lectura exacta" in res.warnings[0]
     assert "<part " in res.musicxml or "<part id" in res.musicxml
+
+
+def test_additive_and_summed_meters():
+    """3+2/8, 6/8 + 3/4 (un compás que es la suma de dos) y 7/8, con los compases completos."""
+    res = _read("aditivos")
+    root = ET.fromstring(res.musicxml)
+    times = [[(b.text, t.text) for b, t in zip(e.findall("beats"), e.findall("beat-type"))]
+             for e in root.iter("time")]
+    assert times == [[("3+2", "8")], [("6", "8"), ("3", "4")], [("7", "8")]]
+    assert res.ok_ratio == 1.0

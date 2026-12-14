@@ -10,6 +10,15 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   (Ctrl+C, Ctrl+V, Ctrl+X y Supr), con la barra que aparece abajo, el clic derecho o el menú Editar.
 - Deshacer y rehacer de verdad (Ctrl+Z, Ctrl+Mayús+Z) para todo lo que cambia la partitura: compases, tempo, instrumentos y
   marcas de revisión, en el mismo historial que las anotaciones.
+- Partituras en imagen o PDF escaneado: las dos cifras del compás se leen de la propia imagen, con un modelo nuevo. Antes solo
+  se leía la de abajo y la de arriba se calculaba sumando figuras. Reconoce los habituales, los irregulares (5/4, 7/8,
+  11/8…), los aditivos (3+2/8), C y C partida, y los cambios de compás dentro de la obra. En 132 páginas de prueba, la
+  secuencia de compases sale bien en todas: antes, en el 80 % de las de compás fijo y el 21 % de las que cambian.
+- PDF exportado de un editor: compases aditivos (3+2/8) y sumados (6/8 + 3/4).
+- En los compases irregulares, las corcheas se unen en sus grupos (2+2+3 en un 7/8…), los que mejor encajan con las figuras.
+- Al transcribir audio se pueden elegir a mano todos los compases, también 3/8, 6/4, 3/2 y los irregulares.
+### Cambiado
+- La descarga del reconocedor de notas se reintenta sola si el servidor falla un momento.
 
 ## [0.15.0] - 2026-12-14
 ### Añadido

@@ -582,7 +582,7 @@ class Api:
                               tempo=tempo if tempo and 30 <= tempo <= 300 else None,
                               sensitivity=float(options.get("sensitivity", 0.5)),
                               grid=int(options.get("grid", 4)), title=src.stem)
-            if opts.time_signature not in ("auto", "4/4", "3/4", "2/4", "6/8", "2/2", "12/8", "9/8"):
+            if opts.time_signature not in tr.TIME_SIGNATURES:
                 raise ValueError(opts.time_signature)
         except (TypeError, ValueError) as e:
             return {"error": f"Opciones no válidas: {e}"}
