@@ -47,8 +47,9 @@ def add(path: str | Path, fmt: str, pages: int) -> None:
         current = _read()
         old = next((e for e in current if e["path"] == p), {})
         items = [e for e in current if e["path"] != p]
-        items.append({"path": p, "format": fmt, "pages": pages, "opened": time.time(),
-                      "pinned": bool(old.get("pinned"))})
+        # delante: el reloj de Windows avanza a saltos de ~15 ms y, si empata con el anterior, gana el último
+        items.insert(0, {"path": p, "format": fmt, "pages": pages, "opened": time.time(),
+                         "pinned": bool(old.get("pinned"))})
         _write(_sorted(items))
 
 

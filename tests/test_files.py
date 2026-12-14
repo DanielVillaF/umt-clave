@@ -192,3 +192,12 @@ def test_close_doc_and_recents_api(api, tmp_path):
     assert api.close_doc()["closed"] and api.page(1) == {}
     assert api.recent_pin(str(src.resolve()), True)[0]["pinned"]
     assert api.recent_remove(str(src.resolve())) == []
+
+
+def test_recent_order_with_a_coarse_clock(monkeypatch, tmp_path):
+    """En Windows dos aperturas seguidas pueden tener la misma hora: el último abierto va primero."""
+    from partituras.core import recent
+    monkeypatch.setattr(recent.time, "time", lambda: 1000.0)
+    for i in range(4):
+        recent.add(tmp_path / f"o{i}.mxl", "musicxml", 1)
+    assert [e["name"] for e in recent.list_items()] == ["o3.mxl", "o2.mxl", "o1.mxl", "o0.mxl"]
