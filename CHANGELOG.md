@@ -4,6 +4,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
 ## [Sin publicar]
+### Cambiado
+- Interfaz nueva, clara, con los colores de la Unión Musical de Tenorio: blanco de fondo, oro para la identidad y lo
+  seleccionado, rojo para la acción principal y lo que suena, verde para el progreso y bronce para iconos, contornos y
+  foco del teclado. Textos con contraste de 4,5:1 o más.
+- Pantalla de inicio con panel dorado y clave de sol; títulos en Cormorant Garamond (incluida en la app). Icono de la app
+  y cabecera del README con el mismo emblema.
+- Las partes silenciadas en el mezclador se ven tachadas, no solo atenuadas.
+### Corregido
+- Con la ventana pequeña, el botón Exportar ya no se sale de la barra superior.
 
 ## [0.14.0] - 2026-12-14
 ### Cambiado

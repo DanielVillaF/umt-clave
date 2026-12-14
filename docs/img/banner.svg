@@ -1,23 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="UMT - Clave">
-  <rect width="1200" height="300" fill="#5b1a2a"/>
-  <g stroke="#f4efe6" stroke-opacity=".28" stroke-width="2">
-    <line x1="690" y1="96" x2="1200" y2="96"/><line x1="690" y1="122" x2="1200" y2="122"/>
-    <line x1="690" y1="148" x2="1200" y2="148"/><line x1="690" y1="174" x2="1200" y2="174"/>
-    <line x1="690" y1="200" x2="1200" y2="200"/>
+  <rect width="1200" height="300" fill="#FAFAFA"/>
+  <rect width="600" height="300" fill="#B69918"/>
+  <g transform="translate(40 190) scale(.137 -.137)" fill="#2A1A0C"><path d="M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z"/></g>
+  <g stroke="#704214" stroke-opacity=".45" stroke-width="2"><line x1="600" y1="96" x2="1200" y2="96"/><line x1="600" y1="122" x2="1200" y2="122"/><line x1="600" y1="148" x2="1200" y2="148"/><line x1="600" y1="174" x2="1200" y2="174"/><line x1="600" y1="200" x2="1200" y2="200"/></g>
+  <g fill="#2A1A0C" stroke="#2A1A0C">
+    <ellipse cx="700" cy="161" rx="15" ry="11" transform="rotate(-20 700 161)"/><line x1="713" y1="157" x2="713" y2="80" stroke-width="3"/>
+    <ellipse cx="790" cy="135" rx="15" ry="11" transform="rotate(-20 790 135)"/><line x1="803" y1="131" x2="803" y2="60" stroke-width="3"/>
+    <path d="M713 80 L803 60 L803 70 L713 90 Z"/>
+    <ellipse cx="990" cy="109" rx="15" ry="11" transform="rotate(-20 990 109)"/><line x1="1003" y1="105" x2="1003" y2="40" stroke-width="3"/>
+    <ellipse cx="1090" cy="122" rx="15" ry="11" transform="rotate(-20 1090 122)"/><line x1="1103" y1="118" x2="1103" y2="50" stroke-width="3"/>
+    <path d="M1003 40 L1103 50 L1103 60 L1003 50 Z"/>
   </g>
-  <g fill="#f4efe6" fill-opacity=".9">
-    <ellipse cx="760" cy="161" rx="15" ry="11" transform="rotate(-20 760 161)"/>
-    <ellipse cx="830" cy="135" rx="15" ry="11" transform="rotate(-20 830 135)"/>
-    <ellipse cx="900" cy="148" rx="15" ry="11" transform="rotate(-20 900 148)"/>
-    <ellipse cx="970" cy="109" rx="15" ry="11" transform="rotate(-20 970 109)"/>
-    <ellipse cx="1040" cy="122" rx="15" ry="11" transform="rotate(-20 1040 122)"/>
-  </g>
-  <g stroke="#f4efe6" stroke-opacity=".9" stroke-width="3">
-    <line x1="773" y1="157" x2="773" y2="80"/><line x1="843" y1="131" x2="843" y2="60"/>
-    <line x1="913" y1="144" x2="913" y2="60"/><line x1="983" y1="105" x2="983" y2="47"/>
-    <line x1="1053" y1="118" x2="1053" y2="34"/>
-  </g>
-  <path d="M773 80 L843 60 L843 70 L773 90 Z M913 60 L1053 34 L1053 44 L913 70 Z" fill="#e0a83c"/>
-  <text x="64" y="150" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="700" fill="#f4efe6">UMT - Clave</text>
-  <text x="66" y="200" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" fill="#f4efe6" fill-opacity=".85">Leer, escuchar y convertir partituras</text>
+  <g fill="#B81D24" stroke="#B81D24"><ellipse cx="890" cy="148" rx="15" ry="11" transform="rotate(-20 890 148)"/><line x1="903" y1="144" x2="903" y2="66" stroke-width="3"/></g>
+  <text x="160" y="158" font-family="'Cormorant Garamond', Georgia, 'Times New Roman', serif" font-size="70" font-weight="700" fill="#2A1A0C">UMT - Clave</text>
+  <text x="163" y="200" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="22" fill="#2A1A0C">Leer, escuchar y convertir partituras</text>
 </svg>

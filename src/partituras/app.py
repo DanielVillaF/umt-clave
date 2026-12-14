@@ -647,7 +647,7 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
     os.environ["LC_NUMERIC"] = "C"
     api = Api()
     window = webview.create_window("UMT - Clave", url=_serve_ui(), js_api=api,
-                                   width=1280, height=900, min_size=(760, 520), background_color="#2C2E33")
+                                   width=1280, height=900, min_size=(760, 520), background_color="#FAFAFA")
     api.bind(window)
     window.events.closing += api.on_closing
 

@@ -5,11 +5,11 @@
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
 
-![Versión](https://img.shields.io/badge/versión-0.14.0-5b1a2a?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.14.0-b81d24?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-CachyOS-1793d1?style=flat-square&logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?style=flat-square)
-![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-e0a83c?style=flat-square)
+![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-b69918?style=flat-square)
 
 [Qué hace](#qué-hace) · [Cómo funciona](#cómo-funciona) · [Instalar](#instalar) · [Transcribir audio](docs/transcripcion-audio.md) · [Motor de alta calidad](docs/motor-alta-calidad.md) · [Cambios](CHANGELOG.md)
 
@@ -17,6 +17,8 @@ App de escritorio autocontenida para Linux y Windows: sin servidor ni programas 
 
 > Hasta la versión 0.13 se llamaba «Partituras». El nombre interno (paquete `partituras`, carpetas de ajustes) no
 > cambia, así que se instala encima sin perder nada.
+
+![El visor con una partitura sonando: las notas que suenan, en rojo](docs/mapa/img/visor.webp)
 
 ## Qué hace
 
@@ -147,7 +149,8 @@ solo se usan para entrenar, no se distribuyen; herramientas en `tools/instrument
 motor opcional MuScriptor (código MIT, pesos CC BY-NC 4.0; no se incluye: lo instala el usuario con `uv`) ·
 SpessaSynth (Apache-2.0, `ui/vendor/`) · GeneralUser GS de S. Christian Collins (licencia propia que permite
 redistribuirlo, `ui/sounds/LICENSE-GeneralUserGS.txt`) ·
-IBM Plex Sans Condensed (OFL-1.1, `ui/fonts/OFL.txt`). Proyecto: **AGPL-3.0-or-later**.
+IBM Plex Sans Condensed (OFL-1.1, `ui/fonts/OFL.txt`) · Cormorant Garamond (OFL-1.1, `ui/fonts/OFL-Cormorant.txt`) ·
+clave de sol del emblema: fuente Leipzig de Verovio (OFL-1.1). Proyecto: **AGPL-3.0-or-later**.
 
 ## ⚠️ Notas técnicas
 - El binding Python de Verovio solo fija la ruta de fuentes en el hilo principal → `render.py` la fija
