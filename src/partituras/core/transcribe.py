@@ -837,6 +837,9 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
             notes = poly
     if not notes and not hits:
         raise TranscribeError("No se ha encontrado ninguna nota (¿es percusión o voz hablada?)")
+    if hits:
+        from . import drums as dr
+        dr.set_velocities(audio, hits)
     report("Buscando el pulso…", 0.88)
     auto_meter = opts.time_signature == "auto"
     num, den = (4, 4) if auto_meter else (int(x) for x in opts.time_signature.split("/"))
@@ -940,6 +943,7 @@ def _transcribe_hq(src, audio, opts: Options, seats, dur: float, report, cancel)
     report("Ordenando las partes…", 0.86)
     groups, hits, used_seats, silent = ms.assemble(events, seats, ensemble.streams)
     groups, moved = ms.fix_ranges(groups, used_seats or seats or [])
+    groups = {key: ns if _BK[key.split(":")[0]].poly else ensemble.drop_doubles(ns) for key, ns in groups.items()}
     warnings = [f"Motor: MuScriptor ({ms.SIZES.get(used_model, used_model).split(' (')[0].lower()}, "
                 f"{'GPU' if 'cuda' in device or 'mps' in device else 'CPU'})"]
     if used_model != opts.hq_model:
@@ -1245,20 +1249,26 @@ def _ensemble_parts(groups: dict, hits: list, tempo: float, seats=None) -> list[
     """groups: clave (clase, o «clase:Nombre» de un atril de la plantilla) → notas."""
     from . import ensemble
     from .instrument_classes import BY_KEY, KEYS
+    from .instruments import VOICE, guess_program
     by_seat = {st.key: st for st in (seats or [])}
     specs: list[tuple[tuple, PartSpec]] = []
     for key, ns in groups.items():
         st = by_seat.get(key)
         k = BY_KEY[st.cls if st else key]
         name, abbr, clef0 = (st.name, st.abbr, st.clef) if st else (k.name, k.abbr, k.clef)
-        voices = min(st.count, 4) if st else ensemble.voices_needed(ns)
+        voices = min(st.count, 6) if st else ensemble.voices_needed(ns)
+        program = k.programs[0]
+        if st and st.name != k.name:          # saxo barítono, flautín…: su sonido, no el de su familia
+            own = guess_program(st.name)
+            if own is not None and (own != VOICE or k.key == "voz"):      # «Barítono» de banda no es un cantante
+                program = own
         subs = [ns] if k.poly else ensemble.divisi(ns, max_voices=voices)
         whole = -float(np.median([n.pitch for n in ns])) if ns else 0.0     # el instrumento entero
         for si, sub in enumerate(subs):
             suffix = f" {si + 1}" if len(subs) > 1 else ""
             clef = clef0 if clef0 != "grand" else _clef_for(sub, allow_grand=True)
             specs.append(((k.family, KEYS.index(k.key), whole, key, si),
-                          PartSpec(sub, name + suffix, abbr + suffix, k.programs[0], clef,
+                          PartSpec(sub, name + suffix, abbr + suffix, program, clef,
                                    two_voices=k.poly)))
     if hits:
         kit, perc = ensemble.drum_notes(hits, tempo)

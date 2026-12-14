@@ -146,3 +146,13 @@ def test_one_channel_per_sound_not_per_part():
     by = {p.name: p.channel for p in parts}
     assert by["Clarinete 1"] == by["Clarinete 2"] and by["Tuba 1"] == by["Tuba 2"]
     assert by["Tuba 1"] != by["Flauta"] and 10 not in by.values()
+
+
+@pytest.mark.parametrize("name, program", [
+    ("Saxo barítono", 67), ("Saxofón tenor 2", 66), ("Saxo soprano", 64), ("Tenor Sax", 66), ("Trombón tenor", 57),
+    ("Corno inglés", 69), ("Clarinete bajo", 71), ("Clarinete contrabajo", 71), ("Contrafagot", 70),
+    ("Fliscorno 1", 56), ("Flugelhorn", 56), ("Requinto", 71), ("Baritone horn", 58),
+    ("Tenor", 52), ("Barítono", 52), ("Soprano", 52), ("Coro", 52), ("Contrabajo", 43), ("Trompa", 60)])
+def test_wind_names_are_not_singers(name, program):
+    """«Saxo barítono» sonaba como una voz, «Corno inglés» como trompa y «Clarinete contrabajo» como contrabajo."""
+    assert inst.guess_program(name) == program

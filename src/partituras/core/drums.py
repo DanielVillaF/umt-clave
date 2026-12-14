@@ -178,7 +178,54 @@ def predict(X: np.ndarray) -> tuple[np.ndarray, list[str], np.ndarray]:
 class Hit:
     time: float
     kind: str
-    strength: float
+    strength: float            # seguridad de que el golpe existe (para el pulso)
+    velocity: float = 0.5      # intensidad con la que se escribe y suena: la mide `set_velocities`
+
+
+# Hz donde está el cuerpo de cada golpe: ahí se mide su fuerza, con el mínimo de orquesta alrededor
+BANDS = {"bombo": (35, 160), "tom": (70, 450), "caja": (1500, 7000), "charles": (6000, 10800),
+         "charles_abierto": (6000, 10800), "plato": (5000, 10800), "ride": (5000, 10800), "conga": (150, 1600),
+         "timbal": (200, 3000), "cencerro": (500, 4000), "claves": (1500, 5000), "pandereta": (5000, 10800),
+         "maracas": (5000, 10800), "guiro": (2000, 8000), "triangulo": (4000, 10800)}
+VEL_MID = 0.40        # golpe normal → 75 en MIDI, como la mediana de los demás instrumentos
+VEL_RANGE = (0.06, 0.80)   # 45…109
+
+
+def hit_levels(audio: np.ndarray, hits: list) -> np.ndarray:
+    """Subida de energía (dB) que provoca cada golpe en la banda de su instrumento. Ventanas sueltas alrededor
+    del golpe: memoria constante. Los tiempos de MuScriptor bailan unos 20 ms, así que se busca el máximo."""
+    n, step = 1024, 128
+    win = np.hanning(n).astype(np.float32)
+    freqs = np.fft.rfftfreq(n, 1 / SR)
+    offs = np.arange(int(-0.10 * SR), int(0.09 * SR), step)       # centro de cada ventana respecto al golpe
+    x = np.pad(audio, (n + int(0.10 * SR), n + int(0.10 * SR)))
+    base = n // 2 + int(0.10 * SR)                                 # inicio de la ventana centrada en t = 0
+    out = np.full(len(hits), -120.0)
+    for i, h in enumerate(hits):
+        idx = base + int(h.time * SR) + offs
+        idx = idx[(idx >= 0) & (idx + n <= len(x))]
+        if len(idx) < 4:
+            continue
+        lo, hi = BANDS[h.kind]
+        sel = (freqs >= lo) & (freqs < hi)
+        pw = (np.abs(np.fft.rfft(np.stack([x[j:j + n] for j in idx]) * win, axis=1))[:, sel] ** 2).sum(1)
+        t = (idx - base - int(h.time * SR)) / SR
+        before, after = pw[t < -0.045], pw[t >= -0.03]
+        if len(before) and len(after):
+            out[i] = 10 * np.log10(max(float(after.max() - before.mean()), 0.05 * float(after.max()), 1e-12))
+    return out
+
+
+def set_velocities(audio: np.ndarray, hits: list) -> None:
+    """Intensidad de cada golpe según lo fuerte que suena frente a los demás golpes de su instrumento. En un
+    sintetizador GM el volumen va con el cuadrado de la velocidad: 12 dB menos es la mitad de velocidad."""
+    db = hit_levels(audio, hits)
+    for kind in {h.kind for h in hits}:
+        mine = [i for i, h in enumerate(hits) if h.kind == kind]
+        mid = float(np.median(db[mine]))
+        for i in mine:
+            midi = (40 + 87 * VEL_MID) * 10 ** ((float(db[i]) - mid) / 40)
+            hits[i].velocity = float(np.clip((midi - 40) / 87, *VEL_RANGE))
 
 
 def transcribe_drums(audio: np.ndarray) -> list[Hit]:

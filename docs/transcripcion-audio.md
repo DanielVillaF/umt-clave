@@ -235,6 +235,23 @@ los demás, 73-101); quedan 63 notas en acorde en Trompeta 4; Fagot 3 (42 notas)
 quizá sobren; el saxo barítono suena con el sonido del tenor; Tuba 1 llega a Si♭4, muy agudo. No hay partitura de
 referencia, así que esto no mide cuántas notas son correctas.
 
+### Tercera pasada, para la 0.15 (14-12-2026)
+
+Mismo resultado de MuScriptor (de la caché), escrito con los cambios de la 0.15:
+
+| Medida | 0.14.0 | 0.15.0 |
+|---|---|---|
+| Intensidad de la batería (mediana; valores distintos) | 109; 1 | 78; 65 |
+| Intensidad de la percusión | 109; 1 | 74; 49 |
+| Sonido del saxo barítono | saxo tenor (66) | saxo barítono (67) |
+| Notas en acorde en las trompetas | 69, en 4 atriles | 4, en 5 atriles |
+| Notas en acorde en Tuba 1 | 23 | 0 |
+| Notas escritas dos veces (misma altura y ataque) | 210 | 0 |
+| Fagot 3 | 42 notas, casi vacío | unido a Fagot 2 (12 acordes) |
+
+Las 210 duplicadas se han contado una a una: todas conservan su gemela. Sigue habiendo 16 acordes en el saxo barítono y 9
+en Trompa 4. Sin partitura de referencia, esto no mide cuántas notas son correctas, y no se ha escuchado.
+
 ## Límites
 * **Batería**: sí desde v0.8 (15 sonidos); timbales afinados y láminas como percusión sin altura exacta.
 * **Nombres de instrumento**: fiables en grupos pequeños; en banda u orquesta completa, aproximados

@@ -378,3 +378,82 @@ def test_fix_ranges_moves_impossible_notes():
     assert sorted(n.pitch for n in out["trombon"]) == [45, 50]       # La2 de trompeta → trombón (su familia)
     assert [n.pitch for n in out["fagot"]] == [45]                   # La0: nadie la toca → La2 (octava)
     assert moved == 2
+
+
+def _overlaps(voice):
+    v = sorted(voice, key=lambda n: n.start)
+    return sum(a.end > b.start + 0.05 for a, b in zip(v, v[1:]))
+
+
+def test_divisi_long_note_under_a_run_is_second_voice():
+    """Una nota larga bajo una escala tiene una sola nota encima en cada momento: va al 2.º, no al 4.º."""
+    from partituras.core import ensemble
+    run = [_note(i * 0.25, i * 0.25 + 0.25, 72 + i % 5) for i in range(40)]
+    pedal = [_note(i * 1.25, i * 1.25 + 1.25, 60) for i in range(8)]
+    chords = [_note(20 + i, 21 + i, p) for i in range(20) for p in (76, 72, 67, 64)]
+    parts = ensemble.divisi(run + pedal + chords, max_voices=4)
+    assert len(parts) == 4 and all(_overlaps(p) == 0 for p in parts)
+    assert all(n in parts[1] for n in pedal)
+
+
+def test_divisi_moves_clashes_to_a_free_voice():
+    from partituras.core import ensemble
+    import random
+    rnd = random.Random(3)
+    notes = [_note(t * 0.5, t * 0.5 + rnd.choice((0.5, 1.0)), p) for t in range(120)
+             for p in rnd.sample(range(55, 80), 2)]
+    parts = ensemble.divisi(notes, max_voices=4)
+    assert sum(map(len, parts)) == len(notes) and sum(map(_overlaps, parts)) == 0
+
+
+def test_divisi_very_short_notes_do_not_share_a_voice():
+    """Dos ataques juntos de 40 ms no llegan a solaparse 50 ms, pero una persona no puede tocar los dos."""
+    from partituras.core import ensemble
+    notes = [_note(i * 0.5, i * 0.5 + 0.04, p) for i in range(60) for p in (50, 45)]
+    parts = ensemble.divisi(notes, max_voices=2)
+    assert [len(p) for p in parts] == [60, 60] and {n.pitch for n in parts[0]} == {50}
+
+
+def test_fifth_desk_only_when_needed():
+    from partituras.core import ensemble
+    five = [_note(i, i + 0.9, p) for i in range(30) for p in (60, 64, 67, 72, 76)]
+    assert ensemble.voices_needed(five) == 5
+    few = [_note(i, i + 0.9, p) for i in range(30) for p in (60, 64, 67, 72)] + [_note(i, i + 0.9, 76) for i in range(3)]
+    assert ensemble.voices_needed(few) == 4
+
+
+def test_drop_doubles_keeps_the_longest():
+    from partituras.core import ensemble
+    a, b, c = _note(1, 1.5, 60), _note(1.02, 2, 60), _note(1, 2, 64)
+    assert sorted(ensemble.drop_doubles([a, b, c]), key=lambda n: n.pitch) == [b, c]
+    again = _note(1.5, 2, 60)
+    assert len(ensemble.drop_doubles([a, again])) == 2      # repetida de verdad: se queda
+
+
+def test_seats_play_with_their_own_sound():
+    from partituras.core.transcribe import _ensemble_parts
+    from partituras.core import lineup as lu
+    seats = lu.parse("saxo barítono, flautín, corno inglés, bombardino, barítono")
+    groups = {s.key: [_note(i, i + 1, (s.low + s.high) // 2) for i in range(10)] for s in seats}
+    got = {p.name: p.program for p in _ensemble_parts(groups, [], 100, seats)}
+    assert got == {"Saxo barítono": 67, "Flautín": 72, "Corno inglés": 69, "Bombardino": 58, "Barítono": 57}
+
+
+def test_drum_hits_take_their_loudness_from_the_audio():
+    import numpy as np
+    from partituras.core import drums as dr, ensemble
+    rng = np.random.default_rng(0)
+    audio = 0.02 * np.sin(2 * np.pi * 440 * np.arange(dr.SR * 12) / dr.SR).astype(np.float32)
+    hits = []
+    for i, gain in enumerate([0.4, 0.1, 0.4, 0.025, 0.4, 0.1, 0.1, 0.025, 0.1, 0.1]):
+        a = dr.SR * (i + 1)
+        n = int(0.12 * dr.SR)
+        audio[a:a + n] += (gain * rng.standard_normal(n) * np.exp(-np.arange(n) / (0.03 * dr.SR))).astype(np.float32)
+        hits.append(dr.Hit(i + 1 + 0.015 * (-1) ** i, "caja", 0.8))       # tiempos con un error de 15 ms
+    dr.set_velocities(audio, hits)
+    v = [round(40 + 87 * h.velocity) for h in hits]
+    assert min(v[0], v[2], v[4]) > max(v[1], v[5], v[6]) > 60 > max(v[3], v[7])
+    assert max(v) <= 110
+    assert [h.strength for h in hits] == [0.8] * 10       # la del pulso no cambia
+    kit, _ = ensemble.drum_notes(hits, 120)
+    assert len({n.velocity for n in kit}) > 2

@@ -371,11 +371,13 @@ def _phrase_labels(notes, sub, ok, dist, lab0):
 DIVISI_SIMULT = 0.3
 DIVISI_LOWER = 0.2
 DIVISI_EXTRA = 0.06      # 3.º y 4.º atril: tocan menos (solo en los acordes), pero son de verdad
+DIVISI_PER_MIN = 18      # …y, en obras de más de 2 min, estas notas por minuto: con menos, la parte sale casi vacía
 
 
 def voices_needed(notes, cap: int = 4) -> int:
     """Cuántos atriles hacen falta para tocar estas notas: las que suenan a la vez (percentil 95, sin contar
-    los roces de un final con el siguiente ataque), entre 2 y `cap`."""
+    los roces de un final con el siguiente ataque), entre 2 y `cap`. Un atril más (trompetas y
+    fliscornos, por ejemplo) solo si al menos una de cada cinco notas lo necesita."""
     if len(notes) < 2:
         return 2
     ns = sorted(notes, key=lambda n: n.start)
@@ -385,30 +387,61 @@ def voices_needed(notes, cap: int = 4) -> int:
     for n in ns:
         a = np.searchsorted(starts, n.end - 0.05)
         conc.append(int(np.sum(ends[:a] > n.start + 0.05)))      # incluye la propia nota
+    if np.percentile(conc, 80) > cap:
+        return cap + 1
     return int(min(cap, max(2, np.percentile(conc, 95))))
 
 
+def drop_doubles(notes) -> list:
+    """Una nota repetida (misma altura, mismo ataque) en un instrumento de una voz es la misma nota oída dos
+    veces: se queda la más larga."""
+    out: list = []
+    for n in sorted(notes, key=lambda n: (n.start, n.pitch)):
+        i = next((i for i in range(len(out) - 1, max(-1, len(out) - 12), -1)
+                  if out[i].pitch == n.pitch and abs(out[i].start - n.start) < 0.06), None)
+        if i is None:
+            out.append(n)
+        elif n.end > out[i].end:
+            out[i] = n
+    return out
+
+
 def divisi(notes, max_voices: int = 2) -> list[list]:
-    """Instrumento de una sola voz con notas simultáneas → 1.º (arriba), 2.º… hasta max_voices. Cada nota va
-    a la voz que marca cuántas notas más agudas suenan a la vez que ella."""
+    """Instrumento de una sola voz con notas simultáneas → 1.º (arriba), 2.º… hasta max_voices. Cada nota va a
+    la voz que le toca por altura en el momento más lleno de los que suena; si esa voz está ocupada, a la libre
+    más cercana. Solo queda un acorde en una parte cuando de verdad suenan más notas que atriles."""
     notes = sorted(notes, key=lambda n: (n.start, -n.pitch))
     simult = 0
     for i, n in enumerate(notes):
-        if any(m.start < n.end - 0.05 and m.end > n.start + 0.05 for m in notes[max(0, i - 6):i]):
+        if any(_clash(m, n) for m in notes[max(0, i - 6):i]):
             simult += 1
     if simult < DIVISI_SIMULT * len(notes) or max_voices < 2:
         return [notes]
     voices: list[list] = [[] for _ in range(max_voices)]
     for n in notes:
-        above = {m.pitch for m in notes if m is not n and m.pitch > n.pitch and m.start < n.end - 0.05
-                 and m.end > n.start + 0.05 and abs(m.start - n.start) < 2}
-        voices[min(len(above), max_voices - 1)].append(n)
+        near = [m for m in notes if m is not n and m.pitch > n.pitch and _clash(m, n)]
+        rank = max([sum(1 for m in near if m is x or _clash(m, x)) for x in near], default=0)
+        _seat(voices, n, min(rank, max_voices - 1))
     # una voz casi vacía no merece pentagrama: se junta con la de encima
-    while len(voices) > 1 and len(voices[-1]) < max(4, (DIVISI_LOWER if len(voices) == 2 else DIVISI_EXTRA)
-                                                       * len(notes)):
-        last = voices.pop()
-        voices[-1] = sorted(voices[-1] + last, key=lambda n: (n.start, -n.pitch))
-    return voices
+    minutes = (max(n.end for n in notes) - notes[0].start) / 60
+    extra = max(DIVISI_EXTRA * len(notes), DIVISI_PER_MIN * minutes if minutes > 2 else 0)
+    while len(voices) > 1 and len(voices[-1]) < max(4, DIVISI_LOWER * len(notes) if len(voices) == 2 else extra):
+        for n in voices.pop():
+            _seat(voices, n, len(voices) - 1)
+    return [sorted(v, key=lambda n: (n.start, -n.pitch)) for v in voices]
+
+
+def _clash(a, b) -> bool:
+    """Suenan a la vez: se solapan más que el roce de un final con el siguiente ataque, o atacan juntas (dos
+    notas de menos de 50 ms no llegan a solaparse 50 ms, pero una sola persona no puede tocar las dos)."""
+    return (a.start < b.end - 0.05 and a.end > b.start + 0.05) or abs(a.start - b.start) < 0.05
+
+
+def _seat(voices: list[list], n, want: int) -> None:
+    """Pone la nota en la voz `want` o, si ahí choca con otra, en la libre más cercana (si la hay)."""
+    free = [v for v in sorted(range(len(voices)), key=lambda v: (abs(v - want), v))
+            if not any(_clash(m, n) for m in voices[v])]
+    voices[free[0] if free else want].append(n)
 
 
 def drum_notes(hits: list[dr.Hit], tempo: float):
@@ -419,7 +452,7 @@ def drum_notes(hits: list[dr.Hit], tempo: float):
     perc = [h for h in hits if not dr.DBY[h.kind].kit]
     out = []
     for group in (kit, perc):
-        out.append([Note(h.time, h.time + beat, dr.DBY[h.kind].gm, min(1.0, h.strength)) for h in group])
+        out.append([Note(h.time, h.time + beat, dr.DBY[h.kind].gm, h.velocity) for h in group])
     return out
 
 

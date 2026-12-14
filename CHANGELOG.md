@@ -19,7 +19,16 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - La guía de transcripción dice cuánto tarda de verdad MuScriptor (medido: unos 6 min por minuto de música con el modelo
   grande en una RTX 3060).
 - Las partes silenciadas en el mezclador se ven tachadas, no solo atenuadas.
+- Transcripción de banda: una nota larga bajo un pasaje rápido va al 2.º atril, no al 4.º, y quien choca pasa a un atril
+  libre. Hasta 5 atriles si al menos una de cada cinco notas lo necesita (trompetas y fliscornos). En obras de más de dos
+  minutos, un 3.er atril casi vacío se junta con el anterior.
 ### Corregido
+- La batería y la percusión transcritas sonaban siempre igual de fuertes (109 de 127) y tapaban al resto: ahora la
+  intensidad de cada golpe se mide en el audio, en los dos motores.
+- Al transcribir con MuScriptor, una misma nota podía salir escrita dos veces en el mismo instrumento.
+- Saxo barítono, flautín, corno inglés, bombardino… transcritos suenan con su sonido, no con el de su familia.
+- Al abrir una partitura sin sonidos indicados, «Saxo barítono», «Saxo tenor», «Saxo soprano» y «Trombón tenor» se
+  tomaban por voces, «Corno inglés» y «Flugelhorn» por trompa y «Clarinete contrabajo» por contrabajo de cuerda.
 - Con la ventana pequeña, el botón Exportar ya no se sale de la barra superior.
 
 ## [0.14.0] - 2026-12-14
