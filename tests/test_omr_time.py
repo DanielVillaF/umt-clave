@@ -71,3 +71,13 @@ def test_meter_tokens_have_the_right_length():
     assert ot.value(ot.TimeSig(0, "cut", "2", 1).token) == 1
     assert ot.value(ot.TimeSig(0, "12", "8", 1).token) == F(3, 2)
     assert ot.value("timeSignature/4") is None
+
+
+def test_two_meters_in_a_row_are_an_amalgam():
+    pytest.importorskip("homr")
+    syms = [_sym("clef_G2", 10), _sym("timeSignature/8", 60), _sym("timeSignature/4", 85), _sym("note_8", 140),
+            _sym("barline", 400)]
+    out = ot.apply(syms, [ot.TimeSig(60, "6", "8", 0.99), ot.TimeSig(84, "3", "4", 0.97)])
+    assert [s.rhythm for s in out] == ["clef_G2", "timeSignature/8/6:8|3:4", "note_8", "barline"]
+    from fractions import Fraction as F
+    assert ot.value("timeSignature/8/6:8|3:4") == F(3, 2)

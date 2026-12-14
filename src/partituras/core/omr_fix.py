@@ -209,8 +209,72 @@ def _fix_durations(root: ET.Element, rep: Report) -> None:
 
 def bar_length(time: ET.Element) -> Fraction:
     """Negras que dura un compás: 3/4, aditivo (3+2/8) o suma de varios (6/8 + 3/4)."""
-    return sum((Fraction(sum(int(v) for v in b.text.split("+")) * 4, int(bt.text))
+    return sum((bar_length_of(b.text, bt.text)
                 for b, bt in zip(time.findall("beats"), time.findall("beat-type"))), Fraction(0))
+
+
+def split_alternating(root: ET.Element) -> None:
+    """Amalgama escrita como «6/8 3/4»: o es un compás que suma los dos, o se alternan compás a compás. Si los
+    compases duran lo que cada uno por separado, se pone a cada uno el suyo; a partir de la segunda vuelta, sin dibujarlo."""
+    for part in root.iter("part"):
+        measures = part.findall("measure")
+        k = 0
+        while k < len(measures):
+            time = next((t for a in measures[k].findall("attributes") for t in a.findall("time")
+                         if len(t.findall("beats")) > 1), None)
+            if time is None:
+                k += 1
+                continue
+            end = next((j for j in range(k + 1, len(measures)) if measures[j].find("attributes/time") is not None),
+                       len(measures))
+            pairs = [(b.text, bt.text) for b, bt in zip(time.findall("beats"), time.findall("beat-type"))]
+            each = [bar_length_of(*p) for p in pairs]
+            lengths = [_content_length(m, _divisions_at(measures, k + i)) for i, m in enumerate(measures[k:end])]
+            full = [x for x in lengths if x]
+            near_sum = sum(1 for x in full if abs(x - sum(each)) < min(each) / 2)
+            if full and near_sum < len(full) / 2:
+                for i, m in enumerate(measures[k:end]):
+                    b, bt = pairs[i % len(pairs)]
+                    if i:
+                        a = m.find("attributes")
+                        if a is None:
+                            a = ET.Element("attributes")
+                            m.insert(1 if len(m) and m[0].tag == "print" else 0, a)
+                        new = ET.Element("time")
+                        at = next((j for j, c in enumerate(a) if c.tag not in ("divisions", "key")), len(a))
+                        a.insert(at, new)
+                        if i >= len(pairs):
+                            new.set("print-object", "no")
+                    else:
+                        new = time
+                        for c in list(new):
+                            new.remove(c)
+                    ET.SubElement(new, "beats").text, ET.SubElement(new, "beat-type").text = b, bt
+            k = end
+
+
+def bar_length_of(beats: str, beat_type: str) -> Fraction:
+    return Fraction(sum(int(v) for v in beats.split("+")) * 4, int(beat_type))
+
+
+def _divisions_at(measures: list[ET.Element], i: int) -> int:
+    for m in reversed(measures[:i + 1]):
+        for a in reversed(m.findall("attributes")):
+            if a.findtext("divisions"):
+                return int(a.findtext("divisions"))
+    return 1
+
+
+def _content_length(m: ET.Element, div: int) -> Fraction:
+    pos = top = Fraction(0)
+    for c in m:
+        q = Fraction(int(c.findtext("duration") or 0), div)
+        if c.tag == "backup":
+            pos -= q
+        elif c.tag == "forward" or (c.tag == "note" and c.find("chord") is None and c.find("grace") is None):
+            pos += q
+            top = max(top, pos)
+    return top
 
 
 def _fmt(q: Fraction) -> str:
@@ -568,6 +632,7 @@ def clear_review_marks(musicxml: str) -> str:
 def postprocess(root: ET.Element, src: Path) -> Report:
     rep = Report()
     fix_barlines(root)
+    split_alternating(root)
     fix_durations(root, rep)
     add_beams(root)
     try:

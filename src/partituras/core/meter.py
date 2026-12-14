@@ -98,7 +98,8 @@ def decode(out: np.ndarray, signature: str | None = None, tempo: float | None = 
            changes: bool = False, span: tuple[float, float] | None = None) -> Reading:
     """span: segundos del primer y del último ataque; los pulsos tienen que cubrirlos."""
     beat, down = np.clip(out[:, 0], -9, 9).astype(float), np.clip(out[:, 1], -9, 9).astype(float)
-    kind, sig = _log_softmax(out[:, 2:4]), _log_softmax(out[:, 4:])
+    rare = np.array([RARITY.get(s, RARITY_IRREGULAR) for s in SIGNATURES]) * W_RARITY
+    kind, sig = _log_softmax(out[:, 2:4]), _log_softmax(out[:, 4:] - rare)
     allowed = [signature] if signature else _candidates(sig)
     frames, bars, conf = _track(beat + BEAT_PRIOR, _down_odds(beat, down), kind, sig, allowed, changes, tempo,
                                 span or (0.0, len(out) / FPS))
@@ -109,6 +110,13 @@ def decode(out: np.ndarray, signature: str | None = None, tempo: float | None = 
         total[b.signature] = total.get(b.signature, 0) + sum(b.beats)
     main = max(total, key=total.get) if total else (signature or "4/4")
     return Reading(_refine(frames, beat) / FPS, bars, main, conf)
+
+
+# Preferencia por lo corriente: se entrenó con todos los compases a partes iguales, pero una obra cualquiera tiene
+# muchas más papeletas de ir en 4/4 que en 3/2. Solo decide cuando la música deja dudas.
+RARITY = {"4/4": 0.0, "3/4": 0.0, "2/4": 0.4, "6/8": 0.3, "2/2": 1.2, "3/8": 1.2, "9/8": 0.8, "12/8": 0.8,
+          "6/4": 1.8, "3/2": 1.8}
+W_RARITY, RARITY_IRREGULAR = 1.0, 1.8
 
 
 def _candidates(sig: np.ndarray) -> list[str]:

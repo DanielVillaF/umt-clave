@@ -138,7 +138,21 @@ def sample(seed):
         W=int((x1*k-xa+r.uniform(0,2)*sp*k)/(sp*k*s)*PPS); sc=PPS*2/(sp*k*s)
         M=np.float32([[sc,0,-xa*sc],[0,sc,-(top-h/2+dy)*sc]]); st=cv2.warpAffine(im,M,(W*2,HP*2),flags=cv2.INTER_AREA if sc<1 else cv2.INTER_LINEAR,borderValue=255)
         labs=[((x*k-xa)*sc/2,n,d) for x,n,d in lab]
-        if serif() and labs and r.random()<.22:                       # cifras de otro tipo de letra: grabados antiguos
+        plain=[l for l in labs if l[2]>0 and NUM[l[1]] not in("C","cut") and "+" not in NUM[l[1]]]
+        if len(plain)>1 and r.random()<float(os.environ.get("PAIR",".15")):   # amalgama: dos compases seguidos, 6/8 3/4 o 6/8 + 3/4
+            A,B=r.sample(plain,2); half=lambda l:int((1.05+.55*(int(NUM[l[1]])>9))*PPS*2/s*r.uniform(1.,1.12))
+            ha,hb=half(A),half(B); xa_,xb_=int(2*A[0]),int(2*B[0]); patch=st[:,max(0,xb_-hb):xb_+hb].copy(); plus=r.random()<.4; gap=int(PPS*2/s*(r.uniform(1.3,2.2) if plus else r.uniform(-.1,.7))); cut_=xa_+ha
+            if patch.shape[1]==2*hb and 4<cut_<st.shape[1]-4:
+                col=st[:,max(0,xa_-ha-3):max(1,xa_-ha-1)].min(1) if False else np.median(st[:,cut_-2:cut_+2],1)
+                mid_=np.full((st.shape[0],max(0,gap)),255,np.uint8)
+                for j in range(5):
+                    yy=int(round(HP-dy*sc+(j-2)*PPS*2/s)); mid_[max(0,yy-1):yy+1]=0
+                if plus and gap>14:
+                    cy=int(HP-dy*sc); cxm=gap//2; a=int(PPS*.62/s*r.uniform(.8,1.2)); mid_[cy-a:cy+a,cxm-1:cxm+1]=0; mid_[cy-1:cy+1,cxm-a:cxm+a]=0
+                if gap<0: patch=patch[:,-gap:]
+                ins=np.concatenate([mid_,patch],1); w_=ins.shape[1]; st=np.concatenate([st[:,:cut_],ins,st[:,cut_:]],1); W=st.shape[1]//2; st=st[:,:W*2]
+                labs=[(x+(w_/2 if 2*x>cut_ else 0),n,d) for x,n,d in labs]+[((cut_+gap+hb)/2,B[1],B[2])]
+        elif serif() and labs and r.random()<.22:                       # cifras de otro tipo de letra: grabados antiguos
             f=r.choice(serif())
             for q,(x,n,d) in enumerate(labs):
                 if d==0 or NUM[n] in("C","cut"): continue
@@ -150,7 +164,7 @@ def sample(seed):
                 for txt,cy in((NUM[n],-1),(DEN[d],1)):
                     fs=int(PPS*2*2.65*r.uniform(.9,1.08)); ft=ImageFont.truetype(f,fs); dr.text((2*x,HP-dy*sc+cy*PPS*2/s),txt,font=ft,fill=0,anchor="mm")
                 st=np.array(pim)
-        st=degrade(st,r,rs); st=cv2.resize(st,(W,HP),interpolation=cv2.INTER_AREA); out.append((st,labs))
+        st=degrade(st,r,rs); st=cv2.resize(st,(st.shape[1]//2,HP),interpolation=cv2.INTER_AREA); out.append((st,labs))
     return out
 if __name__=="__main__":
     import multiprocessing as mp

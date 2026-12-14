@@ -985,7 +985,15 @@ class Builder:
         row = sorted(g.cy for g in num)[len(num) // 2] if num else s.mid
         num += [g for g in plus if abs(g.cy - row) < 0.7 * sp]
         between = [g for g in plus if abs(g.cy - s.mid) < 0.6 * sp and g not in num]
-        for grp in _runs(num, sp):
+        numbers = []
+        for grp in _runs(num, sp):                    # «6 3» sobre «8 4» son dos compases, no un 63/84
+            numbers.append([grp[0]])
+            for a, b in zip(grp, grp[1:]):
+                if a in plus or b in plus or b.x0 - a.x1 < 0.4 * sp:
+                    numbers[-1].append(b)
+                else:
+                    numbers.append([b])
+        for grp in numbers:
             while grp and grp[0] in plus:
                 grp.pop(0)
             while grp and grp[-1] in plus:
@@ -996,7 +1004,7 @@ class Builder:
             dd = [g for g in den if abs((g.x0 + g.x1) / 2 - cx) < 1.5 * sp]
             if not dd:
                 continue
-            dd = _runs(dd, sp)[0] if _runs(dd, sp) else dd
+            dd = min(_runs(dd, sp, 0.4), key=lambda q: abs((q[0].x0 + q[-1].x1) / 2 - cx))
             n = "".join(str(TIME_DIGITS.get(g.cp, "+")) for g in grp)
             m = "".join(str(TIME_DIGITS[g.cp]) for g in sorted(dd, key=lambda g: g.x0))
             for g in grp + dd:
@@ -1012,6 +1020,14 @@ class Builder:
                 time_items[time_items.index(a)] = (a[0], (f"{a[1][0]}|{b[1][0]}", f"{a[1][1]}|{b[1][1]}", None),
                                                    a[2] + b[2])
                 time_items.remove(b)
+        i = 0
+        while i + 1 < len(time_items):                # 6/8 3/4 seguidos, sin «+»: se alternan compás a compás
+            a, b = time_items[i], time_items[i + 1]
+            if b[0] - a[0] < 3.2 * sp and not a[1][2] and not b[1][2] and "|" not in b[1][0] \
+                    and a[1] != b[1]:
+                time_items[i] = (a[0], (f"{a[1][0]}|{b[1][0]}", f"{a[1][1]}|{b[1][1]}", "alterna"), a[2] + b[2])
+                del time_items[i + 1]
+            i += 1
         for x, t, gs in time_items:
             items.append(("time", x, t, gs[0]))
         # silencios multicompás: barra gruesa horizontal en la línea central + número encima
@@ -1642,16 +1658,25 @@ class Builder:
                                 att["key"] = val
                                 cur["key"] = val
                         elif kind == "time":
-                            if cur["time"] != val[:2] or mno == 1:
+                            if val[2] == "alterna":
+                                if cur.get("alt") != val[:2] or mno == 1:
+                                    cur["alt"], cur["turn"] = val[:2], 0
+                            elif cur["time"] != val[:2] or mno == 1 or cur.get("alt"):
                                 att["time"] = val
                                 cur["time"] = val[:2]
+                                cur["alt"] = None
+                if cur.get("alt"):
+                    pairs = list(zip(*(v.split("|") for v in cur["alt"])))
+                    cur["time"] = pairs[cur["turn"] % len(pairs)]
+                    att["time"] = (*cur["time"], None if cur["turn"] < len(pairs) else "oculto")
+                    cur["turn"] += 1
                 if mno == 1:
                     att.setdefault("key", cur["key"] if cur["key"] is not None else 0)
                     if cur["key"] is None:
                         cur["key"] = 0
                     if cur["time"] is None:
-                        att["time"] = ("4", "4", None)
-                        cur["time"] = ("4", "4")
+                        cur["time"] = self._guess_bar(sys_data)
+                        att["time"] = (*cur["time"], "oculto")
                     for k in range(nst):
                         if cur["clef"][k] is None:
                             att.setdefault("clef", {})[k] = ("G", 2, 0)
@@ -1669,7 +1694,9 @@ class Builder:
                     if "time" in att:
                         n, dnm, sym = att["time"]
                         t_el = ET.SubElement(a_el, "time")
-                        if sym:
+                        if sym == "oculto":              # no está en el PDF: se necesita, pero no se dibuja
+                            t_el.set("print-object", "no")
+                        elif sym:
                             t_el.set("symbol", sym)
                         for a, b in zip(n.split("|"), dnm.split("|")):
                             ET.SubElement(t_el, "beats").text = a
@@ -1726,6 +1753,25 @@ class Builder:
                         m2.append(m.find("barline"))
                         m.remove(m.find("barline"))
         self.stats["measures"] = mno
+
+    def _guess_bar(self, sys_data) -> tuple[str, str]:
+        """Compás de una partitura que no lo lleva escrito: la duración más repetida de sus compases."""
+        from collections import Counter
+        sums = Counter()
+        for staves in sys_data:
+            for measures, _ in staves:
+                for sm in measures:
+                    main = [e for e in sm["events"] if not e.grace]
+                    if main and not any(e.measure_rest for e in main):
+                        sums[sum((e.dur for e in main), Fraction(0))] += 1
+        if sums:
+            length, n = sums.most_common(1)[0]
+            if n >= 2 and n >= 0.4 * sum(sums.values()):
+                if length.denominator == 1 and 1 <= length <= 12:
+                    return str(length), "4"
+                if length.denominator == 2 and length <= 8:
+                    return str(int(length * 2)), "8"
+        return "4", "4"
 
     def _rest_measure(self, m, divisions, cur, nst, first=True):
         n, dnm = cur["time"] or ("4", "4")

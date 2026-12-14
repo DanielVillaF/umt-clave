@@ -77,3 +77,21 @@ def test_additive_and_summed_meters():
              for e in root.iter("time")]
     assert times == [[("3+2", "8")], [("6", "8"), ("3", "4")], [("7", "8")]]
     assert res.ok_ratio == 1.0
+
+
+def test_score_without_time_signature():
+    """Sin cifra en el PDF: se deduce de lo que duran los compases (6 corcheas) y no se dibuja ninguna."""
+    res = _read("sin_compas")
+    times = list(ET.fromstring(res.musicxml).iter("time"))
+    assert len(times) == 1 and times[0].get("print-object") == "no"
+    assert (times[0].findtext("beats"), times[0].findtext("beat-type")) == ("3", "4")
+    assert res.ok_ratio == 1.0
+
+
+def test_alternating_meters():
+    """«6/8 3/4» juntos: un compás de cada; las dos primeras cifras se ven y las demás solo cuentan."""
+    res = _read("amalgama")
+    times = [(t.findtext("beats"), t.findtext("beat-type"), t.get("print-object"))
+             for t in ET.fromstring(res.musicxml).iter("time")]
+    assert times == [("6", "8", None), ("3", "4", None), ("6", "8", "no"), ("3", "4", "no"), ("2", "4", None)]
+    assert res.ok_ratio == 1.0

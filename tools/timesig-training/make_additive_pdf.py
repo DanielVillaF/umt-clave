@@ -25,3 +25,7 @@ def system(y,time,groups):
         p.set_line_width(.8); p.line(x-3,y,x-3,y+4*sp)
 system(80,[("3+2","8")],[5,5]); system(160,[("6","8"),("+",""),("3","4")],[12]); system(240,[("7","8")],[7,7])
 p.output("aditivos.pdf")
+p=FPDF(unit="pt",format=(595,842)); p.add_page(); p.add_font("Leland",fname="Leland.otf")
+system(80,[],[6,6]); system(160,[],[6,6]); p.output("sin_compas.pdf")
+p=FPDF(unit="pt",format=(595,842)); p.add_page(); p.add_font("Leland",fname="Leland.otf")
+system(80,[("6","8"),("3","4")],[6,6]); system(160,[],[6,6]); system(240,[("2","4")],[4,4]); p.output("amalgama.pdf")

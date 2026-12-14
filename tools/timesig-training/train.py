@@ -24,15 +24,15 @@ def ev(m):
     m.eval(); tp=ok=fp=fn=0
     with torch.no_grad():
         for s,l in V:
-            X,_,_,_=prep([(s,l)]); o=m(norm(X))[0].cpu().numpy(); p=1/(1+np.exp(-o[0])); pk=[j for j in range(len(p)) if p[j]>.4 and p[j]==p[max(0,j-4):j+5].max()]; u=set()
+            X,_,_,_=prep([(s,l)]); o=m(norm(X))[0].cpu().numpy(); p=1/(1+np.exp(-o[0])); pk=[j for j in range(len(p)) if p[j]>.4 and p[j]==p[max(0,j-3):j+4].max()]; u=set()
             for x,n,d in l:
-                c=[j for j in pk if abs(j*4+2-x)<14]
+                c=[j for j in pk if abs(j*4+2-x)<9]
                 if c: u.add(c[0]); tp+=1; ok+=o[1:27,c[0]].argmax()==n and o[27:,c[0]].argmax()==d
                 else: fn+=1
             fp+=len(pk)-len(u)
     m.train(); return dict(hallados=tp/(tp+fn),leidos=ok/(tp+fn),falsos=fp,n=tp+fn)
 if __name__=="__main__":
-    m=Net().cuda(); e=Net().cuda(); e.load_state_dict(m.state_dict()); S=int(sys.argv[1]); opt=torch.optim.AdamW(m.parameters(),2e-3,weight_decay=.02); sch=torch.optim.lr_scheduler.OneCycleLR(opt,2e-3,S,pct_start=.08); print(sum(p.numel() for p in m.parameters())); t=time.time()
+    m=Net().cuda(); m.load_state_dict(torch.load(sys.argv[2])) if len(sys.argv)>2 else None; e=Net().cuda(); e.load_state_dict(m.state_dict()); S=int(sys.argv[1]); opt=torch.optim.AdamW(m.parameters(),2e-3,weight_decay=.02); sch=torch.optim.lr_scheduler.OneCycleLR(opt,2e-3,S,pct_start=.08); print(sum(p.numel() for p in m.parameters())); t=time.time()
     for i in range(1,S+1):
         b=random.sample(D,48); X,H,N,K=prep(b,480)
         with torch.autocast("cuda",torch.bfloat16): o=m(norm(X))
@@ -41,4 +41,4 @@ if __name__=="__main__":
             for a,b_ in zip(e.state_dict().values(),m.state_dict().values()):
                 if a.is_floating_point(): a.lerp_(b_,.005 if i>300 else .05)
                 else: a.copy_(b_)
-        if i%500==0: print(i,round(time.time()-t),round(l.item(),3),ev(e),flush=True); torch.save(e.state_dict(),"ts.pt")
+        if i%500==0: print(i,round(time.time()-t),round(l.item(),3),ev(e),flush=True); torch.save(e.state_dict(),sys.argv[3] if len(sys.argv)>3 else "ts.pt")

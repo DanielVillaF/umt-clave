@@ -189,3 +189,22 @@ def test_irregular_meters_are_beamed_in_their_groups():
     assert _beamed("<beats>6</beats><beat-type>8</beat-type><beats>3</beats><beat-type>4</beat-type>", 12) \
         == "bcebcebebebe"
     assert _beamed("<beats>6</beats><beat-type>8</beat-type>", 6) == "bcebce"
+
+
+def _amalgam(eighths: list[int]):
+    import xml.etree.ElementTree as ET
+
+    from partituras.core.omr_fix import split_alternating
+    note = "<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>eighth</type></note>"
+    first = ("<attributes><divisions>2</divisions><key><fifths>0</fifths></key><time><beats>6</beats><beat-type>8"
+             "</beat-type><beats>3</beats><beat-type>4</beat-type></time></attributes>")
+    root = ET.fromstring("<score-partwise><part>" + "".join(
+        f"<measure>{'' if i else first}{note * n}</measure>" for i, n in enumerate(eighths)) + "</part></score-partwise>")
+    split_alternating(root)
+    return [("+".join(f"{b.text}/{t.text}" for b, t in zip(e.findall("beats"), e.findall("beat-type"))),
+             e.get("print-object")) for e in root.iter("time")]
+
+
+def test_amalgam_alternates_or_adds_up():
+    assert _amalgam([6, 6, 6, 6]) == [("6/8", None), ("3/4", None), ("6/8", "no"), ("3/4", "no")]
+    assert _amalgam([12, 12, 12]) == [("6/8+3/4", None)]

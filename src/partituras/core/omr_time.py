@@ -34,9 +34,13 @@ class TimeSig:
     num: str
     den: str
     score: float
+    space: float = 10.0              # separación entre líneas del pentagrama
+    more: tuple["TimeSig", ...] = () # amalgama: los compases que lleva pegados detrás (6/8 3/4)
 
     @property
     def token(self) -> str:
+        if self.more:
+            return f"timeSignature/{self.den}/" + "|".join(f"{t.num}:{t.den}" for t in (self, *self.more))
         if self.num == "C":
             return "timeSignature/4/C"
         if self.num == "cut":
@@ -117,14 +121,15 @@ def read(img: np.ndarray) -> list[TimeSig]:
         out = _model().run(None, {"x": ((strip - strip.mean()) / 64)[None, None].astype(np.float32)})[0][0]
         p = 1 / (1 + np.exp(-out[0]))
         for j in np.where(p > MAYBE)[0]:
-            if p[j] < p[max(0, j - 4):j + 5].max():
+            if p[j] < p[max(0, j - 3):j + 4].max():
                 continue
             n, d = out[1:1 + len(NUMS), j], out[1 + len(NUMS):, j]
-            found.append(TimeSig((j + 0.5) * STRIDE / k, NUMS[int(n.argmax())], DENS[int(d.argmax())], float(p[j])))
+            found.append(TimeSig((j + 0.5) * STRIDE / k, NUMS[int(n.argmax())], DENS[int(d.argmax())], float(p[j]),
+                                 space))
     if len(staves) > 1:              # en un piano sale en los dos pentagramas: vale la más segura
         merged: list[TimeSig] = []
         for t in sorted(found, key=lambda t: t.x):
-            if merged and t.x - merged[-1].x < 2.5 * staves[0][1]:
+            if merged and t.x - merged[-1].x < 1.4 * staves[0][1]:
                 if t.score > merged[-1].score:
                     merged[-1] = t
             else:
@@ -144,6 +149,7 @@ def _x(symbol) -> float | None:
 def apply(symbols: list, found: list[TimeSig]) -> list:
     """Símbolos de homr con la cifra leída: completa las que reconoció y añade las que se saltó."""
     from homr.transformer.vocabulary import EncodedSymbol
+    found = _amalgams(symbols, found)
     kept = []
     used: set[int] = set()
     for s in symbols:
@@ -154,6 +160,8 @@ def apply(symbols: list, found: list[TimeSig]) -> list:
                 i = min(near)[1]
                 used.add(i)
                 s.rhythm = found[i].token
+            elif near and any(0 < x - found[i].x < 8 * found[i].space for i in used if found[i].more):
+                continue                                  # segunda cifra de una amalgama, ya contada
         kept.append(s)
     for i, t in enumerate(found):
         if i in used or t.score < SURE:
@@ -164,6 +172,23 @@ def apply(symbols: list, found: list[TimeSig]) -> list:
         if at is not None:
             kept.insert(at, new)
     return kept
+
+
+def _amalgams(symbols: list, found: list[TimeSig]) -> list[TimeSig]:
+    """Une dos indicaciones seguidas, sin notas ni barra en medio: 6/8 3/4 o 6/8 + 3/4."""
+    marks = [x for s in symbols if (s.rhythm.startswith(("note", "rest")) or "barline" in s.rhythm)
+             and (x := _x(s)) is not None]
+    out: list[TimeSig] = []
+    for t in found:
+        a = out[-1] if out else None
+        last = (a.more or (a,))[-1] if a else None
+        if a and min(a.score, t.score) >= SURE and t.x - last.x < 5.5 * t.space and \
+                "-" not in (a.den, t.den) and not {"C", "cut"} & {a.num, t.num} and (a.num, a.den) != (t.num, t.den) \
+                and not any(last.x + t.space < x < t.x - t.space for x in marks):
+            a.more = (*a.more, t)
+        else:
+            out.append(t)
+    return out
 
 
 def _place(symbols: list, x: float) -> int | None:
@@ -197,6 +222,8 @@ def value(token: str) -> Fraction | None:
         return None
     if p[2] in ("C", "cut"):
         return Fraction(1)
+    if ":" in p[2]:
+        return sum((Fraction(sum(map(int, n.split("+"))), int(d)) for n, d in (v.split(":") for v in p[2].split("|"))), Fraction(0))
     return Fraction(sum(int(v) for v in p[2].split("+")), int(p[1]))
 
 
@@ -241,6 +268,11 @@ def patch() -> None:
         time: ET.Element = attributes.findall("time")[-1]
         if p[2] in ("C", "cut"):
             time.set("symbol", "common" if p[2] == "C" else "cut")
+        elif ":" in p[2]:
+            for c in list(time):
+                time.remove(c)
+            for v in p[2].split("|"):
+                ET.SubElement(time, "beats").text, ET.SubElement(time, "beat-type").text = v.split(":")
         elif "+" in p[2]:
             time.find("beats").text = p[2]
         elif len(p) > 3:
