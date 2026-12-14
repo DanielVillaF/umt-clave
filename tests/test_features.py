@@ -213,16 +213,19 @@ def test_pdf_tempo_glyph_has_smufl_font(tmp_path, monkeypatch):
 def test_ui_script_syntax(tmp_path):
     """Regresión: un reemplazo de texto metió CSS dentro del <script> y la app no arrancaba.
     Comprueba la sintaxis del JS de la interfaz con Node (si está instalado)."""
+    import re
     import shutil
     import subprocess
     node = shutil.which("node")
     if not node:
         pytest.skip("Node no está instalado")
     html = (Path(__file__).parents[1] / "src/partituras/ui/index.html").read_text(encoding="utf-8")
-    js = html[html.index("<script>") + len("<script>"):html.rindex("</script>")]
-    (tmp_path / "ui.mjs").write_text(js, encoding="utf-8")
-    r = subprocess.run([node, "--check", str(tmp_path / "ui.mjs")], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
+    scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+    assert len(scripts) == 2      # el del tema, antes de pintar, y la interfaz
+    for i, js in enumerate(scripts):
+        (tmp_path / f"ui{i}.mjs").write_text(js, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(tmp_path / f"ui{i}.mjs")], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
 
 
 def test_ui_assets_present():

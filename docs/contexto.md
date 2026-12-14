@@ -72,6 +72,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | `core/drums.py` | Batería y pequeña percusión (15 clases) en pentagrama de percusión. |
 | `core/muscriptor.py`, `models/muscriptor_runner.py` | Motor de alta calidad: lanza MuScriptor con `uvx`, progreso, caché, reintento si falta memoria de GPU, grupos → clases, tesituras. |
 | `core/edit.py` | Intercambiar compases entre partes (MusicXML). |
+| `core/settings.py`, `system_theme.py` | Ajustes guardados (tema) y si el escritorio está en modo oscuro. |
 | `core/instruments.py` | Sonido General MIDI por parte y canales (un canal por sonido con más de 15 partes). |
 | `tools/` | Bancos de pruebas: `omr-benchmark`, `pdf-vector-benchmark`, `audio-benchmark`, `instrument-training` (generar datos, entrenar y evaluar el modelo de timbre). |
 
@@ -103,6 +104,9 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    se pasa a la app abierta (`QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9333` y `impeccable detect --cdp 9333`); estadísticas
    de uso apagadas y sin sus hooks. Su aviso de «rayas repetidas» son los pentagramas de la guía: es correcto. Capturas en `docs/mapa/img/`, con obras de
    dominio público; rehacerlas si cambia la interfaz.
+   **Temas** (hechos el 14-12-2026): cada uno es un bloque `:root[data-tema=…]` que solo cambia variables; nada de colores
+   sueltos en el CSS. Lo que va sobre un color usa su pareja (`--sobre-oro`…) y lo de la hoja, `--papel`, `--suena` y
+   `--lapiz-*`. `tests/test_themes.py` calcula el contraste de cada tema desde el CSS. Se guardan en `ajustes.json`.
 2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
    deshacer de verdad (hoy, repitiendo el intercambio).
 3. **Compás 2/4, 6/8 y cambios de compás** en la transcripción de audio (hoy solo 3/4-4/4 automático).
@@ -115,6 +119,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 - MuScriptor 0.4 carga los pesos dos veces en la GPU en float32: con el grande no cabe en 12 GB. La app lee los pesos en
   RAM y guarda el modelo en float16 en CUDA.
+- En Hyprland, Qt no se entera de si el escritorio está en oscuro (`prefers-color-scheme` siempre claro): se pregunta al
+  portal por D-Bus (`core/system_theme.py`). Con `QT_QPA_PLATFORM=offscreen` tampoco sirve Qt para probarlo.
 - MuScriptor no da intensidades: hay que medirlas en el audio. Verovio solo usa el atributo `dynamics` de cada nota para
   la velocidad MIDI; las marcas p/f solo son para leer (y para MuseScore).
 - Con más de 15 partes, repartir canales MIDI por parte hace que unos instrumentos suenen con el sonido de otros.

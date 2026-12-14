@@ -32,6 +32,8 @@ from .core import (
 )
 from .core import annotations as ann
 from .core import instruments as inst
+from .core import settings
+from .core.system_theme import system_dark
 from .core.export import to_mxl
 from .core.formats import INPUT
 from .core import transcribe as tr
@@ -72,7 +74,17 @@ class Api:
 
     def info(self) -> dict:
         return {"version": __version__, "engine": getattr(webview, "renderer", "?"),
-                "sounds": inst.catalog(), "home": str(Path.home()), "windows": os.name == "nt"}
+                "sounds": inst.catalog(), "home": str(Path.home()), "windows": os.name == "nt",
+                "settings": settings.load()}
+
+    def system_dark(self) -> bool | None:
+        return system_dark()
+
+    def save_settings(self, changes: dict) -> dict:
+        try:
+            return settings.save(changes)
+        except OSError as e:
+            return {"error": f"No se ha podido guardar el ajuste: {e}"}
 
     # --- abrir ---------------------------------------------------------
     def open_dialog(self) -> dict:
@@ -646,8 +658,11 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
     # que escriben números (Verovio) deben ver "C". Se fija antes de que Qt arranque.
     os.environ["LC_NUMERIC"] = "C"
     api = Api()
-    window = webview.create_window("UMT - Clave", url=_serve_ui(), js_api=api,
-                                   width=1280, height=900, min_size=(760, 520), background_color="#FAFAFA")
+    prefs = settings.load()
+    shown, query = settings.startup(prefs, system_dark)
+    window = webview.create_window("UMT - Clave", url=f"{_serve_ui()}?{query}", js_api=api,
+                                   width=1280, height=900, min_size=(760, 520),
+                                   background_color=settings.BACKGROUND[shown])
     api.bind(window)
     window.events.closing += api.on_closing
 

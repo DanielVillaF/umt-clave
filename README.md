@@ -80,6 +80,8 @@ Ayuda → Guía de transcripción.
   `obra.mxl.anotaciones.json` junto al archivo y salen en el PDF exportado.
 - 🗂️ **Menús** Archivo · Editar · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
+- 🎨 **Temas** (Ver → Tema): claro, oscuro, sepia, alto contraste o según el sistema, y la opción de oscurecer también la
+  partitura. Solo cambian la pantalla, no lo que se exporta.
 - 🕘 **Pantalla de inicio** con miniaturas de los archivos recientes (como LibreOffice): fijar, quitar, abrir carpeta.
   Lista en `~/.config/partituras/recientes.json`, miniaturas en `~/.cache/partituras/miniaturas/`.
 - 💾 **Guardar** (Ctrl+S) sobrescribe el MusicXML/MXL con los cambios de tempo e instrumentos y deja una copia

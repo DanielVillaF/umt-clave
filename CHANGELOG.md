@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
 ## [Sin publicar]
+### Añadido
+- Temas en Ver → Tema: claro (el de siempre), oscuro, sepia, alto contraste y según el sistema. Se recuerdan al cerrar.
+- Ver → Oscurecer también la partitura: con un tema oscuro, la partitura o el PDF se ven en claro sobre papel oscuro y
+  las anotaciones cambian de tono para leerse. Solo afecta a la pantalla: lo que se guarda y exporta no cambia.
 ### Cambiado
 - Interfaz nueva, clara, con los colores de la Unión Musical de Tenorio: blanco de fondo, oro para la identidad y lo
   seleccionado, rojo para la acción principal y lo que suena, verde para el progreso y bronce para iconos, contornos y
