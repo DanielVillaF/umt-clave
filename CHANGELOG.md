@@ -17,6 +17,10 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Amalgamas en imágenes y PDF: «6/8 + 3/4» es un compás que suma los dos; «6/8 3/4», dos que se alternan.
 - PDF exportado de un editor: compases aditivos (3+2/8) y partituras sin cifra de compás (se deduce y no se dibuja).
 - En los compases irregulares, las corcheas se unen en sus grupos (2+2+3 en un 7/8…), los que mejor encajan con las figuras.
+- Transcripción de audio: un modelo nuevo detecta el pulso y el compás: 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4, 3/2 y los
+  irregulares. En obras apartadas acierta el compás exacto en el 52 % de los habituales (antes, 11 %) y el 72 % si se cuentan
+  los que suenan igual, como 2/4 y 4/4; en canciones con batería, el 75 % y el 89 %. Irregulares, 70 % (antes, ninguno).
+- «Automático, con cambios de compás», para obras que cambian de compás.
 - Al transcribir audio se pueden elegir a mano todos los compases, también 3/8, 6/4, 3/2 y los irregulares.
 ### Cambiado
 - La descarga del reconocedor de notas se reintenta sola si el servidor falla un momento.

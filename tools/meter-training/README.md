@@ -5,8 +5,10 @@ Orden, en una carpeta de trabajo fuera del repo (las rutas de los scripts son la
 `export.py m1.pt meter.onnx`. `mkaudio.py` sintetiza obras apartadas y las pasa por el motor estándar;
 `evala.py old` y `evala.py new meter.onnx` comparan aciertos por compás.
 
-Falta: terminar el entrenamiento, ajustar `core/meter.py`, copiar el modelo a `src/partituras/models/meter/meter.onnx`
-(sin él, la app usa el método anterior), ofrecer todos los compases en el diálogo y en `--compas`, y tests.
+Las obras del corpus se parecen poco a una grabación actual, así que el entrenamiento se completa con audio sintetizado y
+transcrito por el motor de verdad: `mkaudio.py train audtr 5600 20` (corpus) y `mkpop.py audpop 0 4600 22` (canciones con batería,
+banda, valses y marchas). `realds.py` los mezcla al entrenar: `PR=.85 python train.py m3a.pt 4000 m2.pt`.
 
-Primera medida, con el modelo a los 1.500 pasos de 20.000 y el banco de audio a medias: compás exacto en los
-habituales, 34 % (método anterior, 11 %).
+`DIR=aud2 python evala.py old` y `DIR=aud2 python evala.py new meter.onnx` comparan aciertos por compás; `e2e.py` mira la partitura
+final y `realread.py`, notas guardadas de grabaciones reales. Modelos, datos y bancos están en el disco de Daniel, en
+`PROYECTOS/umt-clave-entrenamiento/compas-audio` (fuera del repo). Resultados y lo que falta: `docs/contexto.md`, apartado 6.

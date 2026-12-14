@@ -185,14 +185,19 @@ def content(bank,rng):
     if len(N)==0: return content(bank,rng)
     N=N[np.argsort(N[:,0],kind="stable")]
     return N,b,mono
+def choose_spq(N,b,rng):
+    """Tempo verosímil: dentro de lo propio del compás y con las notas por segundo que se tocan de verdad."""
+    sig=b[0][2]; bl=b[0][1][0]; q=np.unique(np.round(N[:,0],2)); rate=len(q)/max(1.,q[-1]-q[0])   # ataques por negra
+    c=[]
+    for _ in range(12):
+        if sig in TEMPO: lo,hi=TEMPO[sig]; c.append(60/np.exp(rng.uniform(np.log(lo),np.log(hi)))/bl)
+        else: c.append(60/np.exp(rng.uniform(np.log(IRR[0]),np.log(IRR[1])))*2)
+    c=np.array(c); w=np.exp(-.5*(np.log(rate/c/3.1)/.38)**2)+1e-6; s=float(rng.choice(c,p=w/w.sum()))
+    return float(np.clip(s,.26,1.1)) if len({x[2] for x in b})>1 else s
 def render(N,b,mono,rng,T=1536,aug=True):
     """Interpretación + defectos → (tramas, objetivos)"""
     # pulso base en negras por minuto, según el primer compás (la corchea se mantiene en los cambios)
-    sig=b[0][2]; bl=b[0][1][0]
-    if sig in TEMPO:
-        lo,hi=TEMPO[sig]; bpm=np.exp(rng.uniform(np.log(lo),np.log(hi))); spq=60/bpm/bl
-    else: spq=60/np.exp(rng.uniform(np.log(IRR[0]),np.log(IRR[1])))*2
-    if len({x[2] for x in b})>1: spq=float(np.clip(spq,.28,1.0))
+    spq=choose_spq(N,b,rng)
     layers=[N]
     if mono and rng.random()<.6:
         ac=accompany(N[N[:,0]>=-1e-6] if (N[:,0]>=-1e-6).any() else N,[(x[0],x[1]) for x in b],rng)

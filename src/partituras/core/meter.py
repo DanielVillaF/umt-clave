@@ -119,6 +119,12 @@ RARITY = {"4/4": 0.0, "3/4": 0.0, "2/4": 0.4, "6/8": 0.3, "2/2": 1.2, "3/8": 1.2
 W_RARITY, RARITY_IRREGULAR = 1.0, 1.8
 
 
+# Pulsos por minuto a los que suele ir cada compás (media geométrica): desempata entre un tempo y su doble
+PACE = {"2/4": 105, "3/4": 125, "4/4": 110, "2/2": 180, "3/8": 170, "6/8": 85, "9/8": 80, "12/8": 75, "6/4": 150,
+        "3/2": 150}
+W_PACE = 0.5
+
+
 def _candidates(sig: np.ndarray) -> list[str]:
     """Compases que el modelo ve posibles en algún tramo de la obra (los demás solo gastarían tiempo)."""
     w = 250
@@ -165,7 +171,8 @@ def _track(beat, odds, kind, sig, allowed, changes, tempo, span) -> tuple[np.nda
     maxL = int(L.max())
     near = np.clip(np.arange(nE)[:, None] + np.arange(-REACH, REACH + 1)[None], 0, nE - 1)     # (E, 2R+1)
     cost = TEMPO_COST * np.abs(near - np.arange(nE)[:, None])
-    pace = np.zeros((P, nE))
+    usual = np.array([PACE.get(models[m][0], 130 * 2 / models[m][1][p]) for m, p in pos])
+    pace = -W_PACE * np.log2(60 * FPS / L / usual[:, None]) ** 2
     if tempo:
         pace = -20.0 * np.abs(np.log(L / (60 * FPS / tempo)))
     ck = np.concatenate([np.zeros((1, 2)), np.cumsum(kind, axis=0)]) * W_KIND

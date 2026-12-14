@@ -4,7 +4,7 @@ sys.path.insert(0,"/run/media/daniel/HDD/PROYECTOS/repo/umt-clave/src")
 import gen
 from gen import Bank, beats_of, SIGS, TEMPO, IRR, accompany, synth_bars, irregular, drums
 import multiprocessing as mp
-OUT="aud"; os.makedirs(OUT,exist_ok=True)
+MODE=sys.argv[1]; OUT=sys.argv[2]; os.makedirs(OUT,exist_ok=True)
 SF="/run/media/daniel/HDD/PROYECTOS/repo/umt-clave/src/partituras/ui/sounds/GeneralUserGS.sf3"
 def build(sig,i,bank,change=None):
     rng=np.random.default_rng([i,SIGS.index(sig),77])
@@ -25,13 +25,19 @@ def one(sig,nb,bank,rng):
     ps=bank.by[sig]; p=ps[rng.integers(len(ps))]; b=p["bars"][:nb]; s=b[0][0]; e=b[-1][0]+sum(beats_of(sig)); N=p["notes"]; X=N[(N[:,0]<e-1e-6)].copy(); X[:,0]-=s
     return X,[(x[0]-s,beats_of(sig),sig) for x in b]
 def job(a):
+    try: return job_(a)
+    except Exception as e: print(a,repr(e)[:200],flush=True)
+def job_(a):
     sig,i,ch=a; f=f"{OUT}/{'cambio_'+'_'.join(x.replace('/','-') for x in ch) if ch else sig.replace('/','-')}_{i}.pkl"
     if os.path.exists(f): return
     from partituras.core import transcribe as tr
-    bank=BK; N,b,mono,rng=build(sig,i,bank,ch)
-    if sig in TEMPO: lo,hi=TEMPO[sig]; bpm=np.exp(rng.uniform(np.log(lo*1.1),np.log(hi*.92))); spq=60/bpm/b[0][1][0]
-    else: spq=120/np.exp(rng.uniform(np.log(IRR[0]*1.15),np.log(IRR[1]*.9)))
-    if ch: spq=float(np.clip(spq,.3,.8))
+    bank=BK
+    if MODE=="train":
+        rng=np.random.default_rng([i,991]); N,b,mono=gen.content(bank,rng)
+    else: N,b,mono,rng=build(sig,i,bank,ch)
+    spq=gen.choose_spq(N,b,rng)
+    if MODE=="train" and b[-1][0]*spq>60 and rng.random()<.6:      # empezar a mitad de la obra
+        o=b[int(rng.integers(0,max(1,int(len(b)*.6))))][0]; N=N[N[:,0]>=o-1e-6]; N[:,0]-=o; b=[(x[0]-o,x[1],x[2]) for x in b if x[0]>=o-1e-6]
     acc=mono and rng.random()<.65; ac=accompany(N,[(x[0],x[1]) for x in b],rng) if acc else np.zeros((0,4)); D=drums([(x[0],x[1]) for x in b],rng) if rng.random()<.12 else []
     t0=.4-min(0,N[:,0].min())*spq; end=min(45,(b[-1][0]+sum(b[-1][1]))*spq+t0)
     k=rng.uniform(0,.03); ph=rng.uniform(0,6); T=lambda q: t0+spq*(q+k*8/(2*np.pi)*(np.sin(2*np.pi*q/16+ph)-np.sin(ph)))
@@ -57,11 +63,13 @@ def job(a):
     H=dr.transcribe_drums(audio) if D else []
     pickle.dump({"sig":sig,"change":ch,"notes":[(n.start,n.end,n.pitch,n.velocity,n.attack) for n in P],"hits":[(h.time,h.strength,getattr(h,"cls",None) or getattr(h,"gm",None) or str(h)) for h in H],"dur":dur,
       "bars":[(float(T(x[0])),[float(T(x[0]+sum(x[1][:j]))) for j in range(len(x[1]))],x[1],x[2]) for x in b if T(x[0])<end],"mono":mono,"acc":acc},open(f,"wb")); os.remove(m)
-    if i>2: os.remove(w)
+    if i>2 or MODE=="train": os.remove(w)
 if __name__=="__main__":
     os.environ["OMP_NUM_THREADS"]="1"
-    global BK; BK=Bank("test"); print({k:len(v) for k,v in BK.by.items()})
-    J=[(s,i,None) for i in range(16) for s in SIGS]
-    CH=[("6/8","3/4"),("2/4","3/4"),("4/4","3/4","4/4"),("6/8","2/4"),("3/4","6/8","3/4"),("2/4","6/8","2/4"),("4/4","6/8"),("7/8","2/4"),("5/8","3/4"),("3/8","2/4"),("4/4","2/4","4/4"),("5/4","4/4")]
-    J+=[(c[0],i,c) for i in range(4) for c in CH]
-    with mp.get_context("fork").Pool(5) as p: list(p.imap_unordered(job,J))
+    global BK; BK=Bank("test" if MODE=="test" else "train")
+    if MODE=="train": J=[("2/4",i,None) for i in range(int(sys.argv[3]))]
+    else:
+        J=[(s,i,None) for i in range(16) for s in SIGS]
+        CH=[("6/8","3/4"),("2/4","3/4"),("4/4","3/4","4/4"),("6/8","2/4"),("3/4","6/8","3/4"),("2/4","6/8","2/4"),("4/4","6/8"),("7/8","2/4"),("5/8","3/4"),("3/8","2/4"),("4/4","2/4","4/4"),("5/4","4/4")]
+        J+=[(c[0],i,c) for i in range(4) for c in CH]
+    with mp.get_context("fork").Pool(int(sys.argv[-1])) as p: list(p.imap_unordered(job,J))
