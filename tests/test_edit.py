@@ -1,7 +1,8 @@
 """Intercambiar compases entre partes (core/edit.py)."""
 import pytest
 
-from partituras.core.edit import EditError, outline, swap_measures
+from partituras.core.edit import (EditError, clear_measures, copy_measures, move_measures, outline,
+                                  paste_measures, swap_measures)
 
 
 def note(step, octave, dur, typ):
@@ -101,3 +102,82 @@ def test_swap_on_band_score_loads_in_music21():
     assert first("Clarinete 1") == 0 and len(parts["Clarinete 1"].flatten().notes) == 32
     assert len(parts["Trompeta 1"].flatten().notes) == 0                              # solo tocaba la intro
     assert len(parts["Tuba 1"].flatten().notes) == 32                                 # la tuba, intacta
+
+
+# ───────────────────── selección con el ratón: mover, copiar, pegar, vaciar ─────────────────────
+
+def test_drag_to_other_part_swaps_and_to_other_bar_moves():
+    out = move_measures(X, ["P1"], 0, 0, "P2", 0)                 # misma columna: intercambio
+    assert out == swap_measures(X, "P1", "P2", "1", "1")
+    out = move_measures(X, ["P1"], 0, 0, "P2", 1)                 # otra columna: se lleva y deja silencio
+    assert pitches(out, "P1", 1) == ["R/4"] and pitches(out, "P2", 2) == ["D/8", "A/8"]
+    assert pitches(out, "P2", 1) == ["R/16"] and pitches(out, "P1", 2) == ["C/4"]
+    assert "<per-minute>94</per-minute>" in out.split('<part id="P2"')[0]
+
+
+def test_copy_paste_and_clear():
+    clip = copy_measures(X, ["P1", "P2"], 0, 0)
+    out = paste_measures(X, clip, "P1", 1)
+    assert pitches(out, "P1", 2) == ["D/2", "A/2"] and pitches(out, "P2", 2) == ["R/16"]
+    assert pitches(out, "P1", 1) == ["D/2", "A/2"]
+    out = clear_measures(X, ["P1"], 0, 1)
+    assert pitches(out, "P1", 1) == ["R/4"] == pitches(out, "P1", 2)
+    with pytest.raises(EditError, match="se acaba antes"):
+        paste_measures(X, copy_measures(X, ["P1"], 0, 1), "P1", 1)
+    with pytest.raises(EditError, match="No caben tantas partes"):
+        paste_measures(X, clip, "P2", 0)
+
+
+def test_block_of_parts_moves_one_row():
+    """Bajar una fila un bloque de dos partes que se solapa consigo mismo no pierde ninguna."""
+    import xml.etree.ElementTree as ET
+    three = X.replace("</part-list>", '<score-part id="P3"><part-name>Tuba</part-name></score-part></part-list>')
+    p3 = X[X.index('<part id="P2">'):X.index("</score-partwise>")].replace('"P2"', '"P3"').replace("<step>E", "<step>G")
+    three = three.replace("</score-partwise>", p3 + "</score-partwise>")
+    down = move_measures(three, ["P1", "P2"], 1, 1, "P2", 1)
+    assert [pitches(down, p, 2)[0][0] for p in ("P1", "P2", "P3")] == ["G", "C", "E"]
+    up = move_measures(down, ["P2", "P3"], 1, 1, "P1", 1)
+    assert [pitches(up, p, 2)[0][0] for p in ("P1", "P2", "P3")] == ["C", "E", "G"]
+    assert ET.fromstring(up) is not None
+
+
+def test_paste_refuses_other_bar_length():
+    short = X.replace("<beats>4</beats>", "<beats>3</beats>").replace(MEL, note("D", 5, 3, "half"))
+    with pytest.raises(EditError, match="no duran lo mismo"):
+        paste_measures(X, copy_measures(short, ["P1"], 0, 0), "P1", 0)
+
+
+def test_two_staff_part_clears_both():
+    two = score([MEL], [rest(16)], staves_b=2)
+    out = clear_measures(two, ["P2"], 0, 0)
+    part = out.split('<part id="P2"')[1]
+    assert part.count("<rest") == 2 and "<backup>" in part and "<staff>2</staff>" in part
+
+
+def test_undo_and_redo_restore_the_exact_score(tmp_path):
+    from partituras.app import Api
+
+    class Win:
+        title = ""
+    f = tmp_path / "x.musicxml"
+    f.write_text(X)
+    api = Api()
+    api.bind(Win())
+    meta = api.open_path(str(f))
+    assert not meta["canUndo"]
+    start = api._doc.musicxml()
+    assert api.move_measures(["P1"], 0, 0, "P2", 0)["dirty"]
+    moved = api._doc.musicxml()
+    assert "error" not in api.set_tempo(60)
+    assert "error" not in api.set_instrument("P1", 40)
+    assert "error" in api.move_measures(["P1"], 0, 0, "P2", 7)          # falla y no deja rastro
+    for _ in range(2):
+        api.undo_score()
+    assert api._doc.musicxml() == moved
+    back = api.undo_score()
+    assert api._doc.musicxml() == start and not back["dirty"] and not back["canUndo"] and back["canRedo"]
+    assert "error" in api.undo_score()
+    assert api.redo_score()["dirty"] and api._doc.musicxml() == moved
+    api.save()
+    assert api.undo_score()["dirty"]                                      # distinto de lo que hay en el disco
+    assert len(api.score_grid()["ids"]) == 2

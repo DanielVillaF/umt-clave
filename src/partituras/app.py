@@ -36,6 +36,7 @@ from .core import settings
 from .core.system_theme import system_dark
 from .core.export import to_mxl
 from .core.formats import INPUT
+from .core.history import History
 from .core import transcribe as tr
 from .core.instrument_classes import ENSEMBLES
 from .core.omr_fix import clear_review_marks, review_marks
@@ -61,6 +62,8 @@ class Api:
         self._tempo_edited = False
         self._overrides: dict[str, int] = {}
         self._parts: list[inst.PartSound] = []
+        self._history = History()
+        self._clip: dict | None = None   # compases copiados: se conservan al cambiar de partitura
         self._dirty = False          # cambios de tempo/instrumento sin guardar (las anotaciones se guardan solas)
         self._quit_ok = False
         self._omr: dict = {"state": "idle"}
@@ -114,6 +117,7 @@ class Api:
         self._notes = ann.load(path)
         self._tempo_edited = False
         self._dirty = False
+        self._history.clear()
         recent.add(path, doc.source_fmt, renderer.pages if renderer else doc.pages)
         self._refresh_thumb()
         self._window.title = f"{doc.name} — UMT - Clave"
@@ -128,6 +132,7 @@ class Api:
                     "outputs": self._outputs(PAGE_OUTPUTS), "annotations": self._notes}
         r = self._renderer
         return {"name": doc.name, "file": self._path.name, "path": str(self._path), "dirty": self._dirty,
+                "canUndo": self._history.can_undo, "canRedo": self._history.can_redo,
                 "saveInPlace": self._can_save_in_place(), "kind": "score", "format": doc.source_fmt,
                 "pages": [{"w": SCORE_VIEWBOX[0], "h": SCORE_VIEWBOX[1]}] * r.pages,
                 "outputs": self._outputs(list(OUTPUT)), "annotations": self._notes,
@@ -169,16 +174,9 @@ class Api:
     def set_tempo(self, bpm: float) -> dict:
         if not isinstance(self._doc, Score):
             return {"error": "Solo se puede cambiar el tempo de una partitura con notas"}
-        try:
-            xml = set_tempo(self._doc.musicxml(), float(bpm))
-            self._doc.replace_musicxml(xml)
-            self._renderer = Renderer(self._doc)
-        except (ValueError, RuntimeError) as e:
-            return {"error": f"No se pudo cambiar el tempo: {e}"}
-        self._tempo_edited = True
-        self._dirty = True
-        self._update_title()
-        return self._meta()
+        res = self._edit(lambda x: set_tempo(x, float(bpm)), "cambiar el tempo")
+        self._tempo_edited = self._tempo_edited or "error" not in res
+        return res if "error" in res else self._meta()
 
     def score_outline(self) -> dict:
         """Partes y compases de la partitura abierta (diálogo «Intercambiar compases»)."""
@@ -190,27 +188,104 @@ class Api:
         except EditError as e:
             return {"error": str(e)}
 
-    def swap_measures(self, part_a: str, part_b: str, first: str, last: str) -> dict:
-        """Intercambia el contenido de los compases first…last entre dos partes (repetirlo lo deshace)."""
-        from .core.edit import EditError, swap_measures
+    # --- editar compases y deshacer ------------------------------------
+    def _remember(self) -> None:
+        """Guarda la partitura tal como está antes de cambiarla (lo llama toda edición)."""
+        self._history.push(self._state())
+
+    def _state(self) -> dict:
+        d = self._doc
+        return {"data": d.data, "fmt": d.vrv_fmt, "xml": d._musicxml, "overrides": dict(self._overrides),
+                "parts": list(self._parts), "tempo": self._tempo_edited, "dirty": self._dirty}
+
+    def _restore(self, st: dict) -> None:
+        d = self._doc
+        d.data, d.vrv_fmt, d._musicxml = st["data"], st["fmt"], st["xml"]
+        self._overrides, self._parts = dict(st["overrides"]), list(st["parts"])
+        self._tempo_edited, self._dirty = st["tempo"], st["dirty"]
+        self._renderer = Renderer(d)
+        self._update_title()
+
+    def undo_score(self) -> dict:
+        return self._travel(self._history.undo)
+
+    def redo_score(self) -> dict:
+        return self._travel(self._history.redo)
+
+    def _travel(self, step) -> dict:
+        if not isinstance(self._doc, Score):
+            return {"error": "No hay nada que deshacer"}
+        st = step(self._state())
+        if st is None:
+            return {"error": "No hay nada que deshacer"}
+        self._restore(st)
+        return self._meta()
+
+    def _edit(self, change, what: str) -> dict:
+        """Aplica una edición del MusicXML; si algo falla, la partitura queda como estaba."""
+        from .core.edit import EditError
         if not isinstance(self._doc, Score):
             return {"error": "Solo se puede editar una partitura con notas"}
+        before = self._state()
         try:
-            xml = swap_measures(self._doc.musicxml(), str(part_a), str(part_b), str(first), str(last))
-            self._doc.replace_musicxml(xml)
-            self._renderer = Renderer(self._doc)
+            self._doc.replace_musicxml(change(self._doc.musicxml()))
+            renderer = Renderer(self._doc)
         except EditError as e:
+            self._restore(before)
             return {"error": str(e)}
         except (ValueError, RuntimeError) as e:
-            return {"error": f"No se pudo hacer el intercambio: {e}"}
+            self._restore(before)
+            return {"error": f"No se pudo {what}: {e}"}
+        self._history.push(before)
+        self._renderer = renderer
         self._dirty = True
         self._update_title()
         return self._meta()
+
+    def swap_measures(self, part_a: str, part_b: str, first: str, last: str) -> dict:
+        """Intercambia el contenido de los compases first…last (números escritos) entre dos partes."""
+        from .core import edit
+        return self._edit(lambda x: edit.swap_measures(x, str(part_a), str(part_b), str(first), str(last)),
+                          "hacer el intercambio")
+
+    def move_measures(self, parts: list, first: int, last: int, to_part: str, to_measure: int) -> dict:
+        from .core import edit
+        return self._edit(lambda x: edit.move_measures(x, list(parts), first, last, str(to_part), to_measure),
+                          "mover los compases")
+
+    def clear_measures(self, parts: list, first: int, last: int) -> dict:
+        from .core import edit
+        return self._edit(lambda x: edit.clear_measures(x, list(parts), first, last), "vaciar los compases")
+
+    def copy_measures(self, parts: list, first: int, last: int) -> dict:
+        from .core import edit
+        if not isinstance(self._doc, Score):
+            return {"error": "Solo se pueden copiar compases de una partitura con notas"}
+        try:
+            self._clip = edit.copy_measures(self._doc.musicxml(), list(parts), first, last)
+        except edit.EditError as e:
+            return {"error": str(e)}
+        return {"parts": self._clip["parts"], "measures": self._clip["measures"]}
+
+    def paste_measures(self, to_part: str, to_measure: int) -> dict:
+        from .core import edit
+        if not self._clip:
+            return {"error": "No hay compases copiados"}
+        return self._edit(lambda x: edit.paste_measures(x, self._clip, str(to_part), to_measure),
+                          "pegar los compases")
+
+    def score_grid(self) -> dict:
+        """Para seleccionar con el ratón: compases en orden (su id en el dibujo) y pentagramas de cada parte."""
+        out = self.score_outline()
+        if "error" not in out:
+            out["ids"] = self._renderer.measure_ids()
+        return out
 
     def clear_review_marks(self) -> dict:
         """Quita el color naranja/rojo que deja el reconocimiento en las notas a revisar."""
         if not isinstance(self._doc, Score) or self._doc.vrv_fmt != "musicxml":
             return {"error": "Esta partitura no tiene marcas de revisión"}
+        self._remember()
         self._doc.replace_musicxml(clear_review_marks(self._doc.data))
         self._renderer = Renderer(self._doc)
         self._dirty = True
@@ -223,6 +298,7 @@ class Api:
         program = int(program)
         if not (program == inst.DRUMS or 0 <= program <= 127):
             return {"error": "Sonido no válido"}
+        before = self._state()
         try:
             self._overrides[str(part_id)] = program
             if self._doc.vrv_fmt != "musicxml":  # ABC/MEI → MusicXML, como al cambiar el tempo
@@ -230,7 +306,9 @@ class Api:
             self._parts = self._prepare_instruments(self._doc)
             self._renderer = Renderer(self._doc)
         except (ValueError, RuntimeError) as e:
+            self._restore(before)
             return {"error": f"No se pudo cambiar el instrumento: {e}"}
+        self._history.push(before)
         self._dirty = True
         self._update_title()
         return self._meta()
@@ -283,6 +361,7 @@ class Api:
         except OSError as e:
             return {"error": f"No se pudo guardar: {e}"}
         self._dirty = False
+        self._history.saved()
         self._update_title()
         self._refresh_thumb()
         return {"saved": str(self._path), "backup": str(backup)}
@@ -310,6 +389,7 @@ class Api:
         self._doc.name = target.stem
         self._doc.source_fmt = "mxl" if target.suffix.lower() == ".mxl" else "musicxml"
         self._dirty = False
+        self._history.saved()
         self._update_title()
         recent.add(target, self._doc.source_fmt, self._renderer.pages)
         self._refresh_thumb()

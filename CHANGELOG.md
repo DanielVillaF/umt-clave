@@ -3,6 +3,14 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Añadido
+- Herramienta «Seleccionar compases» (S): se eligen con el ratón uno o varios compases, de una o varias partes, y se
+  arrastran. A otra parte, se intercambian; a otros compases, se llevan. También se copian, se pegan, se cortan y se vacían
+  (Ctrl+C, Ctrl+V, Ctrl+X y Supr), con la barra que aparece abajo, el clic derecho o el menú Editar.
+- Deshacer y rehacer de verdad (Ctrl+Z, Ctrl+Mayús+Z) para todo lo que cambia la partitura: compases, tempo, instrumentos y
+  marcas de revisión, en el mismo historial que las anotaciones.
+
 ## [0.15.0] - 2026-12-14
 ### Añadido
 - Tres estilos de interfaz, que se combinan con cualquier tema: **Cristal** (por defecto: barras y paneles redondos y

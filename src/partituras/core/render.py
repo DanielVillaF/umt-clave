@@ -124,6 +124,10 @@ class Renderer:
         with _lock, _c_numeric():
             return base64.b64decode(self.tk.renderToMIDI())
 
+    def measure_ids(self) -> list[str]:
+        """Id de cada compás en el dibujo, en el orden de la partitura (la reproducción los repite)."""
+        return re.findall(r'<measure\b[^>]*?xml:id="([^"]+)"', self.mei())
+
     def mei(self) -> str:
         with _lock, _c_numeric():
             return self.tk.getMEI()

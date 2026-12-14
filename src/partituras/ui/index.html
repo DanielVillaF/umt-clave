@@ -158,6 +158,18 @@ body:not(.has-doc) .tools, body:not(.has-doc) #btnExport { visibility: hidden; }
 .page > .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; overflow: visible; }
 body[data-tool="pen"] .ink, body[data-tool="marker"] .ink, body[data-tool="text"] .ink, body[data-tool="eraser"] .ink { pointer-events: all; }
 body[data-tool="pen"] .ink, body[data-tool="marker"] .ink { cursor: crosshair; }
+/* Selección de compases: capa propia, encima de la partitura y debajo de las anotaciones */
+.page > .bars { position: absolute; inset: 0; pointer-events: none; touch-action: none; overflow: hidden; }
+body[data-tool="bars"] .page > .bars { pointer-events: all; cursor: cell; }
+.bars i { position: absolute; border-radius: 4px; background: color-mix(in srgb, var(--oro) 26%, transparent); box-shadow: inset 0 0 0 1.5px var(--oro); }
+.bars i.sel { cursor: grab; }
+.bars i.hover { background: color-mix(in srgb, var(--oro) 12%, transparent); box-shadow: none; }
+.bars i.drop { background: color-mix(in srgb, var(--verde) 24%, transparent); box-shadow: inset 0 0 0 2px var(--verde); }
+body.moving-bars, body.moving-bars .bars, body.moving-bars .bars i { cursor: grabbing !important; }
+.selbar { position: fixed; z-index: 34; left: 50%; bottom: calc(var(--barra) + var(--hueco) + 14px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 28px); padding: 7px 8px 7px 14px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
+.selbar[hidden] { display: none; }
+.selbar b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
+@media (max-width: 760px) { .selbar b { display: none; } }
 body[data-tool="text"] .ink { cursor: text; }
 body[data-tool="eraser"] .ink { cursor: cell; }
 .page .content g.sounding, .page .content g.sounding * { fill: var(--suena) !important; stroke: var(--suena) !important; color: var(--suena) !important; }
@@ -227,6 +239,7 @@ body.has-doc .status { display: none; }
 /* ── Avisos ─────────────────────────────────────── */
 .toast { position: fixed; inset: auto; margin: 0; border: 0; left: 50%; bottom: calc(var(--barra) + var(--hueco) + 20px); transform: translateX(-50%); max-width: min(720px, 90vw); padding: 10px 14px; border-radius: var(--r-m); background: var(--aviso); color: var(--sobre-aviso); box-shadow: var(--sombra-m); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 40; }
 .toast.show { opacity: 1; pointer-events: auto; }
+body:has(.selbar:not([hidden])) .toast { bottom: calc(var(--barra) + var(--hueco) + 76px); }
 .toast.err { background: var(--rojo); color: #fff; }
 .toast small { display: block; font-size: 13px; }
 @media (max-width: 1100px) { .doc-title small, .btn .lbl { display: none; } }
@@ -446,6 +459,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-forma="redonda"] dialog.dlg .form select, [data-forma="redonda"] dialog.dlg .form input[type=number], [data-forma="redonda"] dialog.dlg .form input[type=text] { padding: 8px 12px; }
 [data-forma="redonda"] .mixer header b { font-size: 18px; }
 [data-forma="redonda"] .toast { border-radius: 22px; padding: 12px 20px; }
+[data-forma="redonda"] .selbar { border-radius: 999px; padding: 8px 8px 8px 20px; }
 /* Inicio: dos paneles que llenan justo el espacio entre las barras */
 [data-forma="redonda"] body:not(.has-doc) .atril:has(> .start) { padding: var(--bajo-barra) var(--hueco); }
 [data-forma="redonda"] .start { gap: var(--hueco); height: 100%; min-height: 0; }
@@ -501,7 +515,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-ventana="translucida"], [data-ventana="translucida"] body { background: transparent; }
 [data-ventana="translucida"] body::before { opacity: .72; }
 [data-estilo="cristal"] .atril { background: none; }
-[data-estilo="cristal"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
+[data-estilo="cristal"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, .selbar, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
 [data-estilo="cristal"] :is(.tools, .segment, .ruler::before) { background: color-mix(in srgb, var(--hundido) 72%, transparent); }
 [data-estilo="cristal"] .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 62%, transparent); }
 [data-estilo="cristal"] .btn:not(.solid):hover:not(:disabled) { background: var(--superficie); }
@@ -524,6 +538,7 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <symbol id="i-clave" viewBox="-1 -1084 648 1740"><path transform="scale(1,-1)" d="M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5A1.5 1.5 0 0 0 19.5 8H12l-2-2.5H4.5A1.5 1.5 0 0 0 3 7Z"/></symbol>
   <symbol id="i-read" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-7a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8.5c0 3.6-2.4 6-6 6h-.6a5.4 5.4 0 0 1-4.3-2.2L3.7 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 9h3M3 15h3M18 9h3M18 15h3"/><rect x="6" y="5" width="12" height="14" rx="1.5" stroke-dasharray="3 2.4"/><path d="M9 9h6M9 15h6M9 12h6"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8 4 20ZM14 6.6l3.4 3.4"/></symbol>
   <symbol id="i-marker" viewBox="0 0 24 24"><path d="M9 15.5 5.5 19H3l2.6-3.5M9 15.5l-1.5-3 8.8-8.8a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L11 16l-2-.5ZM13 21h8"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5"/></symbol>
@@ -563,6 +578,7 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
 
   <div class="tools" role="toolbar" aria-label="Herramientas de anotación">
     <button class="tool" data-tool="read" aria-pressed="true" title="Leer y desplazar (V)" aria-label="Leer y desplazar"><svg class="i"><use href="#i-read"/></svg></button>
+    <button class="tool" data-tool="bars" aria-pressed="false" title="Seleccionar compases: arrástralos a otra parte para moverlos (S)" aria-label="Seleccionar compases" disabled><svg class="i"><use href="#i-bars"/></svg></button>
     <button class="tool" data-tool="pen" aria-pressed="false" title="Lápiz (P)" aria-label="Lápiz" disabled><svg class="i"><use href="#i-pen"/></svg></button>
     <button class="tool" data-tool="marker" aria-pressed="false" title="Rotulador (M)" aria-label="Rotulador" disabled><svg class="i"><use href="#i-marker"/></svg></button>
     <span class="split">
@@ -607,6 +623,14 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
     <span class="note" aria-hidden="true">♩</span>=<input id="tempo" type="number" min="10" max="400" step="1" inputmode="numeric" aria-label="Tempo, negras por minuto">
   </label>
 </footer>
+
+<div class="selbar" id="selbar" role="toolbar" aria-label="Compases seleccionados" hidden>
+  <b id="selInfo"></b>
+  <button class="btn" id="selMove" aria-haspopup="menu">Pasar a…</button>
+  <button class="btn" id="selCopy" title="Copiar (Ctrl+C)">Copiar</button>
+  <button class="btn" id="selPaste" title="Pegar aquí (Ctrl+V)">Pegar</button>
+  <button class="btn" id="selClear" title="Dejar en silencio (Supr)">Vaciar</button>
+</div>
 
 <section class="mixer" id="mixer" role="dialog" aria-label="Instrumentos" hidden>
   <header><b>Instrumentos</b><small id="mixerCount"></small></header>
@@ -697,14 +721,23 @@ const ink = {
   },
   // Operaciones deshacibles: add / remove / batch (varias como un solo paso)
   apply(op, reverse = false) {
+    if (op.type === "score") return app.travel(reverse);      // cambio en las notas: lo guarda la app
     if (op.type === "batch") { (reverse ? [...op.ops].reverse() : op.ops).forEach(o => this.apply(o, reverse)); return; }
     const list = this.items(op.page);
     if ((op.type === "add") !== reverse) list.splice(op.index, 0, op.item); else list.splice(op.index, 1);
     this.paint(op.page);
   },
   push(op) { this.apply(op); this.undo.push(op); this.redo = []; this.changed(); },
-  doUndo() { const op = this.undo.pop(); if (!op) return; this.apply(op, true); this.redo.push(op); this.changed(); },
-  doRedo() { const op = this.redo.pop(); if (!op) return; this.apply(op); this.undo.push(op); this.changed(); },
+  scoreChanged() { this.undo.push({ type: "score" }); this.redo = []; this.buttons(); },
+  // Anotaciones y cambios en las notas comparten un único historial, en el orden en que se hicieron
+  doUndo() { return this.step(this.undo, this.redo, true); },
+  doRedo() { return this.step(this.redo, this.undo, false); },
+  async step(from, to, reverse) {
+    if (this.busy || !from.length) return;
+    const op = from.pop(); this.busy = true;
+    try { if (await this.apply(op, reverse) === false) return; } finally { this.busy = false; }
+    to.push(op); op.type === "score" ? this.buttons() : this.changed();
+  },
   clearPage(n) {
     const list = this.items(n); if (!list.length) return false;
     this.push({ type: "batch", ops: list.map((item, i) => ({ type: "remove", page: n, index: i, item })).reverse() });
@@ -844,6 +877,184 @@ const ink = {
     ta.addEventListener("blur", () => commit(true));
   },
 };
+
+/* ── Selección de compases ──────────────────────────
+   Un bloque de compases seguidos de una o varias partes seguidas. Se arrastra a otra parte (se
+   intercambian) o a otros compases (se llevan), y se copia, se pega y se vacía. */
+const bars = {
+  grid: null, sel: null, live: null, clip: null,
+  reset() { this.grid = null; this.sel = null; this.live = null; this.bar(); },
+  async load() {
+    if (this.grid) return this.grid;
+    const g = await app.api.score_grid();
+    if (g.error) { toast(g.error, { err: true }); return null; }
+    g.at = new Map(g.ids.map((id, i) => [id, i]));
+    g.staffPart = g.parts.flatMap((p, i) => Array(p.staves || 1).fill(i));
+    return this.grid = g;
+  },
+  // Cada compás de cada parte que se ve en la página, en tanto por uno de la hoja (no depende del zoom)
+  cells(n) {
+    const page = document.querySelector(`.page[data-n="${n}"]`); if (!page || !this.grid) return [];
+    const first = page.querySelector("g.measure"); if (!first) return [];
+    if (page._cells?.id === first.id) return page._cells.list;
+    const P = page.getBoundingClientRect(), list = [];
+    for (const g of page.querySelectorAll("g.measure")) {
+      const m = this.grid.at.get(g.id); if (m === undefined) continue;
+      const byPart = new Map();
+      [...g.children].filter(c => c.classList.contains("staff")).forEach((s, k) => {
+        const part = this.grid.staffPart[k]; if (part === undefined) return;
+        const lines = [...s.children].filter(c => c.tagName === "path");
+        const rs = (lines.length ? lines : [s]).map(l => l.getBoundingClientRect());
+        const b = byPart.get(part) || { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
+        for (const r of rs) { b.l = Math.min(b.l, r.left); b.t = Math.min(b.t, r.top); b.r = Math.max(b.r, r.right); b.b = Math.max(b.b, r.bottom); }
+        byPart.set(part, b);
+      });
+      for (const [part, b] of byPart) list.push({ m, part, x: (b.l - P.left) / P.width, y: (b.t - P.top) / P.height, w: (b.r - b.l) / P.width, h: (b.b - b.t) / P.height });
+    }
+    page._cells = { id: first.id, list };
+    return list;
+  },
+  hit(e) {   // el compás bajo el puntero; entre dos pentagramas, el más cercano
+    for (const page of document.querySelectorAll(".page")) {
+      const P = page.getBoundingClientRect();
+      if (e.clientY < P.top || e.clientY > P.bottom) continue;
+      const x = (e.clientX - P.left) / P.width, y = (e.clientY - P.top) / P.height;
+      let best = null, d = .035;
+      for (const c of this.cells(+page.dataset.n)) {
+        const dx = Math.max(c.x - x, 0, x - c.x - c.w), dy = Math.max(c.y - y, 0, y - c.y - c.h) * P.height / P.width;
+        if (dx < .012 && Math.hypot(dx, dy) < d) { d = Math.hypot(dx, dy); best = c; }
+      }
+      return best;
+    }
+    return null;
+  },
+  has(s, c) { return s && c.m >= s.m0 && c.m <= s.m1 && c.part >= s.p0 && c.part <= s.p1; },
+  span(a, b) { return { m0: Math.min(a.m, b.m), m1: Math.max(a.m, b.m), p0: Math.min(a.part, b.part), p1: Math.max(a.part, b.part), a, b }; },
+  paint(n) {
+    const layer = document.querySelector(`.page[data-n="${n}"] > .bars`); if (!layer) return;
+    const drop = this.live?.target, on = app.tool === "bars", hover = this.live ? null : this.over;
+    const html = !on || !this.grid ? "" : this.cells(n).map(c => {
+      const k = drop && this.has(drop, c) ? "drop" : this.has(this.sel, c) ? "sel" : hover && hover.m === c.m && hover.part === c.part ? "hover" : "";
+      return k && `<i class="${k}" style="left:${c.x * 100}%;top:${c.y * 100 - .35}%;width:${c.w * 100}%;height:${c.h * 100 + .7}%"></i>`;
+    }).join("");
+    if (layer._html !== html) layer.innerHTML = layer._html = html;
+  },
+  paintAll() { for (const n of app.loaded.keys()) this.paint(n); this.bar(); },
+  attach(pageEl, layer) {
+    layer.addEventListener("pointerdown", async e => {
+      if (e.button !== 0 || app.tool !== "bars") return;
+      e.preventDefault(); menu.closeAll();
+      const at = { clientX: e.clientX, clientY: e.clientY };
+      layer.setPointerCapture(e.pointerId);
+      if (!(await this.load())) return;
+      const c = this.hit(at);
+      if (!c) { this.sel = null; this.paintAll(); return; }
+      if (e.shiftKey && this.sel) { this.sel = this.span(this.sel.a, c); this.live = { pick: this.sel.a }; }
+      else if (this.has(this.sel, c)) this.live = { grab: c, from: at, moved: false };
+      else { this.sel = this.span(c, c); this.live = { pick: c }; }
+      this.paintAll();
+    });
+    layer.addEventListener("pointermove", e => {
+      if (app.tool !== "bars" || !this.grid) return;
+      const c = this.hit(e);
+      if (!this.live) { if (c !== this.over) { this.over = c; this.paintAll(); } return; }
+      if (this.live.pick) { if (c) this.sel = this.span(this.live.pick, c); }
+      else {
+        if (!this.live.moved && Math.hypot(e.clientX - this.live.from.clientX, e.clientY - this.live.from.clientY) < 6) return;
+        this.live.moved = true; document.body.classList.add("moving-bars");
+        this.live.target = c ? this.shifted(c) : null;
+      }
+      this.edge(e); this.paintAll();
+    });
+    const end = e => {
+      clearInterval(this.roll); this.roll = null;
+      const live = this.live; this.live = null; document.body.classList.remove("moving-bars");
+      if (!live) return;
+      if (live.grab && !live.moved) this.sel = this.span(live.grab, live.grab);
+      else if (live.target && e.type === "pointerup" && (live.target.m0 !== this.sel.m0 || live.target.p0 !== this.sel.p0)) this.move(live.target.p0, live.target.m0);
+      this.paintAll();
+    };
+    layer.addEventListener("pointerup", end); layer.addEventListener("pointercancel", end);
+    layer.addEventListener("pointerleave", () => { if (this.over && !this.live) { this.over = null; this.paintAll(); } });
+  },
+  shifted(c) {   // dónde caería la selección al soltarla con el puntero en c, sin salirse de la partitura
+    const s = this.sel, g = this.live.grab, dm = s.m1 - s.m0, dp = s.p1 - s.p0;
+    const m0 = Math.max(0, Math.min(this.grid.ids.length - 1 - dm, s.m0 + c.m - g.m)), p0 = Math.max(0, Math.min(this.grid.parts.length - 1 - dp, s.p0 + c.part - g.part));
+    return { m0, m1: m0 + dm, p0, p1: p0 + dp };
+  },
+  edge(e) {      // cerca del borde, la partitura se desplaza sola
+    const a = $("#atril").getBoundingClientRect(), z = 70, v = e.clientY < a.top + z ? -14 : e.clientY > a.bottom - z ? 14 : 0;
+    if (!v) { clearInterval(this.roll); this.roll = null; } else if (!this.roll) this.roll = setInterval(() => $("#atril").scrollBy(0, v), 16);
+  },
+  name(s) {
+    const n = i => this.grid.measures[i] || i + 1, p = i => this.grid.parts[i].name || `Parte ${i + 1}`;
+    return `${s.m0 === s.m1 ? "Compás" : "Compases"} ${n(s.m0)}${s.m1 !== s.m0 ? "–" + n(s.m1) : ""}, ${p(s.p0)}${s.p1 !== s.p0 ? " a " + p(s.p1) : ""}`;
+  },
+  bar() {
+    const on = !!(this.sel && this.grid && app.tool === "bars" && !this.live?.moved); $("#selbar").hidden = !on;
+    if (on) { $("#selInfo").textContent = this.name(this.sel); $("#selPaste").hidden = !this.clip; }
+  },
+  args() { const s = this.sel; return [this.grid.parts.slice(s.p0, s.p1 + 1).map(p => p.id), s.m0, s.m1]; },
+  async run(job, sel, msg, detail = "Ctrl+Z para deshacerlo.") {
+    const keep = sel || this.sel;
+    if (!(await app.applyScore(job))) return this.paintAll();
+    await this.load(); this.sel = { ...keep, a: { m: keep.m0, part: keep.p0 }, b: { m: keep.m1, part: keep.p1 } };
+    this.paintAll(); toast(msg, { detail });
+  },
+  move(part, m) {
+    const s = this.sel, g = this.grid, to = { m0: m, m1: m + s.m1 - s.m0, p0: part, p1: part + s.p1 - s.p0 };
+    const same = m === s.m0, a = this.name(s), b = g.parts[part].name;
+    return this.run(app.api.move_measures(...this.args(), g.parts[part].id, m), to, same ? `${a} ↔ ${b}` : `${a}: movidos`,
+      same ? "Las dos partes han intercambiado esos compases. Ctrl+Z para deshacerlo." : "El sitio de origen queda en silencio. Ctrl+Z para deshacerlo.");
+  },
+  async copy(silent = false) {
+    const r = await app.api.copy_measures(...this.args());
+    if (r.error) { toast(r.error, { err: true }); return false; }
+    this.clip = r; this.bar();
+    if (!silent) toast(`Copiado: ${this.name(this.sel)}`, { detail: "Elige otro compás y pulsa Ctrl+V.", ms: 2500 });
+    return true;
+  },
+  paste() {
+    if (!this.clip) return toast("No hay compases copiados", { err: true });
+    const s = this.sel, to = { m0: s.m0, m1: s.m0 + this.clip.measures - 1, p0: s.p0, p1: s.p0 + this.clip.parts - 1 };
+    return this.run(app.api.paste_measures(this.grid.parts[s.p0].id, s.m0), to, "Compases pegados", "Sustituyen a lo que había. Ctrl+Z para deshacerlo.");
+  },
+  clear() { return this.run(app.api.clear_measures(...this.args()), null, `${this.name(this.sel)}: en silencio`); },
+  async cut() { if (await this.copy(true)) this.clear(); },
+  targets() {
+    const s = this.sel, dp = s.p1 - s.p0;
+    return this.grid.parts.map((p, i) => ({ label: p.name || `Parte ${i + 1}`, action: () => this.move(i, s.m0), disabled: i === s.p0 || i + dp >= this.grid.parts.length }));
+  },
+  items() {
+    return [{ label: "Pasar a otra parte", sub: () => this.targets(), disabled: this.grid.parts.length < 2 },
+      { label: "Cortar", kbd: "Ctrl+X", action: () => this.cut() }, { label: "Copiar", kbd: "Ctrl+C", action: () => this.copy() },
+      { label: "Pegar aquí", kbd: "Ctrl+V", action: () => this.paste(), disabled: !this.clip },
+      { label: "Vaciar", kbd: "Supr", action: () => this.clear() }];
+  },
+  async pick(c) { if (await this.load()) { app.setTool("bars"); this.sel = this.span(c, c); this.paintAll(); } },
+  step(dm, dp, extend) {
+    if (!this.sel) return;
+    const s = this.sel, lim = (v, n) => Math.max(0, Math.min(n - 1, v));
+    const b = { m: lim(s.b.m + dm, this.grid.ids.length), part: lim(s.b.part + dp, this.grid.parts.length) };
+    this.sel = this.span(extend ? s.a : b, b); this.paintAll();
+    const el = document.getElementById(this.grid.ids[b.m]);
+    el?.querySelectorAll(":scope > g.staff")[this.grid.staffPart.indexOf(b.part)]?.scrollIntoView({ block: "nearest" });
+  },
+  key(e, k, ctrl) {   // devuelve true si la tecla era suya
+    if (app.tool !== "bars" || !this.sel || !this.grid) return false;
+    const arrows = { arrowright: [1, 0], arrowleft: [-1, 0], arrowdown: [0, 1], arrowup: [0, -1] };
+    if (arrows[k] && !ctrl) this.step(...arrows[k], e.shiftKey);
+    else if (ctrl && k === "c") this.copy(); else if (ctrl && k === "x") this.cut(); else if (ctrl && k === "v") this.paste();
+    else if (k === "delete" || k === "backspace") this.clear();
+    else if (k === "escape") { this.sel = null; this.paintAll(); }
+    else return false;
+    return true;
+  },
+};
+$("#selMove").onclick = e => { e.stopPropagation(); menu.closeAll(); menu.opener = $("#selMove"); menu.open(bars.targets(), { anchor: $("#selMove"), label: "Pasar a otra parte" }); };
+$("#selCopy").onclick = () => bars.copy();
+$("#selPaste").onclick = () => bars.paste();
+$("#selClear").onclick = () => bars.clear();
 
 /* ── Motor de sonido ────────────────────────────────
    Principal: SoundFont General MIDI (GeneralUser GS) con SpessaSynth en un AudioWorklet:
@@ -1150,7 +1361,7 @@ const bar = {
 };
 
 /* Definición de los menús (funciones: se evalúan al abrirse, con el estado del momento) */
-const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc });
+const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc || id === "bars" && app.doc.kind !== "score" });
 const S = (shape, kbd) => ({ label: SHAPES[shape], kbd, checked: app.tool === "shape" && ink.shape === shape, action: () => app.setShape(shape), disabled: !app.doc });
 const themeItems = () => Object.entries(theme.NAMES).map(([id, label]) => ({ label, checked: theme.name === id, action: () => theme.set({ theme: id }) }));
 const menus = {
@@ -1182,6 +1393,8 @@ const menus = {
     { label: "Borrar las anotaciones de esta página", action: () => app.clearPage(app.currentPage()), disabled: !app.doc },
     { label: "Quitar las marcas de revisión", hint: "notas en naranja/rojo", action: () => app.clearReviewMarks(), disabled: !app.doc?.reviewMarks },
     { sep: true },
+    T("bars", "Seleccionar compases", "S"),
+    ...(app.tool === "bars" && bars.sel ? bars.items() : []),
     { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: app.doc?.kind !== "score" },
   ],
   ver: () => [
@@ -1315,7 +1528,7 @@ const dialogs = {
         <label for="swB">con</label>${sel("swB", p.b)}
         <label for="swFrom">Compases</label><div class="row">${num("swFrom", p.from)}<span>a</span>${num("swTo", p.to)}</div>
       </div>
-      <p class="g-note">Para deshacerlo, vuelve a intercambiar los mismos compases.</p>
+      <p class="g-note">También puedes hacerlo con el ratón: herramienta «Seleccionar compases» (S) y arrastrar a la otra parte.</p>
       <footer><button class="btn" data-id="cancel">Cancelar</button><button class="btn solid" data-id="ok">Intercambiar</button></footer>`;
     document.body.append(d);
     d.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) d.close(b.dataset.id); });
@@ -1324,14 +1537,9 @@ const dialogs = {
       d.remove();
       if (d.returnValue !== "ok") return;
       if (v.a === v.b) { toast("Elige dos partes distintas", { err: true }); return this.swapMeasures(v); }
-      const measure = player.ev ? player.measureAt(player.now()) : 0;
-      app.busy("Intercambiando…");
-      const meta = await app.api.swap_measures(v.a, v.b, v.from, v.to);
-      if (meta.error) return toast(meta.error, { err: true });
-      await app.show(meta, true);
-      if (player.ev?.measures?.[measure]) player.seek(player.ev.measures[measure].t, false);   // sin mover la vista: se está corrigiendo ahí
+      if (!(await app.applyScore(app.api.swap_measures(v.a, v.b, v.from, v.to)))) return;
       const nm = id => o.parts.find(x => x.id === id)?.name;
-      toast(`Compases ${v.from}${v.to !== v.from ? "–" + v.to : ""}: ${nm(v.a)} ↔ ${nm(v.b)}`, { detail: "Para deshacerlo, repite el intercambio. Guárdalo con Ctrl+S." });
+      toast(`Compases ${v.from}${v.to !== v.from ? "–" + v.to : ""}: ${nm(v.a)} ↔ ${nm(v.b)}`, { detail: "Ctrl+Z para deshacerlo. Guárdalo con Ctrl+S." });
     });
     d.showModal(); $("#swA", d).focus();
   },
@@ -1341,7 +1549,7 @@ const dialogs = {
       ["Ctrl+O", "Abrir"], ["Ctrl+S", "Guardar"], ["Ctrl+Mayús+S", "Guardar como"], ["Ctrl+W", "Cerrar"], ["Ctrl+Q", "Salir"],
       ["Ctrl+Z", "Deshacer"], ["Ctrl+Mayús+Z", "Rehacer"], ["Ctrl++ Ctrl+− Ctrl+0", "Zoom"], ["F10", "Ir a la barra de menús"],
       ["Mayús+F10", "Menú contextual"]])}${rows([
-      ["V", "Leer y desplazar"], ["P M", "Lápiz · rotulador"], ["L A", "Línea · flecha"], ["R O", "Rectángulo · elipse"],
+      ["V", "Leer y desplazar"], ["S", "Seleccionar compases"], ["P M", "Lápiz · rotulador"], ["L A", "Línea · flecha"], ["R O", "Rectángulo · elipse"],
       ["Mayús", "Al dibujar: 45°, cuadrado, círculo"], ["T E", "Texto · goma"], ["[ ]", "Menos · más grosor"],
       ["Espacio", "Reproducir / pausa"], ["← →", "Compás anterior / siguiente"]])}</div>`, true);
   },
@@ -1793,7 +2001,7 @@ const app = {
     if (!this.doc || !(await this.api.is_dirty())) return true;
     const choice = await dialogs.ask({
       title: `¿Guardar los cambios de «${this.doc.name}» antes de ${verb}?`,
-      text: "Has cambiado el tempo o los instrumentos. Si no los guardas, se perderán. Las anotaciones ya están guardadas.",
+      text: "Has cambiado las notas, el tempo o los instrumentos. Si no lo guardas, se perderá. Las anotaciones ya están guardadas.",
       buttons: [{ id: "cancel", label: "Cancelar" }, { id: "discard", label: "No guardar", kind: "danger" }, { id: "save", label: "Guardar", kind: "solid" }],
     });
     if (choice === "save") return await this.save();
@@ -1832,7 +2040,7 @@ const app = {
     if (!this.doc || !(await this.confirmLeave("cerrarlo"))) return;
     player.stop(true); toggleMixer(false); sizes.close();
     await this.api.close_doc();
-    this.doc = null; ink.reset(); this.setTool("read");
+    this.doc = null; ink.reset(); bars.reset(); this.setTool("read");
     document.body.classList.remove("has-doc");
     $("#docTitle").hidden = true; $("#transport").hidden = true; $("#btnExport").disabled = true;
     await this.refreshRecents(); start.render();
@@ -1851,11 +2059,12 @@ const app = {
     if (meta.error) return toast("No se pudo abrir el archivo", { err: true, detail: meta.error });
     $("#toast").classList.remove("show");
     const scrollTop = $("#atril").scrollTop;
-    this.doc = meta; player.stop(true);
+    this.doc = meta; player.stop(true); bars.reset();
     if (!keepView) { player.muted.clear(); toggleMixer(false); ink.reset(meta.annotations); }
     document.body.classList.add("has-doc");
     $("#docTitle").hidden = false; this.title();
-    document.querySelectorAll(".tool[data-tool], #btnShapeMenu, #btnSize").forEach(b => b.disabled = false);
+    document.querySelectorAll(".tool[data-tool], #btnShapeMenu, #btnSize").forEach(b => b.disabled = b.dataset.tool === "bars" && meta.kind !== "score");
+    if (this.tool === "bars" && meta.kind !== "score") this.setTool("read");
     $("#btnExport").disabled = false;
     this.buildPages();
     $("#atril").scrollTo({ top: keepView ? scrollTop : 0, behavior: "instant" });   // otra obra se abre por el principio
@@ -1881,6 +2090,7 @@ const app = {
       const n = i + 1, el = document.createElement("div");
       el.className = "page loading"; el.dataset.n = n; el.style.aspectRatio = `${p.w} / ${p.h}`;
       el.innerHTML = `<div class="content"></div><svg class="ink" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none" xmlns="${NS}"></svg>`;
+      if (this.doc.kind === "score") { const b = document.createElement("div"); b.className = "bars"; el.querySelector(".ink").before(b); bars.attach(el, b); }
       atril.append(el); ink.attach(el, n); ink.paint(n); this.io.observe(el);
     });
   },
@@ -1892,6 +2102,7 @@ const app = {
       if (r.svg) c.innerHTML = r.svg;
       else if (r.img) { const img = new Image(); img.alt = `Página ${n}`; img.src = r.img; c.append(img); }
       el.classList.remove("loading");
+      bars.paint(n);
     });
     this.loaded.set(n, job); return job;
   },
@@ -1901,9 +2112,10 @@ const app = {
     return +(pages.find(p => { const r = p.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || pages[0])?.dataset.n || 1;
   },
   setTool(t) {
-    if (!this.doc && t !== "read") return;
+    if (!this.doc && t !== "read" || t === "bars" && this.doc.kind !== "score") return;
     this.tool = t; document.body.dataset.tool = t;
     document.querySelectorAll(".tool[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t));
+    if (t === "bars") bars.load().then(() => bars.paintAll()); else { bars.over = null; bars.paintAll(); }
   },
   setShape(s) {
     ink.shape = s;
@@ -1926,35 +2138,40 @@ const app = {
   async clearRecents() { this.recents = await this.api.recent_clear(); if (!this.doc) start.render(); toast("Lista de recientes vaciada", { detail: "Los archivos fijados se mantienen.", ms: 2500 }); },
   async removeRecent(p) { this.recents = await this.api.recent_remove(p); if (!this.doc) start.render(); },
   async pinRecent(p, on) { this.recents = await this.api.recent_pin(p, on); if (!this.doc) start.render(); },
+  /* Toda edición de las notas pasa por aquí: aplica la respuesta de la app, deja el cursor en su compás y
+     apunta el paso en el historial. Devuelve false si no se pudo. */
+  async applyScore(job, { remember = true } = {}) {
+    const measure = player.ev ? player.measureAt(player.now()) : 0, was = player.playing;
+    this.busy("Aplicando…");
+    const meta = await job;
+    if (meta.error) { toast(meta.error, { err: true }); return false; }
+    await this.show(meta, true);
+    if (player.ev?.measures[measure]) player.seek(player.ev.measures[measure].t, false);   // sin mover la vista: se está corrigiendo ahí
+    if (was) player.play();
+    if (remember) ink.scoreChanged();
+    return true;
+  },
+  async travel(back) {
+    const sel = bars.sel;
+    const ok = await this.applyScore(back ? this.api.undo_score() : this.api.redo_score(), { remember: false });
+    if (ok && sel && this.tool === "bars") { await bars.load(); bars.sel = sel; bars.paintAll(); }
+    return ok;
+  },
   async setTempo(bpm) {
     if (!this.doc || this.doc.kind !== "score") return;
     if (!(bpm >= 10 && bpm <= 400)) { toast("El tempo debe estar entre 10 y 400 negras por minuto", { err: true }); $("#tempo").value = Math.round(player.ev?.tempo || 120); return; }
     if (Math.round(player.ev?.tempo) === Math.round(bpm)) return;
-    const measure = player.measureAt(player.now());
-    this.busy("Aplicando tempo…");
-    const meta = await this.api.set_tempo(bpm);
-    if (meta.error) return toast(meta.error, { err: true });
-    await this.show(meta, true);
-    if (player.ev.measures[measure]) player.seek(player.ev.measures[measure].t, false);   // sin mover la vista: se está corrigiendo ahí
+    if (!(await this.applyScore(this.api.set_tempo(bpm)))) return;
     toast(`Tempo cambiado a ♩ = ${Math.round(bpm)}`, { detail: "Guárdalo con Ctrl+S, o expórtalo. Se aplica ya a la reproducción." });
   },
   async clearReviewMarks() {
     if (!this.doc?.reviewMarks) return;
-    this.busy("Quitando las marcas…");
-    const meta = await this.api.clear_review_marks();
-    if (meta.error) return toast(meta.error, { err: true });
-    await this.show(meta, true);
+    if (!(await this.applyScore(this.api.clear_review_marks()))) return;
     toast("Marcas de revisión quitadas", { detail: "Guárdalo con Ctrl+S para conservar el cambio." });
   },
   async setInstrument(partId, program) {
-    const measure = player.ev ? player.measureAt(player.now()) : 0, was = player.playing;
-    this.busy("Cambiando el instrumento…");
-    const meta = await this.api.set_instrument(partId, program);
-    if (meta.error) return toast(meta.error, { err: true });
-    await this.show(meta, true);
-    if (player.ev?.measures[measure]) player.seek(player.ev.measures[measure].t, false);   // sin mover la vista: se está corrigiendo ahí
-    if (was) player.play();
-    const p = meta.parts.find(x => x.id === partId);
+    if (!(await this.applyScore(this.api.set_instrument(partId, program)))) return;
+    const p = this.doc.parts.find(x => x.id === partId);
     toast(`${p.name}: ${p.label}`, { detail: "Guárdalo con Ctrl+S, o expórtalo a MIDI o MusicXML." });
   },
   async export(fmt) {
@@ -1986,6 +2203,12 @@ const app = {
     const items = [];
     if (hit >= 0) items.push({ label: "Borrar esta anotación", action: () => ink.push({ type: "remove", page: n, index: hit, item: ink.items(n)[hit] }) }, { sep: true });
     if (mIndex >= 0) items.push({ label: `Reproducir desde el compás ${mIndex + 1}`, action: () => { player.seek(player.ev.measures[mIndex].t); player.play(); } }, { sep: true });
+    if (!keyboard && this.doc.kind === "score") {
+      const c = bars.grid && bars.hit({ clientX: x, clientY: y });
+      if (this.tool === "bars" && c && !bars.has(bars.sel, c)) { bars.sel = bars.span(c, c); bars.paintAll(); }
+      if (this.tool === "bars" && bars.sel) items.push(...bars.items(), { sep: true });
+      else items.push({ label: "Seleccionar este compás", action: async () => { await bars.load(); const h = bars.hit({ clientX: x, clientY: y }); h ? bars.pick(h) : app.setTool("bars"); } }, { sep: true });
+    }
     if (this.doc.kind === "pages" && this.doc.omr?.available && !omrUI.running)
       items.push({ label: "Reconocer las notas de este documento…", action: () => omrUI.start() }, { sep: true });
     items.push(
@@ -2076,6 +2299,7 @@ addEventListener("keydown", e => {
   if (e.target.matches("input, textarea, select") || e.target.closest("dialog")) return;
   if (e.key === "Escape" && !$("#mixer").hidden) { toggleMixer(false); $("#btnMixer")?.focus(); return; }
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (!e.target.closest(".pmenu, .menubar, #ruler") && bars.key(e, k, ctrl)) { e.preventDefault(); return; }
   if (e.key === "F10" && !e.shiftKey) { e.preventDefault(); document.querySelector(".menubar > button").focus(); return; }
   if (e.key === "F1") { e.preventDefault(); dialogs.shortcuts(); return; }
   if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {
@@ -2095,7 +2319,7 @@ addEventListener("keydown", e => {
   else if (ctrl && k === "0") { e.preventDefault(); app.zoom(0); }
   else if (k === " " && app.doc?.kind === "score") { e.preventDefault(); player.toggle(); }
   else if (!ctrl && !e.altKey && app.doc) {
-    const tools = { v: "read", p: "pen", m: "marker", t: "text", e: "eraser", escape: "read" };
+    const tools = { v: "read", s: "bars", p: "pen", m: "marker", t: "text", e: "eraser", escape: "read" };
     const shapes = { l: "line", a: "arrow", r: "rect", o: "ellipse" };
     if (tools[k]) app.setTool(tools[k]);
     else if (shapes[k]) app.setShape(shapes[k]);
