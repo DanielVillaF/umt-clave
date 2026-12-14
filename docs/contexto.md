@@ -117,7 +117,6 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - Repo (trabajo con Claude Code): `/run/media/daniel/HDD/PROYECTOS/repo/umt-clave`.
 - App instalada que usa él (lanzador del menú): `/run/media/daniel/HDD/PROYECTOS/umt-clave`, copia aparte con su propio
   `.venv`. Se actualiza con `bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave`.
-- Copia antigua (0.12.2, del zip) en `/run/media/daniel/HDD/PROYECTOS/partituras-app`, 1,4 GB: el lanzador ya no la usa;
-  la borra Daniel cuando quiera.
+- La copia antigua (`partituras-app`, 0.12.2) se borró el 14-12-2026: solo queda la instalación de arriba.
 - MuScriptor: `uv` de CachyOS, sesión de Hugging Face hecha, modelo grande probado. Caché de resultados en
   `~/.cache/partituras/muscriptor/`.
