@@ -29,6 +29,9 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   interfaz, ninguno.
 - **La app debe ser autocontenida**: nada de depender de programas instalados aparte (descartó MuseScore CLI y
   Audiveris). Excepción aceptada: el motor opcional MuScriptor, que se instala aparte con `uv`.
+- **Cada cambio se revisa y se guarda en un commit** (pedido el 14-12-2026): repasar el diff, pasar los tests, anotarlo en
+  `[Sin publicar]` si afecta a la app y hacer el commit. Las versiones siguen agrupándose (`CLAUDE.md`). Si hay dudas,
+  preguntarle.
 - **Evita la terminal**: todo desde la app y el lanzador del escritorio. Comandos para él: Ubuntu 24.04+; lo propio de
   CachyOS/Arch, aparte. Su shell es **fish**.
 - PC de casa: CachyOS + Hyprland, **NVIDIA RTX 3060 de 12 GB**. También usa Windows.
@@ -84,11 +87,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 ## 6. Lo pendiente (hoja de ruta; el mapa la muestra)
 
-0. **Daniel**: renombrar el repositorio en GitHub de `umt-solfa` a `umt-clave` (Settings → Repository name; GitHub
-   redirige la dirección antigua). Desde las sesiones en la nube no se pueden cambiar ajustes del repo.
-   **Primera sesión de Claude Code en el PC**: crear la etiqueta y la Release de la 0.14.0 (`git tag v0.14.0` sobre el
-   commit «UMT - Clave» (el último de la 0.14.0), `git push origin v0.14.0`, `gh release create v0.14.0 --title "UMT - Clave 0.14.0"` con su sección
-   del CHANGELOG). Desde las sesiones en la nube no se pueden crear repositorios, etiquetas ni Releases.
+0. ~~Renombrar el repositorio a `umt-clave` y crear la etiqueta y la Release de la 0.14.0.~~ **Hecho el 14-12-2026**:
+   etiqueta `v0.14.0` sobre `2b9d31a`, tras pasar los 220 tests en el PC (CachyOS, Python 3.14).
 1. **Volver a transcribir Seis Manuel con la 0.13+** y medir: intensidades, Trompa 1-4/Trompeta 1-4, tiempo con la GPU.
 2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
    deshacer de verdad (hoy, repitiendo el intercambio).
@@ -116,6 +116,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - Repo (trabajo con Claude Code): `/run/media/daniel/HDD/PROYECTOS/repo/umt-clave`.
 - App instalada que usa él (lanzador del menú): `/run/media/daniel/HDD/PROYECTOS/umt-clave`, copia aparte con su propio
   `.venv`. Se actualiza con `bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave`.
-- Hasta la 0.13 la app estaba en `~/partituras-app` (copia del zip). Tras instalar la copia nueva se puede borrar.
+- Copia antigua (0.12.2, del zip) en `/run/media/daniel/HDD/PROYECTOS/partituras-app`, 1,4 GB: el lanzador ya no la usa;
+  la borra Daniel cuando quiera.
 - MuScriptor: `uv` de CachyOS, sesión de Hugging Face hecha, modelo grande probado. Caché de resultados en
   `~/.cache/partituras/muscriptor/`.
