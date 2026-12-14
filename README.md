@@ -80,6 +80,7 @@ Ayuda → Guía de transcripción.
   `obra.mxl.anotaciones.json` junto al archivo y salen en el PDF exportado.
 - 🗂️ **Menús** Archivo · Editar · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
+- 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Redondo (sin transparencias) o Clásico (recto).
 - 🎨 **Temas** (Ver → Tema): claro, oscuro, sepia, alto contraste o según el sistema, y la opción de oscurecer también la
   partitura. Solo cambian la pantalla, no lo que se exporta.
 - 🕘 **Pantalla de inicio** con miniaturas de los archivos recientes (como LibreOffice): fijar, quitar, abrir carpeta.
@@ -152,6 +153,7 @@ motor opcional MuScriptor (código MIT, pesos CC BY-NC 4.0; no se incluye: lo in
 SpessaSynth (Apache-2.0, `ui/vendor/`) · GeneralUser GS de S. Christian Collins (licencia propia que permite
 redistribuirlo, `ui/sounds/LICENSE-GeneralUserGS.txt`) ·
 IBM Plex Sans Condensed (OFL-1.1, `ui/fonts/OFL.txt`) · Cormorant Garamond (OFL-1.1, `ui/fonts/OFL-Cormorant.txt`) ·
+Plus Jakarta Sans (OFL-1.1, `ui/fonts/OFL-Jakarta.txt`) · escudo: Banda de Música Unión Musical de Tenorio ·
 clave de sol del emblema: fuente Leipzig de Verovio (OFL-1.1). Proyecto: **AGPL-3.0-or-later**.
 
 ## ⚠️ Notas técnicas

@@ -66,16 +66,68 @@ def test_interface_and_python_agree():
     names = re.search(r"NAMES: \{(.*?)\}", HTML).group(1)
     assert tuple(re.findall(r"(\w+):", names)) == settings.THEMES
     assert settings.BACKGROUND == {t: v["blanco"] for t, v in CSS.items()}
+    styles = re.search(r"STYLES: \{(.*?)\}", HTML).group(1)
+    assert tuple(re.findall(r"(\w+):", styles)) == settings.STYLES
+
+
+def _mix(a, b, k) -> tuple:
+    return tuple(x * k + y * (1 - k) for x, y in zip(a[:3], b[:3]))
+
+
+def _style_vars(style: str, theme: str) -> dict:
+    v = {**CSS[theme], **_vars(f':root[data-estilo="{style}"]')}
+    extra = f':root[data-estilo="{style}"][data-tema="{theme}"]'
+    return {**v, **(_vars(extra) if extra in HTML else {})}
+
+
+@pytest.mark.parametrize("theme", CSS)
+def test_glass_stays_readable(theme):
+    """Texto sobre cristal en los peores fondos: hoja blanca, música muy densa desenfocada y el escritorio negro
+    (o blanco) asomando detrás del color más intenso del ambiente."""
+    v = _style_vars("cristal", theme)
+    spots = [tuple(float(x) for x in re.findall(r"[\d.]+", c)) for c in re.findall(r"rgba\(([^)]*)\)", v["ambiente"])]
+    floor = _rgb(re.search(r"#[0-9A-Fa-f]{6}$", v["ambiente"]).group())
+    behind = [(255, 255, 255), (150, 150, 150)]
+    for desktop in ((0, 0, 0), (255, 255, 255)):
+        behind += [_mix(_mix(s, floor, s[3]), desktop, .72) for s in spots] + [_mix(floor, desktop, .72)]
+    need = 7 if theme == "contraste" else 4.5
+    low = {}
+    for alpha in ("alfa", "alfa-panel"):
+        k = float(v[alpha].rstrip("%")) / 100
+        for bg in behind:
+            glass = _mix(_rgb(v["superficie"]), bg, k)
+            for fg in ("tinta", "bronce"):
+                c = _contrast(_rgb(v[fg]), glass)
+                if c < need:
+                    low[(alpha, fg, tuple(round(x) for x in bg))] = round(c, 2)
+    assert not low
+
+
+def test_gradients_stay_readable():
+    """Botones e indicadores con degradado: el texto se lee en los dos extremos."""
+    round_ = _vars(':root[data-forma="redonda"]')
+    for c in re.findall(r"#[0-9A-Fa-f]{6}", round_["grad-oro"]):
+        assert _contrast(_rgb(BASE["sobre-oro"]), _rgb(c)) >= 4.5, c
+    for c in re.findall(r"#[0-9A-Fa-f]{6}", round_["grad-rojo"]):
+        assert _contrast((255, 255, 255), _rgb(c)) >= 4.5, c
+    faces = re.findall(r"--cara: ([^;]+);", HTML)
+    assert len(faces) == 3
+    for theme, face in zip(("claro", "oscuro", "contraste"), faces):
+        for c in re.findall(r"#[0-9A-Fa-f]{6}", face):
+            assert _contrast(_rgb(CSS[theme]["sobre-panel"]), _rgb(c)) >= 4.5, (theme, c)
 
 
 def test_settings_roundtrip_and_bad_files():
     assert settings.load() == settings.DEFAULTS          # sin archivo
-    assert settings.save({"theme": "oscuro"}) == {"theme": "oscuro", "darkScore": False}
-    assert settings.save({"darkScore": True}) == {"theme": "oscuro", "darkScore": True}
+    new = {"style": "cristal", "translucent": True}
+    assert settings.save({"theme": "oscuro"}) == {"theme": "oscuro", "darkScore": False, **new}
+    assert settings.save({"darkScore": True}) == {"theme": "oscuro", "darkScore": True, **new}
     assert settings.save({"theme": "fucsia", "darkScore": "sí", "otra": 1})["theme"] == "oscuro"
     f = settings._file()
     f.write_text(json.dumps({"version": 9, "theme": ["raro"], "darkScore": True, "futuro": 3}), encoding="utf-8")
-    assert settings.load() == {"theme": "claro", "darkScore": True}
+    assert settings.load() == {"theme": "claro", "darkScore": True, **new}      # ajustes de antes de los estilos
+    assert settings.save({"style": "clasico", "translucent": False})["style"] == "clasico"
+    assert settings.save({"style": "barroco", "translucent": 1}) == {"theme": "claro", "darkScore": True, "style": "clasico", "translucent": False}
     settings.save({"theme": "sepia"})
     assert json.loads(f.read_text(encoding="utf-8"))["futuro"] == 3
     for broken in ("", "{", "[]", "null"):
@@ -96,12 +148,12 @@ def test_api_exposes_settings(monkeypatch):
 
 
 def test_startup_theme_and_unknown_system():
-    prefs = {"theme": "sepia", "darkScore": False}
-    assert settings.startup(prefs, lambda: pytest.fail("no hace falta preguntar")) == ("sepia", "tema=sepia")
-    prefs = {"theme": "sistema", "darkScore": True}
-    assert settings.startup(prefs, lambda: True) == ("oscuro", "tema=sistema&partitura=oscura&sistema=oscuro")
+    prefs = {"theme": "sepia", "darkScore": False, "style": "redondo", "translucent": False}
+    assert settings.startup(prefs, lambda: pytest.fail("no hace falta preguntar")) == ("sepia", "tema=sepia&estilo=redondo&ventana=opaca")
+    prefs = {"theme": "sistema", "darkScore": True, "style": "cristal", "translucent": True}
+    assert settings.startup(prefs, lambda: True) == ("oscuro", "tema=sistema&estilo=cristal&partitura=oscura&sistema=oscuro")
     assert settings.startup(prefs, lambda: False)[0] == "claro"
-    assert settings.startup(prefs, lambda: None) == ("claro", "tema=sistema&partitura=oscura")
+    assert settings.startup(prefs, lambda: None) == ("claro", "tema=sistema&estilo=cristal&partitura=oscura")
 
 
 def test_system_dark_never_fails(monkeypatch):

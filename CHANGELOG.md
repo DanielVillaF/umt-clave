@@ -5,6 +5,13 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 
 ## [Sin publicar]
 ### Añadido
+- Tres estilos de interfaz, que se combinan con cualquier tema: **Cristal** (por defecto: barras y paneles redondos y
+  translúcidos que flotan sobre un fondo con los colores de la banda), **Redondo** (las mismas formas, sin
+  transparencias) y **Clásico** (recto, con Cormorant Garamond). Se cambian en la barra inferior del inicio o en
+  Ver → Estilo.
+- En Linux, con Cristal, la ventana deja ver el escritorio (Ver → Ventana translúcida lo quita). El desenfoque de lo que
+  hay detrás lo pone el escritorio, si lo tiene activado.
+- El escudo de la banda, en un solo color, en el panel dorado del inicio.
 - Temas en Ver → Tema: claro (el de siempre), oscuro, sepia, alto contraste y según el sistema. Se recuerdan al cerrar.
 - Ver → Oscurecer también la partitura: con un tema oscuro, la partitura o el PDF se ven en claro sobre papel oscuro y
   las anotaciones cambian de tono para leerse. Solo afecta a la pantalla: lo que se guarda y exporta no cambia.
@@ -12,7 +19,8 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Interfaz nueva, clara, con los colores de la Unión Musical de Tenorio: blanco de fondo, oro para la identidad y lo
   seleccionado, rojo para la acción principal y lo que suena, verde para el progreso y bronce para iconos, contornos y
   foco del teclado. Textos con contraste de 4,5:1 o más.
-- Pantalla de inicio con panel dorado y clave de sol; títulos en Cormorant Garamond (incluida en la app). Icono de la app
+- Pantalla de inicio con panel dorado y barra inferior; el hueco de arriba y el de abajo miden lo mismo en todos los
+  estilos. Icono de la app
   y cabecera del README con el mismo emblema.
 - Recientes: el nombre de la obra se ve entero (dos líneas, sin extensión), con el formato y la carpeta debajo.
 - Los diálogos, menús y paneles entran con una transición breve, que se desactiva si el sistema pide menos movimiento.
@@ -29,6 +37,7 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Saxo barítono, flautín, corno inglés, bombardino… transcritos suenan con su sonido, no con el de su familia.
 - Al abrir una partitura sin sonidos indicados, «Saxo barítono», «Saxo tenor», «Saxo soprano» y «Trombón tenor» se
   tomaban por voces, «Corno inglés» y «Flugelhorn» por trompa y «Clarinete contrabajo» por contrabajo de cuerda.
+- En el diálogo de transcripción, los campos se salían del margen derecho.
 - Con la ventana pequeña, el botón Exportar ya no se sale de la barra superior.
 - `partituras convert partitura.pdf salida.musicxml` (y `.mid`, `.mxl`…) daba error: ahora reconoce las notas y convierte,
   como ya hacía la app.

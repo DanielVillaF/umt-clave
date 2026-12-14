@@ -660,7 +660,10 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
     api = Api()
     prefs = settings.load()
     shown, query = settings.startup(prefs, system_dark)
-    window = webview.create_window("UMT - Clave", url=f"{_serve_ui()}?{query}", js_api=api,
+    see_through = sys.platform.startswith("linux")   # en Windows, una ventana así es más lenta y no desenfoca
+    if see_through:
+        query += "&transparente"
+    window = webview.create_window("UMT - Clave", url=f"{_serve_ui()}?{query}", js_api=api, transparent=see_through,
                                    width=1280, height=900, min_size=(760, 520),
                                    background_color=settings.BACKGROUND[shown])
     api.bind(window)

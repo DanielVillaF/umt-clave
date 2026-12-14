@@ -1,4 +1,4 @@
-"""Ajustes de la app (por ahora, el tema), en ajustes.json junto a los recientes.
+"""Ajustes de la app (estilo y tema), en ajustes.json junto a los recientes.
 
 Un archivo ausente, roto o con valores desconocidos nunca impide abrir la app: se usan los de fábrica.
 Las claves que no se conocen (de una versión posterior) se conservan al guardar.
@@ -10,7 +10,9 @@ import threading
 from pathlib import Path
 
 THEMES = ("sistema", "claro", "oscuro", "sepia", "contraste")
-DEFAULTS = {"theme": "claro", "darkScore": False}
+STYLES = ("cristal", "redondo", "clasico")
+DEFAULTS = {"theme": "claro", "darkScore": False, "style": "cristal", "translucent": True}
+CHOICES = {"theme": THEMES, "style": STYLES}
 # Fondo de la ventana mientras carga la interfaz (el --blanco de cada tema)
 BACKGROUND = {"claro": "#FAFAFA", "oscuro": "#17110B", "sepia": "#F1E6CF", "contraste": "#000000"}
 _lock = threading.Lock()
@@ -22,8 +24,8 @@ def _file() -> Path:
 
 
 def _valid(key: str, value) -> bool:
-    if key == "theme":
-        return isinstance(value, str) and value in THEMES
+    if key in CHOICES:
+        return isinstance(value, str) and value in CHOICES[key]
     return key in DEFAULTS and type(value) is type(DEFAULTS[key])
 
 
@@ -43,7 +45,9 @@ def load() -> dict:
 def startup(prefs: dict, ask_system) -> tuple[str, str]:
     """Tema con el que se pinta la ventana y parámetros de la dirección de la interfaz: así no hay un
     destello blanco al abrir con un tema oscuro. `ask_system` solo se llama si hace falta."""
-    query = f"tema={prefs['theme']}" + ("&partitura=oscura" if prefs["darkScore"] else "")
+    query = f"tema={prefs['theme']}&estilo={prefs['style']}"
+    query += "&partitura=oscura" if prefs["darkScore"] else ""
+    query += "" if prefs["translucent"] else "&ventana=opaca"
     if prefs["theme"] != "sistema":
         return prefs["theme"], query
     dark = ask_system()
