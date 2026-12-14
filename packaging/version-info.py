@@ -12,12 +12,12 @@ nums = tuple(int(x) for x in (ver.split(".") + ["0"] * 4)[:4])
                     subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('0C0A04B0', [
       StringStruct('CompanyName', 'UMT'),
-      StringStruct('FileDescription', 'UMT - Solfa: lector, visor y conversor de partituras'),
+      StringStruct('FileDescription', 'UMT - Clave: lector, visor y conversor de partituras'),
       StringStruct('FileVersion', '{ver}'),
       StringStruct('InternalName', 'Partituras'),
       StringStruct('LegalCopyright', 'AGPL-3.0-or-later'),
       StringStruct('OriginalFilename', 'Partituras.exe'),
-      StringStruct('ProductName', 'UMT - Solfa'),
+      StringStruct('ProductName', 'UMT - Clave'),
       StringStruct('ProductVersion', '{ver}')])]),
     VarFileInfo([VarStruct('Translation', [0x0C0A, 1200])])])
 """, encoding="utf-8")

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=UMT - Solfa
+Name=UMT - Clave
 GenericName=Lector y conversor de partituras
 Comment=Abre, visualiza y convierte partituras (MusicXML, MIDI, ABC, MEI → PDF, MIDI, MusicXML)
 Exec=partituras %f

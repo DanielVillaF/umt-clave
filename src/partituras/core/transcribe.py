@@ -1352,7 +1352,7 @@ def _percussion_instruments(xml: str) -> str:
 
 
 def _mark_software(xml: str) -> str:
-    return xml.replace("<encoding>", "<encoding><software>UMT - Solfa (transcripción de audio)</software>", 1)
+    return xml.replace("<encoding>", "<encoding><software>UMT - Clave (transcripción de audio)</software>", 1)
 
 
 ABBR = {"Piano": "Pno.", "Violín": "Vln.", "Violonchelo": "Vc.", "Guitarra": "Guit.", "Melodía": "Mel.",

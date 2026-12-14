@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/banner.svg" alt="UMT - Solfa" width="720">
+<img src="docs/img/banner.svg" alt="UMT - Clave" width="720">
 
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
@@ -51,15 +51,15 @@ flowchart LR
 lanzador del menú (el repo queda para trabajar):
 
 ```bash
-git clone https://github.com/DanielVillaF/umt-solfa.git
-cd umt-solfa
-bash tools/actualizar_instalacion.sh ~/Aplicaciones/umt-solfa
+git clone https://github.com/DanielVillaF/umt-clave.git
+cd umt-clave
+bash tools/actualizar_instalacion.sh ~/Aplicaciones/umt-clave
 ```
 
-La primera vez prepara su entorno de Python (1-2 minutos). Después aparece como «UMT - Solfa» en el menú y abre los
+La primera vez prepara su entorno de Python (1-2 minutos). Después aparece como «UMT - Clave» en el menú y abre los
 `.musicxml`/`.mxl` con doble clic. Para actualizarla tras un `git pull`, repite la última orden.
 
-**Windows 10/11:** `UMT-Solfa-<versión>-Windows-x64-Setup.exe` (en las Releases) → siguiente, siguiente.
+**Windows 10/11:** `UMT-Clave-<versión>-Windows-x64-Setup.exe` (en las Releases) → siguiente, siguiente.
 
 **Motor de alta calidad (opcional):** ver [docs/motor-alta-calidad.md](docs/motor-alta-calidad.md) o, en la app,
 Ayuda → Guía de transcripción.
@@ -105,14 +105,14 @@ Ayuda → Guía de transcripción.
 .venv/bin/partituras convert in.mid out.pdf  # conversión por terminal
 .venv/bin/partituras formats                 # lista de formatos y pérdidas
 .venv/bin/partituras --selftest              # diagnóstico: ventana, motor de audio y fuentes
-./packaging/build-appimage.sh                # → dist/UMT-Solfa-<ver>-x86_64.AppImage
+./packaging/build-appimage.sh                # → dist/UMT-Clave-<ver>-x86_64.AppImage
 ```
 
 ## 🪟 Windows
-* **Instalar:** `UMT-Solfa-<ver>-Windows-x64-Setup.exe` → siguiente, siguiente. Se instala para tu usuario
+* **Instalar:** `UMT-Clave-<ver>-Windows-x64-Setup.exe` → siguiente, siguiente. Se instala para tu usuario
   (sin pedir administrador) en `%LOCALAPPDATA%\Programs\Partituras`, con acceso en el menú Inicio,
   «Abrir con» para MusicXML/MIDI/ABC/MEI/PDF/imágenes y, si lo marcas, doble clic en `.musicxml`/`.mxl`.
-* **Sin instalar:** `UMT-Solfa-<ver>-Windows-x64-portable.zip` → descomprimir y abrir `Partituras.exe`.
+* **Sin instalar:** `UMT-Clave-<ver>-Windows-x64-portable.zip` → descomprimir y abrir `Partituras.exe`.
 * **Terminal:** `partituras-cli.exe convert obra.mxl obra.pdf` (mismas órdenes que en Linux).
 * Ajustes y recientes: `%APPDATA%\Partituras` · caché, modelos de reconocimiento y registro de errores
   (`partituras.log`): `%LOCALAPPDATA%\Partituras\cache`.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mapa de UMT - Solfa</title>
+<title>Mapa de UMT - Clave</title>
 <meta name="claude:search" content="Mapa del proyecto de una app de escritorio para leer, escuchar, anotar y convertir partituras y transcribir audio a partitura. Muestra un mapa mental de sus áreas con el estado de cada pieza, cifras medidas, la hoja de ruta, el historial de versiones y los comandos para trabajar en el código. Tono de programa de concierto: granate, blanco y dorado.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@ html{scroll-padding-top:72px}
 </style>
 <header class="band hero">
  <div class="in">
-  <h1>Mapa de UMT - Solfa</h1>
+  <h1>Mapa de UMT - Clave</h1>
   <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 14 de diciembre de 2026, versión <b id="ver">0.14.0</b>.</p>
   <div class="figs" id="figs"></div>
   <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
@@ -118,24 +118,24 @@ html{scroll-padding-top:72px}
 <section class="band" id="trabajar">
  <div class="in">
   <h2>Trabajar desde el PC con Claude Code</h2>
-  <p>Repositorio privado <code>DanielVillaF/umt-solfa</code>. El repo es para trabajar; la app del menú es una copia instalada aparte, que se actualiza desde el repo cuando hay algo que probar.</p>
+  <p>Repositorio privado <code>DanielVillaF/umt-clave</code>. El repo es para trabajar; la app del menú es una copia instalada aparte, que se actualiza desde el repo cuando hay algo que probar.</p>
   <div class="two">
    <div>
     <h3>Una vez: clonar e instalar (fish)</h3>
     <div class="cmd"><pre id="c1">mkdir -p /run/media/daniel/HDD/PROYECTOS/repo
 cd /run/media/daniel/HDD/PROYECTOS/repo
-git clone https://github.com/DanielVillaF/umt-solfa.git
-cd umt-solfa
-bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-solfa</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Solfa» desde el menú y comprueba que es la 0.14.0 (Ayuda → Acerca de). Entonces sobra la copia vieja: <code>rm -rf ~/partituras-app</code>.</p>
+git clone https://github.com/DanielVillaF/umt-clave.git
+cd umt-clave
+bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 0.14.0 (Ayuda → Acerca de). Entonces sobra la copia vieja: <code>rm -rf ~/partituras-app</code>.</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
-    <div class="cmd"><pre id="c2">cd /run/media/daniel/HDD/PROYECTOS/repo/umt-solfa
+    <div class="cmd"><pre id="c2">cd /run/media/daniel/HDD/PROYECTOS/repo/umt-clave
 git pull
 claude</pre><button type="button" data-c="c2">Copiar</button></div>
     <p>Claude Code lee <code>CLAUDE.md</code> solo y, con él, <code>docs/contexto.md</code>: la memoria común con los chats del proyecto. Para probar un cambio en la app del menú:</p>
-    <div class="cmd"><pre id="c3">bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-solfa</pre><button type="button" data-c="c3">Copiar</button></div>
+    <div class="cmd"><pre id="c3">bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c3">Copiar</button></div>
    </div>
   </div>
  </div>
@@ -163,10 +163,10 @@ const M=[
 const L=[
  {t:'Ahora',c:'now',s:[['Clonar el repo y pasar a la copia instalada','Daniel · comandos abajo'],['Volver a transcribir Seis Manuel con MuScriptor','Daniel · medir tiempo en la GPU, intensidades y Trompa 1-4'],['Revisar el resultado y apuntar fallos','juntos · intercambios entre instrumentos parecidos']]},
  {t:'Después',c:'',s:[['Seleccionar compases con el ratón y moverlos de parte','con deshacer de verdad'],['Compás 2/4, 6/8 y cambios de compás en audio','hoy solo 3/4 y 4/4 automático'],['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo']]},
- {t:'Más adelante',c:'',s:[['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → solfa','con migración de ajustes']]}
+ {t:'Más adelante',c:'',s:[['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
 ];
 const H=[
- ['0.14.0','14-dic','Nombre nuevo «UMT - Solfa», repositorio, memoria del proyecto y este mapa.'],
+ ['0.14.0','14-dic','Nombre nuevo «UMT - Clave», repositorio, memoria del proyecto y este mapa.'],
  ['0.13.0','2-dic','Intensidades medidas, dinámicas, divisi hasta 4, tesituras, canales sin choques, intercambiar compases, caché.'],
  ['0.12.2','2-dic','MuScriptor grande cabe en 12 GB (float16, pesos en RAM).'],
  ['0.12.1','29-nov','Guía de transcripción dentro de la app.'],
@@ -192,7 +192,7 @@ for(const b of B){
  s+=`<rect x="${b.x}" y="${b.y}" width="${b.side==='c'?260:w}" height="36" rx="18" fill="var(--wine2)"/><text x="${b.x+18}" y="${b.y+24}" fill="#fff" font-family="Inter,sans-serif" font-size="16" font-weight="600">${esc(b.t)}</text><text x="${b.x+(b.side==='c'?260:w)-16}" y="${b.y+24}" fill="#f0d79f" font-family="Inter,sans-serif" font-size="13" text-anchor="end">${done}/${b.h.length}</text>`;
  b.h.forEach(([t,st],i)=>{const yy=hy+i*lh+8;s+=`<circle cx="${b.x+14}" cy="${yy-5}" r="6" fill="${col[st]}"/><text x="${b.x+28}" y="${yy}" fill="currentColor" font-family="Inter,sans-serif" font-size="14">${esc(t)}</text>`});
 }
-s+=`<rect x="${cx-120}" y="${cy-40}" width="240" height="80" rx="40" fill="url(#g)"/><text x="${cx}" y="${cy-2}" text-anchor="middle" fill="#fff" font-family="'Young Serif',Georgia,serif" font-size="26">UMT - Solfa</text><text x="${cx}" y="${cy+22}" text-anchor="middle" fill="#e0a83c" font-family="Inter,sans-serif" font-size="13">versión 0.14.0</text>`;
+s+=`<rect x="${cx-120}" y="${cy-40}" width="240" height="80" rx="40" fill="url(#g)"/><text x="${cx}" y="${cy-2}" text-anchor="middle" fill="#fff" font-family="'Young Serif',Georgia,serif" font-size="26">UMT - Clave</text><text x="${cx}" y="${cy+22}" text-anchor="middle" fill="#e0a83c" font-family="Inter,sans-serif" font-size="13">versión 0.14.0</text>`;
 const mm=document.getElementById('mm');mm.style.color='var(--ink)';mm.innerHTML=s;
 document.getElementById('bars').innerHTML=M.map(([t,p,v,n,hi])=>`<div class="bar${hi?' hi':''}"><div class="t">${esc(t)}<small>${esc(n)}</small></div><div class="tr"><i style="width:${p}%"></i></div><div class="v">${esc(v)}</div></div>`).join('');
 document.getElementById('lanes').innerHTML=L.map(l=>`<div class="lane ${l.c}"><h3>${esc(l.t)}</h3>${l.s.map(([b,n])=>`<div class="step"><b>${esc(b)}</b><span>${esc(n)}</span></div>`).join('')}</div>`).join('');

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>UMT - Solfa</title>
+<title>UMT - Clave</title>
 <style>
 @font-face { font-family: "Plex Cond"; font-weight: 400; src: url("fonts/plex-cond-400.woff2") format("woff2"); }
 @font-face { font-family: "Plex Cond"; font-weight: 500; src: url("fonts/plex-cond-500.woff2") format("woff2"); }
@@ -300,7 +300,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 </svg>
 
 <header class="top">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>UMT - Solfa</div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>UMT - Clave</div>
   <nav class="menubar" role="menubar" aria-label="Menú principal">
     <button data-menu="archivo" role="menuitem" aria-haspopup="menu" aria-expanded="false">Archivo</button>
     <button data-menu="editar" role="menuitem" aria-haspopup="menu" aria-expanded="false">Editar</button>
@@ -942,7 +942,7 @@ const menus = {
   ayuda: () => [
     { label: "Guía de transcripción…", action: () => guide.open(0) },
     { label: "Atajos de teclado", kbd: "F1", action: () => dialogs.shortcuts() },
-    { label: "Acerca de UMT - Solfa", action: () => dialogs.about() },
+    { label: "Acerca de UMT - Clave", action: () => dialogs.about() },
   ],
 };
 
@@ -1076,7 +1076,7 @@ const dialogs = {
   },
   async about() {
     const info = await app.api.info();
-    this.info("Acerca de UMT - Solfa", `<p>Versión ${esc(info.version)} · motor web ${esc(info.engine)} · sonido ${esc(audio.mode || "sin cargar")}.</p>
+    this.info("Acerca de UMT - Clave", `<p>Versión ${esc(info.version)} · motor web ${esc(info.engine)} · sonido ${esc(audio.mode || "sin cargar")}.</p>
       <p>Lector, visor y conversor de partituras. Grabado con Verovio, sonidos GeneralUser GS reproducidos con SpessaSynth.
       Software libre bajo licencia AGPL-3.0; las licencias de cada componente están en el README.</p>`);
   },

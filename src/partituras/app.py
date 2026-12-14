@@ -104,7 +104,7 @@ class Api:
         self._dirty = False
         recent.add(path, doc.source_fmt, renderer.pages if renderer else doc.pages)
         self._refresh_thumb()
-        self._window.title = f"{doc.name} — UMT - Solfa"
+        self._window.title = f"{doc.name} — UMT - Clave"
         return self._meta()
 
     def _meta(self) -> dict:
@@ -239,7 +239,7 @@ class Api:
     # --- guardar, cerrar, salir ----------------------------------------
     def _update_title(self) -> None:
         if self._window and self._doc:
-            self._window.title = f"{'• ' if self._dirty else ''}{self._doc.name} — UMT - Solfa"
+            self._window.title = f"{'• ' if self._dirty else ''}{self._doc.name} — UMT - Clave"
 
     def _can_save_in_place(self) -> bool:
         return isinstance(self._doc, Score) and self._doc.source_fmt in ("musicxml", "mxl")
@@ -316,7 +316,7 @@ class Api:
             threading.Thread(target=self._close_later, args=(self._doc,), daemon=True, name="thumb").start()
         self._doc = self._renderer = self._path = None
         self._notes, self._dirty, self._parts = {"version": 1, "pages": {}}, False, []
-        self._window.title = "UMT - Solfa"
+        self._window.title = "UMT - Clave"
         return {"closed": True}
 
     def is_dirty(self) -> bool:
@@ -646,7 +646,7 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
     # que escriben números (Verovio) deben ver "C". Se fija antes de que Qt arranque.
     os.environ["LC_NUMERIC"] = "C"
     api = Api()
-    window = webview.create_window("UMT - Solfa", url=_serve_ui(), js_api=api,
+    window = webview.create_window("UMT - Clave", url=_serve_ui(), js_api=api,
                                    width=1280, height=900, min_size=(760, 520), background_color="#2C2E33")
     api.bind(window)
     window.events.closing += api.on_closing

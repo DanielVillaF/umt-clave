@@ -7,8 +7,8 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 
 ## [0.14.0] - 2026-12-14
 ### Cambiado
-- La app pasa a llamarse **UMT - Solfa** (antes «Partituras»): ventana, menú, «Acerca de», lanzador del escritorio e
-  instalador de Windows (`UMT-Solfa-<versión>-Windows-x64-Setup.exe`). Los identificadores internos no cambian: se
+- La app pasa a llamarse **UMT - Clave** (antes «Partituras»): ventana, menú, «Acerca de», lanzador del escritorio e
+  instalador de Windows (`UMT-Clave-<versión>-Windows-x64-Setup.exe`). Los identificadores internos no cambian: se
   instala encima de la anterior sin perder ajustes, recientes ni la caché.
 - El instalador de Windows borra los accesos directos antiguos «Partituras» al instalar.
 ### Añadido

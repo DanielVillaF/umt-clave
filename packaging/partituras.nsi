@@ -16,11 +16,11 @@ Unicode true
   !define SRCDIR "..\build\win-dist\Partituras"
 !endif
 !ifndef OUTFILE
-  !define OUTFILE "..\dist\UMT-Solfa-${VERSION}-Windows-x64-Setup.exe"
+  !define OUTFILE "..\dist\UMT-Clave-${VERSION}-Windows-x64-Setup.exe"
 !endif
 
 !define APP "Partituras"          ; interno: carpeta, registro (igual que antes: se instala encima)
-!define TITLE "UMT - Solfa"       ; lo que se ve
+!define TITLE "UMT - Clave"       ; lo que se ve
 !define EXE "Partituras.exe"
 !define PROGID "Partituras.Partitura"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Partituras"

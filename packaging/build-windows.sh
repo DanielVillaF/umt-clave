@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Genera el instalador de Windows DESDE LINUX con Wine:
-#   dist/UMT-Solfa-<versión>-Windows-x64-Setup.exe   y   dist/UMT-Solfa-<versión>-Windows-x64-portable.zip
+#   dist/UMT-Clave-<versión>-Windows-x64-Setup.exe   y   dist/UMT-Clave-<versión>-Windows-x64-portable.zip
 #
 # Requisitos (una vez):  wine (64 bits), nsis, y un Python de Windows con las dependencias.
 #   WINPY=/ruta/al/python-de-windows   (por defecto /opt/winpy, creado con micromamba --platform win-64)
@@ -25,6 +25,6 @@ rm -rf build/win-dist
 echo "🗜️  Instalador NSIS…"
 mkdir -p dist
 makensis -V2 -DVERSION="$VERSION" packaging/partituras.nsi
-(cd build/win-dist && rm -f "../../dist/UMT-Solfa-$VERSION-Windows-x64-portable.zip" && \
-  zip -qr -9 "../../dist/UMT-Solfa-$VERSION-Windows-x64-portable.zip" Partituras)
+(cd build/win-dist && rm -f "../../dist/UMT-Clave-$VERSION-Windows-x64-portable.zip" && \
+  zip -qr -9 "../../dist/UMT-Clave-$VERSION-Windows-x64-portable.zip" Partituras)
 ls -lh dist/*Windows*

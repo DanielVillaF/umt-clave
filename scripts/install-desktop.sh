@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Integra UMT - Solfa en el escritorio (solo para tu usuario, sin sudo):
+# Integra UMT - Clave en el escritorio (solo para tu usuario, sin sudo):
 #   • entrada en el lanzador de aplicaciones con icono
 #   • doble clic en .musicxml / .mxl / .abc / .mei abre la app
 #   • MIDI aparece en "Abrir con…" sin quitarle el programa por defecto
@@ -23,7 +23,7 @@ refresh() {
 if [[ "${1:-}" == "--remove" ]]; then
   rm -f "$DESKTOP" "$ICONS/partituras.svg" "$MIME/packages/partituras.xml"
   refresh
-  echo "🗑️  UMT - Solfa eliminada del lanzador (el proyecto sigue en $ROOT)"
+  echo "🗑️  UMT - Clave eliminada del lanzador (el proyecto sigue en $ROOT)"
   exit 0
 fi
 
@@ -84,7 +84,7 @@ EOF
 cat > "$DESKTOP" <<EOF
 [Desktop Entry]
 Type=Application
-Name=UMT - Solfa
+Name=UMT - Clave
 GenericName=Lector y conversor de partituras
 Comment=Abre, visualiza y convierte partituras (MusicXML, MIDI, ABC, MEI → PDF, MIDI, MusicXML)
 Exec="$PY" -m partituras %f
@@ -104,8 +104,8 @@ for t in application/vnd.recordare.musicxml+xml application/vnd.recordare.musicx
   xdg-mime default partituras.desktop "$t" 2>/dev/null || true
 done
 
-echo "✅ UMT - Solfa instalada en el lanzador."
-echo "   🔎 Búscala como «Solfa» en tu menú de aplicaciones"
-echo "   🖱️  Doble clic en .musicxml / .mxl / .abc / .mei → se abre con UMT - Solfa"
-echo "   🎹 MIDI: clic derecho → Abrir con → UMT - Solfa"
+echo "✅ UMT - Clave instalada en el lanzador."
+echo "   🔎 Búscala como «Clave» en tu menú de aplicaciones"
+echo "   🖱️  Doble clic en .musicxml / .mxl / .abc / .mei → se abre con UMT - Clave"
+echo "   🎹 MIDI: clic derecho → Abrir con → UMT - Clave"
 echo "   🗑️  Para quitarla: ./scripts/install-desktop.sh --remove"

@@ -1,8 +1,8 @@
-# UMT - Solfa — notas para Claude
+# UMT - Clave — notas para Claude
 
 App personal de escritorio para leer, ver, escuchar, anotar y convertir partituras, y transcribir audio a partitura.
 Python ≥ 3.12 (paquete interno `partituras`), interfaz HTML/JS en ventana nativa (pywebview + Qt). Repositorio privado
-`DanielVillaF/umt-solfa`.
+`DanielVillaF/umt-clave`.
 
 **Al empezar cada sesión, lee `docs/contexto.md`**: qué es, decisiones, módulos, resultados medidos, lo pendiente y lo
 aprendido. Es la memoria común del proyecto: la usan Claude Code en el equipo del usuario y los chats de claude.ai.
@@ -16,9 +16,9 @@ aprendido. Es la memoria común del proyecto: la usan Claude Code en el equipo d
 - Pocas preguntas: decide lo razonable y explícalo. Pregunta solo si algo bloquea de verdad.
 
 ## Entorno local
-- Repo: `/run/media/daniel/HDD/PROYECTOS/repo/umt-solfa` (disco externo: si la ruta no existe, no está montado).
-- App instalada (lanzador del menú): `/run/media/daniel/HDD/PROYECTOS/umt-solfa`, copia aparte con su `.venv`. No es un
-  clon: se actualiza con `bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-solfa`.
+- Repo: `/run/media/daniel/HDD/PROYECTOS/repo/umt-clave` (disco externo: si la ruta no existe, no está montado).
+- App instalada (lanzador del menú): `/run/media/daniel/HDD/PROYECTOS/umt-clave`, copia aparte con su `.venv`. No es un
+  clon: se actualiza con `bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave`.
 - GPU NVIDIA RTX 3060 (12 GB): aquí sí se puede probar MuScriptor de verdad (`uvx`, sesión de Hugging Face hecha).
 - Sus audios y partituras de prueba están fuera del repo (pregúntale la ruta si hace falta).
 
@@ -52,7 +52,7 @@ python3 -m venv .venv
   `PARTITURAS_MUSCRIPTOR_MODEL` (pesos locales); `PARTITURAS_MUSCRIPTOR_NOCACHE=1` desactiva la caché.
 - Interfaz: el JS está en `src/partituras/ui/index.html`; tras tocarlo, comprobar sintaxis (extraer los `<script>` y
   `node --check`) y mirar una captura.
-- Windows: `packaging/build-windows.sh` (PyInstaller + NSIS bajo Wine) → `dist/UMT-Solfa-<versión>-Windows-x64-Setup.exe`.
+- Windows: `packaging/build-windows.sh` (PyInstaller + NSIS bajo Wine) → `dist/UMT-Clave-<versión>-Windows-x64-Setup.exe`.
 
 ## Cuándo sacar versión
 - **Agrupar.** Arreglos y pasos intermedios como commits normales, anotados en `## [Sin publicar]` al principio de
@@ -65,10 +65,10 @@ python3 -m venv .venv
 2. Subir versión en `pyproject.toml` y `src/partituras/__init__.py`; la sección `[Sin publicar]` de `CHANGELOG.md` pasa a
    ser la de la versión (Añadido/Cambiado/Corregido, sin emojis).
 3. Actualizar `docs/contexto.md` (estado, pendientes, lo aprendido) y el README si cambia algo visible.
-4. **Actualizar el mapa** (`docs/mapa/index.html`, publicado como artifact «Mapa de UMT - Solfa», slug
+4. **Actualizar el mapa** (`docs/mapa/index.html`, publicado como artifact «Mapa de UMT - Clave», slug
    `5a020253-c28d-419e-b7ed-389db8c123e8`): datos del `<script>`
    (estado del mapa mental, hoja de ruta, historial, cifras) y la versión del título. Republicar con `publish_files` del
    conector claude-artifacts sobre el mismo slug (antes `get_artifact`/`list_files` para tener `base_version`).
 5. Commit en `main` con mensaje en castellano, `git push origin main`.
-6. Release: `git tag vX.Y.Z && git push origin vX.Y.Z` y `gh release create vX.Y.Z --title "UMT - Solfa X.Y.Z"
+6. Release: `git tag vX.Y.Z && git push origin vX.Y.Z` y `gh release create vX.Y.Z --title "UMT - Clave X.Y.Z"
    --notes-file <la sección del CHANGELOG>`.

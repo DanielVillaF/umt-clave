@@ -1,24 +1,24 @@
-# Contexto del proyecto UMT - Solfa
+# Contexto del proyecto UMT - Clave
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **14 de diciembre de
 2026, versión 0.14.0**.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
-UMT - Solfa», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
+UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
 actualiza en cada versión para que coincida con este archivo (paso 4 del flujo en `CLAUDE.md`).
 
 ---
 
 ## 1. Qué es
 
-- **UMT - Solfa** (hasta la 0.13 se llamaba «Partituras») es una app de escritorio personal para **leer, ver, escuchar,
+- **UMT - Clave** (hasta la 0.13 se llamaba «Partituras») es una app de escritorio personal para **leer, ver, escuchar,
   anotar y convertir partituras**, y para **transcribir audio a partitura**.
 - Entradas: MusicXML/MXL, MIDI, ABC, MEI, MuseScore (vía MusicXML), **PDF e imágenes** (reconocimiento de notas) y
   **audio** (MP3, WAV, FLAC, OGG, AIFF). Salidas: MusicXML, MIDI, PDF, PNG/SVG.
 - Visor con reproductor integrado (SoundFont GeneralUser GS), mezclador por partes, anotaciones a mano alzada y texto
   sobre cualquier página, edición de tempo, instrumento por parte e intercambio de compases entre partes.
-- Linux (CachyOS, lanzador del escritorio) y Windows (instalador NSIS). Repositorio privado `DanielVillaF/umt-solfa`.
+- Linux (CachyOS, lanzador del escritorio) y Windows (instalador NSIS). Repositorio privado `DanielVillaF/umt-clave`.
 - Proyecto **personal**: no se distribuye. Por eso se aceptan componentes de licencia no comercial (pesos de MuScriptor)
   siempre que no vayan dentro del instalador.
 
@@ -45,7 +45,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | PDF escaneado / imagen | homr 0.7 (AGPL, ONNX, CPU) + correcciones propias (`core/omr_fix.py`). oemer descartado (no arranca). |
 | Audio, motor estándar | Basic Pitch (ONNX, Apache-2.0) + identificación de timbre propia (MLP NumPy, 130 rasgos por nota) + reparto por frases (Viterbi) + estéreo + escritura propia. |
 | Audio, alta calidad | **MuScriptor** (Kyutai · Mirelo · IRCAM, 2026; código MIT, pesos CC BY-NC) por `uvx`, fuera de la app, con la GPU del usuario. Elegido frente a MT3 y YourMT3+ (F1 multi-instrumento 47,8 frente a 21,9). |
-| Nombre | «UMT - Solfa» desde la 0.14.0. Solo cambia lo visible: el paquete Python, las carpetas de ajustes (`~/.config/partituras`, `%APPDATA%\Partituras`), el ejecutable y las claves de Windows siguen igual para que se instale encima sin perder nada. |
+| Nombre | «UMT - Clave» desde la 0.14.0 (elegido por Daniel entre varias propuestas: la clave de sol o de fa con la que empieza todo pentagrama, y «la clave» para leer la música). Solo cambia lo visible: el paquete Python, las carpetas de ajustes (`~/.config/partituras`, `%APPDATA%\Partituras`), el ejecutable y las claves de Windows siguen igual para que se instale encima sin perder nada. |
 | Obras con derechos | **Nunca** en el repo: ni audio ni PDF ni transcripciones de obras protegidas. Tests con datos sintéticos o de dominio público (corpus de music21). |
 | Repositorio y versiones | Repo privado en GitHub, una Release por versión con su entrada del CHANGELOG. Como en romtrad: se agrupa (sección `[Sin publicar]`) y como mucho una versión por sesión. |
 
@@ -84,8 +84,10 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 ## 6. Lo pendiente (hoja de ruta; el mapa la muestra)
 
-0. **Primera sesión de Claude Code en el PC**: crear la etiqueta y la Release de la 0.14.0 (`git tag v0.14.0` sobre el
-   primer commit, `git push origin v0.14.0`, `gh release create v0.14.0 --title "UMT - Solfa 0.14.0"` con su sección
+0. **Daniel**: renombrar el repositorio en GitHub de `umt-solfa` a `umt-clave` (Settings → Repository name; GitHub
+   redirige la dirección antigua). Desde las sesiones en la nube no se pueden cambiar ajustes del repo.
+   **Primera sesión de Claude Code en el PC**: crear la etiqueta y la Release de la 0.14.0 (`git tag v0.14.0` sobre el
+   commit «UMT - Clave» (el último de la 0.14.0), `git push origin v0.14.0`, `gh release create v0.14.0 --title "UMT - Clave 0.14.0"` con su sección
    del CHANGELOG). Desde las sesiones en la nube no se pueden crear repositorios, etiquetas ni Releases.
 1. **Volver a transcribir Seis Manuel con la 0.13+** y medir: intensidades, Trompa 1-4/Trompeta 1-4, tiempo con la GPU.
 2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
@@ -94,7 +96,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. Editor ligero de notas (cambiar altura o duración de una nota) — solo si hace falta de verdad.
-7. Renombrar el paquete interno `partituras` → `solfa` (con migración de ajustes), cuando no haya nada más urgente.
+7. Renombrar el paquete interno `partituras` → `clave` (con migración de ajustes), cuando no haya nada más urgente.
 
 ## 7. Lo aprendido (no repetir errores)
 
@@ -111,9 +113,9 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 ## 8. Entorno local de Daniel
 
-- Repo (trabajo con Claude Code): `/run/media/daniel/HDD/PROYECTOS/repo/umt-solfa`.
-- App instalada que usa él (lanzador del menú): `/run/media/daniel/HDD/PROYECTOS/umt-solfa`, copia aparte con su propio
-  `.venv`. Se actualiza con `bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-solfa`.
+- Repo (trabajo con Claude Code): `/run/media/daniel/HDD/PROYECTOS/repo/umt-clave`.
+- App instalada que usa él (lanzador del menú): `/run/media/daniel/HDD/PROYECTOS/umt-clave`, copia aparte con su propio
+  `.venv`. Se actualiza con `bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave`.
 - Hasta la 0.13 la app estaba en `~/partituras-app` (copia del zip). Tras instalar la copia nueva se puede borrar.
 - MuScriptor: `uv` de CachyOS, sesión de Hugging Face hecha, modelo grande probado. Caché de resultados en
   `~/.cache/partituras/muscriptor/`.

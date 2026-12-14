@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Genera dist/UMT-Solfa-x86_64.AppImage (un único archivo ejecutable).
+# Genera dist/UMT-Clave-x86_64.AppImage (un único archivo ejecutable).
 # Requiere: ./scripts/setup-dev.sh ejecutado antes (venv con extras gui+dev).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,6 +36,6 @@ if [ ! -x "$TOOL" ]; then
   chmod +x "$TOOL"
 fi
 mkdir -p dist
-ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$APPDIR" "dist/UMT-Solfa-$VERSION-x86_64.AppImage"
+ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$APPDIR" "dist/UMT-Clave-$VERSION-x86_64.AppImage"
 ls -lh dist/*.AppImage
-echo "✅ Listo: dist/UMT-Solfa-$VERSION-x86_64.AppImage"
+echo "✅ Listo: dist/UMT-Clave-$VERSION-x86_64.AppImage"

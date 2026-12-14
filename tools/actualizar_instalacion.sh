@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Actualiza una copia instalada de UMT - Solfa con el contenido de este repositorio.
+# Actualiza una copia instalada de UMT - Clave con el contenido de este repositorio.
 # Uso: bash tools/actualizar_instalacion.sh <carpeta de la instalación>
 #
 # Copia el código (rsync, borrando lo que ya no existe en el repo) sin tocar lo propio
@@ -14,13 +14,13 @@ DEST="${1:-}"
 
 [ -n "$DEST" ] || { echo "Uso: $0 <carpeta de la instalación>" >&2; exit 2; }
 command -v rsync >/dev/null || { echo "Falta rsync (CachyOS: sudo pacman -S rsync · Ubuntu: sudo apt install rsync)" >&2; exit 1; }
-grep -q '^name = "partituras"' "$REPO/pyproject.toml" || { echo "El origen no es el repo de UMT - Solfa: $REPO" >&2; exit 1; }
+grep -q '^name = "partituras"' "$REPO/pyproject.toml" || { echo "El origen no es el repo de UMT - Clave: $REPO" >&2; exit 1; }
 if [ -e "$DEST" ]; then
     DEST="$(cd "$DEST" && pwd)"
     # Salvaguardas: rsync --delete en una carpeta equivocada sería destructivo.
     if [ -n "$(ls -A "$DEST")" ]; then
         [ -f "$DEST/scripts/install-desktop.sh" ] && grep -q '^name = "partituras"' "$DEST/pyproject.toml" 2>/dev/null \
-            || { echo "El destino no está vacío y no parece una instalación de UMT - Solfa: $DEST" >&2; exit 1; }
+            || { echo "El destino no está vacío y no parece una instalación de UMT - Clave: $DEST" >&2; exit 1; }
     fi
 else
     mkdir -p "$DEST"
@@ -44,4 +44,4 @@ rsync -a --delete \
 bash "$DEST/scripts/install-desktop.sh" >/dev/null
 
 DESPUES="$("$DEST/.venv/bin/python" -c 'import partituras; print(partituras.__version__)')"
-echo "UMT - Solfa instalada en $DEST: ${ANTES:-nueva} -> $DESPUES"
+echo "UMT - Clave instalada en $DEST: ${ANTES:-nueva} -> $DESPUES"

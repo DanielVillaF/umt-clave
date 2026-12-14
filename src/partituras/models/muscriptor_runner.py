@@ -1,4 +1,4 @@
-"""Puente entre UMT - Solfa y MuScriptor (lo ejecuta el Python del entorno de MuScriptor, no el de la app).
+"""Puente entre UMT - Clave y MuScriptor (lo ejecuta el Python del entorno de MuScriptor, no el de la app).
 
     uvx --from "muscriptor>=0.4,<0.5" python muscriptor_runner.py AUDIO [--model medium] [--device auto]
         [--instruments clarinet,flutes,…]
