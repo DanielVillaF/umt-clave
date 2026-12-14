@@ -577,26 +577,67 @@ def _m21_clef(name: str):
             "alto": clef.AltoClef, "percussion": clef.PercussionClef}.get(name, clef.TrebleClef)()
 
 
+@dataclass
+class Timing:
+    """Dónde cae cada instante en la partitura: pulsos en segundos ↔ posición en negras, y los compases."""
+    seconds: np.ndarray
+    quarters: np.ndarray
+    meters: list                      # notation.Meter de cada compás, desde la posición 0
+    tempo: float                      # negras por minuto
+
+    @classmethod
+    def regular(cls, beats: np.ndarray, signature: str, down: int) -> "Timing":
+        """Un solo compás y pulsos iguales; `down`: qué pulso es el primero de un compás."""
+        from . import notation as nt
+        m = nt.Meter.parse(signature)
+        q = (np.arange(len(beats)) - down) * float(m.beat)
+        sec = float(np.median(np.diff(beats))) if len(beats) > 1 else 0.5
+        return cls(np.asarray(beats, float), q, [m], 60 / sec * float(m.beat))
+
+    @classmethod
+    def from_reading(cls, reading) -> "Timing":
+        from . import notation as nt
+        q0, pos, q = 0.0, 0.0, np.zeros(len(reading.beats))
+        meters = []
+        for b in reading.bars:
+            a, c = (int(x) for x in b.signature.split("/"))
+            lens = [Fr(x, 2) for x in b.beats]
+            meters.append(nt.Meter(a, c, tuple(lens) if len(set(lens)) > 1 else ()))
+            for k, d in enumerate(lens):
+                if 0 <= b.start + k < len(q):
+                    q[b.start + k] = pos
+                pos += float(d)
+        rate = np.diff(q) / np.maximum(np.diff(reading.beats), 1e-3)
+        return cls(reading.beats, q - q0, meters, 60 * float(np.median(rate)))
+
+    def to_quarters(self, t: np.ndarray) -> np.ndarray:
+        s, q = self.seconds, self.quarters
+        if len(s) < 2:
+            return np.asarray(t) * self.tempo / 60
+        out = np.interp(t, s, q)
+        r0, r1 = (q[1] - q[0]) / (s[1] - s[0]), (q[-1] - q[-2]) / (s[-1] - s[-2])
+        out = np.where(t < s[0], q[0] + (t - s[0]) * r0, out)
+        return np.where(t > s[-1], q[-1] + (t - s[-1]) * r1, out)
+
+
 def build_score(notes: list[Note], beats: np.ndarray, opts: Options, inst: Instrument, tempo: float,
                 downbeat_notes: list[Note] | None = None, parts: list[PartSpec] | None = None,
-                title: str = ""):
+                title: str = "", timing: Timing | None = None):
     """Notas con tiempos en segundos → partitura music21 legible (cuantización por pulso con tresillos,
     silencios y duraciones según el compás, hasta dos voces por pentagrama, tonalidad y nombres de nota
     según el grado). Con «parts», una parte por instrumento; si no, una sola según «inst»."""
     from fractions import Fraction as Fr
 
-    from music21 import duration, instrument, key, layout, meter as m21meter, note, stream
+    from music21 import duration, instrument, key, layout, note, stream
     from music21 import tempo as m21tempo
 
     from . import notation as nt
-    mtr = nt.Meter.parse(opts.time_signature)
-    beat_ql = float(mtr.beat)
-    per_bar = mtr.beats_per_bar
-    all_notes = [n for p in parts for n in p.notes] if parts else notes
-    down = _first_downbeat(downbeat_notes or all_notes, beats, per_bar)
-
-    def to_ql(t: np.ndarray) -> np.ndarray:
-        return (_times_to_beats(t, beats) - down) * beat_ql
+    if timing is None:
+        all_notes = [n for p in parts for n in p.notes] if parts else notes
+        down = _first_downbeat(downbeat_notes or all_notes, beats, nt.Meter.parse(opts.time_signature).beats_per_bar)
+        timing = Timing.regular(beats, opts.time_signature, down)
+    to_ql = timing.to_quarters
+    mtr = timing.meters[0]
 
     if parts is None:
         clef_name = inst.staves if inst.staves != "auto" else _clef_for(notes, allow_grand=True)
@@ -612,15 +653,27 @@ def build_score(notes: list[Note], beats: np.ndarray, opts: Options, inst: Instr
             raw.append((pi, qs, qe))
     first = min((r[1].min() for r in raw), default=0.0)
     bar = float(mtr.bar)
-    shift = -min(0.0, math.floor(first / bar) * bar)
+    meters = list(timing.meters)
+    # compases de más por delante (anacrusa o un comienzo que los pulsos no cubren) y por detrás no sobran
+    first += 0.5 * float(mtr.cells[0][1]) / max(opts.grid, 1)           # un pelo antes de la barra sigue siendo la barra
+    extra = math.floor(first / bar)
+    if extra < 0:
+        meters = [mtr] * -extra + meters
+    else:
+        while extra > 0 and len(meters) > 1 and first >= float(meters[0].bar):
+            first -= float(meters[0].bar)
+            extra -= 1
+            meters.pop(0)
+    shift = float(sum((m.bar for m in meters), Fr(0)) - sum((m.bar for m in timing.meters), Fr(0)))
+    tl = nt.Timeline(meters)
     quantized: dict[int, list] = {}
     for pi, qs, qe in raw:
         ev = [(float(a + shift), float(b + shift), n.pitch, n.velocity)
               for a, b, n in zip(qs, qe, parts[pi].notes)]
-        quantized[pi] = nt.quantize(ev, mtr, max_grid=opts.grid, allow_triplets=True,
+        quantized[pi] = nt.quantize(ev, tl, max_grid=opts.grid, allow_triplets=True,
                                     mono=not parts[pi].two_voices and not parts[pi].percussion)
     end_ql = max((e for q in quantized.values() for _, e, _, _ in q), default=Fr(0))
-    total = Fr(max(1, math.ceil(end_ql / mtr.bar))) * mtr.bar
+    total = max(tl.end(end_ql), tl.starts[1])
 
     # tonalidad con todas las notas tonales
     analysis = stream.Stream()
@@ -632,7 +685,7 @@ def build_score(notes: list[Note], beats: np.ndarray, opts: Options, inst: Instr
     ks = key.KeySignature(k.sharps)
 
     score = stream.Score()
-    unit = mtr.beat / max(opts.grid, 1)
+    unit = Fr(1, max(opts.grid, 1))
     for pi, spec in enumerate(parts):
         q = quantized.get(pi, [])
         staves = [q] if spec.clef != "grand" else [[x for x in q if x[2] >= 60], [x for x in q if x[2] < 60]]
@@ -642,7 +695,7 @@ def build_score(notes: list[Note], beats: np.ndarray, opts: Options, inst: Instr
             if spec.percussion:
                 from .ensemble import UNPITCHED
                 # un golpe no se liga: dura como mucho hasta el final de su pulso
-                sq = [(a, min(b, (a // mtr.beat + 1) * mtr.beat), p_, v_) for a, b, p_, v_ in sq]
+                sq = [(a, min(b, sum(tl.cell(a))), p_, v_) for a, b, p_, v_ in sq]
                 feet = {35, 36, 44}
                 upper = [x for x in sq if x[2] not in feet]
                 lower = [x for x in sq if x[2] in feet]
@@ -650,20 +703,20 @@ def build_score(notes: list[Note], beats: np.ndarray, opts: Options, inst: Instr
                 if not upper:
                     voices = [nt._line(lower)]
                 cls = stream.Part
-                st = nt.build_staff(voices, mtr, total, staff_cls=cls, unpitched=UNPITCHED)
+                st = nt.build_staff(voices, tl, total, staff_cls=cls, unpitched=UNPITCHED)
             else:
                 voices = nt.to_voices(sq, allow_two=spec.two_voices)
-                voices = [nt.legato(v, mtr, unit) for v in voices]
+                voices = [nt.legato(v, tl, unit) for v in voices]
                 cls = stream.PartStaff if len(staves) > 1 else stream.Part
-                st = nt.build_staff(voices, mtr, total, staff_cls=cls)
+                st = nt.build_staff(voices, tl, total, staff_cls=cls)
             first_m = st.getElementsByClass("Measure").first()
             first_m.insert(0, _m21_clef(cl))
             if not spec.percussion:
                 first_m.insert(0, ks)
-            first_m.insert(0, m21meter.TimeSignature(opts.time_signature))
             if pi == 0 and si == 0:
-                first_m.insert(0, m21tempo.MetronomeMark(number=round(tempo * float(mtr.beat)),
-                                                         referent=duration.Duration(float(mtr.beat))))
+                ref = Fr(1) if mtr.groups else mtr.beat
+                first_m.insert(0, m21tempo.MetronomeMark(number=round(timing.tempo / float(ref)),
+                                                         referent=duration.Duration(float(ref))))
             if not spec.percussion:
                 for el in st.recurse().notes:
                     for p_ in el.pitches:
@@ -841,26 +894,29 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
         from . import drums as dr
         dr.set_velocities(audio, hits)
     report("Buscando el pulso…", 0.88)
-    auto_meter = opts.time_signature == "auto"
-    num, den = (4, 4) if auto_meter else (int(x) for x in opts.time_signature.split("/"))
-    compound = den == 8 and num % 3 == 0
-    per_bar = num // 3 if compound else num
     # En un grupo, el pulso se busca con TODOS los ataques aunque se escriba solo la melodía: en una
     # melodía sincopada el acompañamiento es quien marca el tiempo. En un solista, no: ahí los ataques
     # «polifónicos» son sobre todo vibrato y estropean el pulso.
     rhythm = poly if inst.skyline and poly else notes
+    timing = _find_meter(rhythm, hits, dur, opts, warnings)
+    beats, tempo = (timing.seconds, timing.tempo) if timing else (np.zeros(0), 120.0)
     if hits:   # la percusión marca el pulso mejor que nadie
         rhythm = rhythm + [Note(h.time, h.time + 0.1, 36, min(1.0, h.strength), 1.0) for h in hits]
-    tempo = opts.tempo or estimate_tempo(rhythm, dur, per_bar)
-    beat_tempo = tempo   # pulsos por minuto del pulso detectado (en 6/8, negra con puntillo)
-    beats = track_beats(rhythm, dur, beat_tempo)
-    if len(beats) > 3:
-        tempo = float(60 / np.median(np.diff(beats)))
-    if auto_meter:
+    if timing is None:              # sin el modelo (o con muy pocas notas): autocorrelación de los ataques
         import dataclasses
-        guess = guess_meter(rhythm, beats)
-        opts = dataclasses.replace(opts, time_signature=guess)
-        warnings.append(f"Compás detectado: {guess}")
+        auto_meter = opts.time_signature == "auto"
+        num, den = (4, 4) if auto_meter else (int(x) for x in opts.time_signature.split("/"))
+        per_bar = num // 3 if den == 8 and num % 3 == 0 else num
+        pulse = opts.tempo or estimate_tempo(rhythm, dur, per_bar)
+        beats = track_beats(rhythm, dur, pulse)
+        if auto_meter:
+            guess = guess_meter(rhythm, beats)
+            opts = dataclasses.replace(opts, time_signature=guess)
+            warnings.append(f"Compás detectado: {guess}")
+        from . import notation as nt
+        if len(beats) > 3:
+            pulse = float(60 / np.median(np.diff(beats)))
+        tempo = pulse * float(nt.Meter.parse(opts.time_signature).beat)
     report("Escribiendo la partitura…", 0.93)
     # trinos y adornos rápidos de las líneas melódicas → una nota con trino
     if inst.key == "todos" and "Un solo instrumento melódico" in warnings:
@@ -877,7 +933,7 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
     down_notes = poly if (inst.mono and not inst.skyline and len(poly) >= len(notes) * 0.5) else rhythm
     if hits:
         down_notes = rhythm
-    score, k = build_score(notes, beats, opts, inst, tempo, downbeat_notes=down_notes, parts=parts)
+    score, k = build_score(notes, beats, opts, inst, tempo, downbeat_notes=down_notes, parts=parts, timing=timing)
     from music21 import metadata
     title = opts.title or Path(src).stem
     score.metadata = metadata.Metadata(title=title)
@@ -904,6 +960,25 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
                   dropped=dropped)
 
 
+def _find_meter(notes: list[Note], hits: list, dur: float, opts: Options, warnings: list[str]) -> Timing | None:
+    """Pulso y compases con el modelo propio (core/meter.py). None si no se puede."""
+    from . import meter as mt
+    if len(notes) + len(hits) < 8 or not mt.available():
+        return None
+    auto = opts.time_signature == "auto"
+    fixed = None if auto else opts.time_signature
+    tempo = opts.tempo
+    if tempo and fixed in ("2/2", "3/2") and tempo < 130:
+        tempo *= 2                            # en estos compases el tempo se da en blancas; el modelo cuenta negras
+    reading = mt.read(notes, hits, dur, signature=fixed, tempo=tempo, changes=auto and CHANGES)
+    if len(reading.bars) < 2 or len(reading.beats) < 4:
+        return None
+    if auto:
+        warnings.append(mt.describe(reading))
+    return Timing.from_reading(reading)
+
+
+CHANGES = False                       # admitir cambios de compás dentro de la obra
 HARMONIC_INTERVALS = {12, 19, 24, 28, 31, 36}
 
 

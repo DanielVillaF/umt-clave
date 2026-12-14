@@ -121,6 +121,12 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    **Publicar**: `tools/nueva_version.py X.Y.Z`, y la etiqueta lanza los dos flujos, que adjuntan sus paquetes a la Release.
    Escudo: `ui/escudo.svg`, hecho con `tools/escudo/monocromo.py` a partir del logo en color; el CSS lo usa de máscara.
 2. **0.16.0: mover compases con el ratón y compases habituales** (aceptado por Daniel el 14-12-2026).
+   **Estado al cortar la sesión del 14-12-2026**: hecho y probado lo de seleccionar, mover, copiar y vaciar compases con
+   deshacer real (`core/edit.py`, `core/history.py`, objeto `bars` en la interfaz). A medias la detección de compases:
+   modelo propio en entrenamiento (`tools/meter-training/README.md` dice qué falta), `core/meter.py` lo decodifica y
+   `core/notation.py` ya escribe cambios de compás e irregulares; sin el archivo del modelo se usa el método anterior.
+   Después: imágenes, 0.17.0, 1.0.0 y plan de la 2.0 en el mapa (edición completa, crear desde cero, formas con
+   previsualización), con un ETA para Daniel **antes** de empezarla.
    - Seleccionar compases en el visor y moverlos a otra parte (hoy, por diálogo), con deshacer de verdad.
    - **Audio**: detectar 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4 y 3/2, incluido el **vals rápido «a uno»** (el pulso
      que se oye es el compás entero). Poder elegirlos todos a mano.

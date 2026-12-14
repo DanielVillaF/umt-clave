@@ -13,22 +13,30 @@ semicorcheas con puntillo y ligaduras raras. Aquí se aplican las reglas de la n
 """
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from fractions import Fraction as F
+from functools import cached_property
 
 import numpy as np
 
 # ───────────────────────────── compás ─────────────────────────────
 
 
-@dataclass
+@dataclass(frozen=True)
 class Meter:
+    """Un compás. `groups`: duración de cada pulso en negras, solo si no son todos iguales (7/8 = 2+2+3)."""
     num: int
     den: int
+    groups: tuple[F, ...] = ()
 
     @property
     def compound(self) -> bool:
-        return self.den == 8 and self.num % 3 == 0 and self.num > 3
+        return not self.groups and self.den == 8 and self.num % 3 == 0 and self.num > 3
+
+    @property
+    def signature(self) -> str:
+        return f"{self.num}/{self.den}"
 
     @property
     def bar(self) -> F:
@@ -48,10 +56,67 @@ class Meter:
             return [self.bar / 2]
         return []
 
+    @cached_property
+    def beats(self) -> tuple[tuple[F, F], ...]:
+        """(inicio, duración) de cada pulso dentro del compás."""
+        out, t = [], F(0)
+        for g in self.groups or (self.beat,) * self.beats_per_bar:
+            out.append((t, g))
+            t += g
+        return tuple(out)
+
+    @cached_property
+    def cells(self) -> tuple[tuple[F, F], ...]:
+        """Los pulsos para cuantizar: en 2/2 y 3/2, la negra (una blanca entera daría corcheas como mucho)."""
+        if self.groups or self.beat <= F(3, 2):
+            return self.beats
+        return tuple((F(i), F(1)) for i in range(int(self.bar)))
+
     @classmethod
     def parse(cls, s: str) -> "Meter":
         a, b = s.split("/")
         return cls(int(a), int(b))
+
+
+class Timeline:
+    """Los compases de una obra, con los cambios que haya. Pasado el último, se repite."""
+
+    def __init__(self, meters: list[Meter]):
+        self.meters = list(meters) or [Meter(4, 4)]
+        self.starts = [F(0)]
+        for m in self.meters:
+            self.starts.append(self.starts[-1] + m.bar)
+
+    @classmethod
+    def of(cls, m: "Meter | Timeline") -> "Timeline":
+        return m if isinstance(m, Timeline) else cls([m])
+
+    def bar(self, t) -> tuple[int, F, Meter]:
+        """Número de orden, inicio y compás en el que cae la posición t (negras)."""
+        n = len(self.meters)
+        if t >= self.starts[n]:
+            last = self.meters[-1]
+            k = int((t - self.starts[n]) // last.bar)
+            return n + k, self.starts[n] + k * last.bar, last
+        i = max(0, bisect_right(self.starts, t) - 1)
+        return i, self.starts[i], self.meters[i]
+
+    def cell(self, t) -> tuple[F, F]:
+        """Inicio y duración del pulso en el que cae t."""
+        _, s, m = self.bar(t)
+        for b, d in reversed(m.cells):
+            if t >= s + b:
+                return s + b, d
+        return s, m.cells[0][1]
+
+    def count(self, total: F) -> int:
+        i, s, _ = self.bar(total)
+        return i + (1 if total > s else 0)
+
+    def end(self, total: F) -> F:
+        """Final del compás en el que acaba la música."""
+        i, s, m = self.bar(total)
+        return s if total == s and i else s + m.bar
 
 
 # ───────────────────────────── cuantización ─────────────────────────────
@@ -59,24 +124,31 @@ class Meter:
 GRID_PENALTY = {1: 0.0, 2: 0.004, 3: 0.03, 4: 0.012, 6: 0.05, 8: 0.035}
 
 
-def quantize(events: list[tuple[float, float, int, float]], meter: Meter, max_grid: int = 4,
+def quantize(events: list[tuple[float, float, int, float]], meter: "Meter | Timeline", max_grid: int = 4,
              allow_triplets: bool = True, mono: bool = False) -> list[tuple[F, F, int, float]]:
     """events: (inicio, fin, altura, fuerza) en NEGRAS (sin cuantizar). Cada pulso elige su rejilla
     (corcheas, semicorcheas, tresillos…) según el error de los ataques que caen en él."""
-    beat = float(meter.beat)
-    if meter.compound:
-        cands = [g for g in (1, 3, 6, 2) if g <= max(3, max_grid + 2)]
-    else:
-        cands = [g for g in (1, 2, 4) if g <= max_grid] + ([3] if allow_triplets else [])
+    tl = Timeline.of(meter)
+
+    def cands_for(length: F) -> list[int]:
+        if length == F(3, 2):
+            return [g for g in (1, 3, 6, 2) if g <= max(3, max_grid + 2)]
+        # la figura más corta es la misma en todos los compases: en 3/8, el pulso (corchea) solo se parte en dos
+        top = max(1, int(max_grid * length))
+        return [g for g in (1, 2, 4) if g <= top] + ([3] if allow_triplets else [])
     # ataques por pulso
-    by_beat: dict[int, list[float]] = {}
+    by_beat: dict[F, list[float]] = {}
+    length_of: dict[F, F] = {}
     for s, *_ in events:
-        b = int(s // beat + 1e-9)
-        frac = s / beat - b
-        if frac > 1 - 0.5 / max(cands):        # casi en el pulso siguiente
-            b, frac = b + 1, 0.0
-        by_beat.setdefault(b, []).append(frac)
-    def choose(fr, extra):
+        b, ln = tl.cell(max(0.0, s))
+        frac = (s - float(b)) / float(ln)
+        if frac > 1 - 0.5 / max(cands_for(ln)):        # casi en el pulso siguiente
+            b, ln = tl.cell(b + ln)
+            frac = 0.0
+        by_beat.setdefault(b, []).append(max(0.0, frac))
+        length_of[b] = ln
+
+    def choose(fr, extra, cands):
         best, best_cost, costs = cands[0], None, {}
         for g in cands:
             err = sum(abs(f - round(f * g) / g) for f in fr) / len(fr)
@@ -88,20 +160,21 @@ def quantize(events: list[tuple[float, float, int, float]], meter: Meter, max_gr
             if best_cost is None or cost < best_cost - 1e-9:
                 best, best_cost = g, cost
         return best, costs
+
     # fusas: solo en los pulsos con 3+ ataques que no caben en semicorcheas
     def needs_32nds(fr):
         slots = [round(f * 4) for f in fr]
         odd = [f for f in fr if abs(f * 8 - round(f * 8)) < 0.2 and round(f * 8) % 2 == 1]
         return len(fr) >= 4 and len(slots) - len(set(slots)) >= 1 and len(odd) >= 2
-    if not meter.compound and max_grid >= 4:
-        if any(needs_32nds(fr) for fr in by_beat.values()):
-            cands.append(8)
-    grid_of: dict[int, int] = {}
-    extra_of: dict[int, dict] = {b: {} for b in by_beat}
+    binary = {b for b, ln in length_of.items() if ln != F(3, 2)}
+    with_32nds = max_grid >= 4 and any(needs_32nds(by_beat[b]) for b in binary)
+    cands_of = {b: cands_for(ln) + ([8] if with_32nds and b in binary else []) for b, ln in length_of.items()}
+    grid_of: dict[F, int] = {}
+    extra_of: dict[F, dict] = {b: {} for b in by_beat}
     for b, fr in by_beat.items():
-        grid_of[b] = choose(fr, {})[0]
+        grid_of[b] = choose(fr, {}, cands_of[b])[0]
     # coherencia: si casi ningún pulso pide claramente tresillo, los dudosos no lo son (y al revés no se toca)
-    if 3 in cands and by_beat:
+    if allow_triplets and by_beat:
         clear = 0
         for b, fr in by_beat.items():
             # claramente tresillo: algún ataque justo en un tercio y lejos de toda semicorchea
@@ -111,7 +184,8 @@ def quantize(events: list[tuple[float, float, int, float]], meter: Meter, max_gr
                 clear += 1
         ratio = clear / len(by_beat)
         if ratio < 0.25:
-            for b, fr in by_beat.items():
+            for b in binary:
+                fr = by_beat[b]
                 # un único ataque en el pulso: casi nunca es un tresillo suelto (y en una música que
                 # apenas lleva tresillos, los dudosos no lo son)
                 if len(fr) == 1:
@@ -120,42 +194,38 @@ def quantize(events: list[tuple[float, float, int, float]], meter: Meter, max_gr
                     extra_of[b] = {3: 0.06}
                 else:
                     continue
-                grid_of[b] = choose(fr, extra_of[b])[0]
-    if 8 in cands:
+                grid_of[b] = choose(fr, extra_of[b], cands_of[b])[0]
+    if with_32nds:
         for b, fr in by_beat.items():
             if grid_of[b] == 8 and not needs_32nds(fr):
-                grid_of[b] = choose(fr, {**extra_of[b], 8: 1.0})[0]
+                grid_of[b] = choose(fr, {**extra_of[b], 8: 1.0}, cands_of[b])[0]
 
-    def snap(t: float, default_grid: int) -> F:
-        b = int(t // beat + 1e-9)
-        g = grid_of.get(b, default_grid)
-        frac = t / beat - b
-        k = round(frac * g)
-        return (b + F(k, g)) * meter.beat
+    def unit(b: F, ln: F) -> F:
+        default = 2 if ln == F(3, 2) else max(1, int(min(max_grid, 4) * ln))
+        return ln / grid_of.get(b, default)
 
-    default = 2 if meter.compound else min(max_grid, 4)
+    def snap(t: float) -> F:
+        b, ln = tl.cell(max(0.0, t))
+        u = unit(b, ln)
+        return b + round((t - float(b)) / float(u)) * u
+
     out = []
     for s, e, p, v in events:
-        qs = snap(s, default)
-        qe = snap(e, default)
+        qs = max(F(0), snap(s))
+        qe = snap(e)
         if qe <= qs:                          # al menos la casilla de su pulso
-            b = int(qs / meter.beat)
-            qe = qs + meter.beat / grid_of.get(b, default)
+            qe = qs + unit(*tl.cell(qs))
         out.append((qs, qe, p, v))
     if mono:
-        out = _mono_slots(out, events, grid_of, meter, default)
+        out = _mono_slots(out, events, lambda t: unit(*tl.cell(t)))
     return out
 
 
-def _mono_slots(out, events, grid_of, meter, default):
+def _mono_slots(out, events, unit):
     """Una sola línea: dos ataques no pueden caer en la misma casilla (saldría un acorde). El anterior
     retrocede una casilla si está libre; si no, el siguiente avanza una."""
     order = sorted(range(len(out)), key=lambda i: events[i][0])
     res = [list(out[i]) for i in order]
-
-    def unit(t):
-        b = int(t / meter.beat)
-        return meter.beat / grid_of.get(b, default)
     for k in range(1, len(res)):
         if res[k][0] > res[k - 1][0]:
             continue
@@ -228,13 +298,16 @@ def _line(notes) -> list[Event]:
     return line
 
 
-def legato(line: list[Event], meter: Meter, unit: F) -> list[Event]:
+def legato(line: list[Event], meter: "Meter | Timeline", unit: F) -> list[Event]:
     """Lo que el audio da como «nota corta + silencio» casi nunca está escrito así: el intérprete
     articula (o la sala se come el final). Un hueco menor que la propia nota (hasta media parte) se
     cierra; si no, la nota se alarga hasta la siguiente media parte libre, para que el silencio que
     queda empiece en un sitio legible (semicorchea + 3 silencios → corchea + silencio de corchea)."""
-    half = meter.beat / 3 if meter.compound else meter.beat / 2
+    tl = Timeline.of(meter)
     for i, ev in enumerate(line):
+        _, bar_start, m = tl.bar(ev.start)
+        beat = next(d for b, d in reversed(m.beats) if ev.start >= bar_start + b)
+        half = beat / 3 if beat == F(3, 2) else beat / 2
         nxt = line[i + 1].start if i + 1 < len(line) else None
         dur = ev.end - ev.start
         if nxt is not None:
@@ -244,7 +317,8 @@ def legato(line: list[Event], meter: Meter, unit: F) -> list[Event]:
                 continue
         if ev.start.denominator % 3 == 0 or ev.end.denominator % 3 == 0:
             continue                                # tresillos: se dejan como están
-        snapped = -(-ev.end // half) * half
+        origin = tl.bar(ev.end)[1]                  # en un 7/8, la media parte se cuenta desde la barra
+        snapped = origin - (-(ev.end - origin) // half) * half
         if snapped > ev.end and (nxt is None or snapped <= nxt) and snapped - ev.end < half:
             ev.end = snapped
     return line
@@ -266,6 +340,8 @@ def _aligned(p: F, d: F, meter: "Meter | None" = None) -> bool:
 
 def split_segment(p: F, end: F, meter: Meter, rest: bool, measure_start: F) -> list[F]:
     """Reparte [p, end) (dentro de un compás) en valores escribibles según las reglas del compás."""
+    if meter.groups:
+        return _split_uneven(p, end, meter, rest, measure_start)
     out = []
     beat = meter.beat
     # valores de tresillo solo si el tramo es ternario (empieza o acaba en un tercio): ¾ de pulso
@@ -317,6 +393,29 @@ def split_segment(p: F, end: F, meter: Meter, rest: bool, measure_start: F) -> l
     return out
 
 
+def _split_uneven(p: F, end: F, meter: Meter, rest: bool, measure_start: F) -> list[F]:
+    """Compases de pulsos desiguales (5/8, 7/8…): se tienen que ver los grupos. Una nota que empieza con un
+    pulso puede llegar hasta el final de otro; una que empieza dentro, no pasa del suyo. Un silencio no pasa
+    nunca de su pulso."""
+    out = []
+    edges = [b for b, _ in meter.beats] + [meter.bar]
+    while p < end:
+        rel = p - measure_start
+        i = max(k for k, b in enumerate(edges[:-1]) if b <= rel)
+        own = edges[i + 1]
+        stop = min(end - measure_start, own)
+        if not rest and rel == edges[i]:
+            stop = max((e for e in edges if rel < e <= end - measure_start), default=stop)
+        values = PLAIN + (DOTTED if not rest or (rel == edges[i] and own - rel == F(3, 2)) else [])
+        if rel.denominator % 3 == 0 or stop.denominator % 3 == 0:
+            values = values + TRIPLET
+        fits = [d for d in values if rel + d <= stop and (rel + d <= own or rel + d in edges)]
+        d = max(fits) if fits else _smallest_fit(end - p)
+        out.append(d)
+        p += d
+    return out
+
+
 def _smallest_fit(remaining: F) -> F:
     for d in sorted(PLAIN + TRIPLET):
         if d <= remaining and (remaining / d).denominator == 1:
@@ -324,10 +423,12 @@ def _smallest_fit(remaining: F) -> F:
     return remaining
 
 
-def segments_by_measure(line: list[Event], meter: Meter, total: F) -> list[list[tuple[F, F, Event | None]]]:
+def segments_by_measure(line: list[Event], meter: "Meter | Timeline", total: F
+                        ) -> list[list[tuple[F, F, Event | None]]]:
     """Línea de eventos → por compás, trozos (inicio, fin, evento o None = silencio)."""
-    bar = meter.bar
-    n = int(-(-total // bar))
+    tl = Timeline.of(meter)
+    n = tl.count(total)
+    last = tl.end(total)
     measures: list[list[tuple[F, F, Event | None]]] = [[] for _ in range(n)]
     pos = F(0)
     items = []
@@ -336,15 +437,15 @@ def segments_by_measure(line: list[Event], meter: Meter, total: F) -> list[list[
             items.append((pos, ev.start, None))
         items.append((ev.start, ev.end, ev))
         pos = ev.end
-    if pos < n * bar:
-        items.append((pos, n * bar, None))
+    if pos < last:
+        items.append((pos, last, None))
     for s, e, ev in items:
         while s < e:
-            m = int(s // bar)
-            if m >= n:
+            i, start, m = tl.bar(s)
+            if i >= n:
                 break
-            cut = min(e, (m + 1) * bar)
-            measures[m].append((s, cut, ev))
+            cut = min(e, start + m.bar)
+            measures[i].append((s, cut, ev))
             s = cut
     return measures
 
@@ -446,7 +547,16 @@ def dynamic_marks(voices: list[list[Event]], hold: float = DYN_HOLD) -> list[tup
     return [(evs[i].start, d) for _, d, i in merged]
 
 
-def build_staff(voices: list[list[Event]], meter: Meter, total: F, staff_cls=None, hide_lower_rests=True,
+def _time_signature(m: Meter):
+    """Compás de music21, con las barras de corchea agrupadas por pulsos en los irregulares."""
+    from music21 import meter as m21meter
+    ts = m21meter.TimeSignature(m.signature)
+    if m.groups:
+        ts.beamSequence.load("+".join(f"{int(g * m.den / 4)}/{m.den}" for g in m.groups))
+    return ts
+
+
+def build_staff(voices: list[list[Event]], meter: "Meter | Timeline", total: F, staff_cls=None, hide_lower_rests=True,
                 unpitched: dict | None = None, dynamics: bool = True):
     """Voces (líneas de eventos) → Part/PartStaff de music21 con compases, ligaduras, tresillos y
     barras ya resueltos (sin pasar por makeNotation, que volvería a repartir a su manera)."""
@@ -455,17 +565,21 @@ def build_staff(voices: list[list[Event]], meter: Meter, total: F, staff_cls=Non
 
     from music21 import dynamics as m21dyn
 
+    tl = Timeline.of(meter)
+    written = isinstance(meter, Timeline)    # con la obra entera: se escriben el compás inicial y sus cambios
+    shown = ""
     part = (staff_cls or stream.Part)()
     per_voice = [segments_by_measure(v, meter, total) for v in voices]
     marks: dict[int, list] = {}
     if dynamics and unpitched is None:
         for pos, d in dynamic_marks(voices):
-            mi = int(pos // meter.bar)
-            marks.setdefault(mi, []).append((pos - mi * meter.bar, d))
+            mi, start, _ = tl.bar(pos)
+            marks.setdefault(mi, []).append((pos - start, d))
     n = len(per_voice[0])
     for mi in range(n):
         m = stream.Measure(number=mi + 1)
-        m_start = mi * meter.bar
+        cur = tl.meters[min(mi, len(tl.meters) - 1)]
+        m_start = tl.starts[mi] if mi < len(tl.starts) else tl.starts[-1] + (mi - len(tl.meters)) * cur.bar
         holders = []
         for vi, segs in enumerate(per_voice):
             holder = stream.Voice(id=str(vi + 1)) if len(voices) > 1 else m
@@ -473,14 +587,14 @@ def build_staff(voices: list[list[Event]], meter: Meter, total: F, staff_cls=Non
             only_rest = all(ev is None for _, _, ev in segs[mi])
             if only_rest:
                 r = note.Rest()
-                r.duration.quarterLength = meter.bar
+                r.duration.quarterLength = cur.bar
                 r.fullMeasure = True
                 if vi > 0 and hide_lower_rests:
                     r.style.hideObjectOnPrint = True
                 elements.append((F(0), r))
             else:
                 for s, e, ev in segs[mi]:
-                    durs = split_segment(s, e, meter, ev is None, m_start)
+                    durs = split_segment(s, e, cur, ev is None, m_start)
                     pos = s
                     for k, d in enumerate(durs):
                         if ev is None:
@@ -512,6 +626,9 @@ def build_staff(voices: list[list[Event]], meter: Meter, total: F, staff_cls=Non
             m.insert(0, h)
         for off, d in marks.get(mi, []):
             m.insert(float(off), m21dyn.Dynamic(d))
+        ts = _time_signature(cur) if written else None
+        if ts is not None:
+            m.insert(0, ts)                  # para agrupar las corcheas; se queda solo donde cambia
         try:
             if holders:
                 for h in holders:
@@ -524,6 +641,9 @@ def build_staff(voices: list[list[Event]], meter: Meter, total: F, staff_cls=Non
             m.streamStatus.beams = True     # que la exportación no las vuelva a hacer a su manera
         except Exception:  # noqa: BLE001 — sin barras de agrupación es legible igual
             pass
+        if ts is not None and cur.signature == shown:
+            m.remove(ts)
+        shown = cur.signature
         part.append(m)
     try:
         makeNotation.makeTupletBrackets(part.recurse().getElementsByClass("Measure").first() or part, inPlace=True)
