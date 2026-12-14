@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa de UMT - Clave</title>
-<meta name="claude:search" content="Mapa del proyecto de una app de escritorio para leer, escuchar, anotar y convertir partituras y transcribir audio a partitura. Muestra un mapa mental de sus áreas con el estado de cada pieza, cifras medidas, la hoja de ruta, la paleta y el plan de la interfaz nueva, el historial de versiones y los comandos para trabajar en el código. Tono de programa de concierto: granate, blanco y dorado.">
+<meta name="claude:search" content="Mapa del proyecto de una app de escritorio para leer, escuchar, anotar y convertir partituras y transcribir audio a partitura. Muestra un mapa mental de sus áreas con el estado de cada pieza, cifras medidas, la hoja de ruta, la paleta y las capturas de la interfaz nueva, el historial de versiones y los comandos para trabajar en el código. Tono de programa de concierto: granate, blanco y dorado.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -73,6 +73,7 @@ html{scroll-padding-top:72px}
   <h2>Leer PDF ya es casi exacto; el reto es el timbre en banda</h2>
   <p>Resultados medidos (detalle en <code>docs/omr-benchmark.md</code> y <code>docs/transcripcion-audio.md</code>). En dorado, el límite actual.</p>
   <div class="bars" id="bars"></div>
+  <p style="margin:22px 0 0">Banda con MuScriptor (modelo grande, RTX 3060): <b>19 minutos</b> para los 3 min 18 s de «Seis Manuel», en 28 partes con sus dinámicas. Sin partitura de referencia, su acierto no está medido.</p>
  </div>
 </section>
 
@@ -86,7 +87,7 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: medir MuScriptor y estrenar interfaz</h2>
+  <h2>Siguiente: estrenar interfaz y afinar la banda</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
  </div>
@@ -101,16 +102,23 @@ html{scroll-padding-top:72px}
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:18px 24px;margin:14px 0 0;padding:0;list-style:none}
 .plan li{border-top:3px solid var(--pen);padding-top:10px}.plan .ok{border-color:var(--ok)}
 .plan b,.plan span{display:block}.plan span{font-size:14px;color:var(--mute)}
+.caps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));gap:22px 18px;margin-top:34px}.caps .big{grid-column:1/-1}.caps figure{margin:0}.caps img{display:block;width:100%;height:auto;border:1px solid light-dark(#ddd3c0,#4a3a28);border-radius:8px}.caps figcaption{margin-top:8px;font-size:14px;color:var(--mute)}
 #interfaz h3{font:600 17px Inter,sans-serif;margin:0}
 </style>
 <section class="band" id="interfaz">
  <div class="prop" id="prop" role="img" aria-label="Proporción recomendada: 55 % blanco, 20 % oro, 15 % rojo, 7 % verde y 3 % bronce"></div>
  <div class="in">
   <h2>Interfaz nueva con los colores de la banda</h2>
-  <p>La app deja el gris genérico y toma la paleta del escudo de la Unión Musical de Tenorio, en la proporción de la franja de arriba: mucho blanco, oro como identidad y rojo para lo importante. Cada color tiene un solo papel, comprobado para que todo se lea bien.</p>
+  <p>La app ha dejado el gris genérico y toma la paleta del escudo de la Unión Musical de Tenorio, en la proporción de la franja de arriba: mucho blanco, oro como identidad y rojo para lo importante. Cada color tiene un solo papel, comprobado para que todo se lea bien.</p>
   <div class="pal" id="pal"></div>
-  <h3>Cómo se hará</h3>
+  <h3>Cómo va</h3>
   <ol class="plan" id="plan"></ol>
+  <div class="caps">
+   <figure class="big"><img src="img/visor.webp" width="1280" height="900" alt="Visor con un cuarteto de Mozart sonando: las notas que suenan, en rojo"><figcaption>Visor: en rojo, lo que suena; en oro, la herramienta activa</figcaption></figure>
+   <figure><img src="img/inicio.webp" width="1280" height="900" loading="lazy" alt="Pantalla de inicio con panel dorado y partituras recientes"><figcaption>Inicio, con las partituras recientes</figcaption></figure>
+   <figure><img src="img/mezclador.webp" width="1280" height="900" loading="lazy" alt="Mezclador con una parte silenciada"><figcaption>Mezclador, con una parte silenciada</figcaption></figure>
+   <figure><img src="img/transcribir.webp" width="1280" height="900" loading="lazy" alt="Diálogo para transcribir un audio"><figcaption>Transcribir un audio</figcaption></figure>
+  </div>
  </div>
 </section>
 
@@ -173,7 +181,7 @@ const B=[
  {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8 y cambios de compás','pen']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
- {t:'App y plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Repo y Claude Code','ok'],['Interfaz con los colores de la UMT','pen']]}
+ {t:'App y plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Repo y Claude Code','ok'],['Interfaz con los colores de la UMT','par']]}
 ];
 const M=[
  ['PDF de editor (21 obras), F1 nota a nota',97.8,'97,8 %','MuseScore 3.6; compases y cambios de compás 100 %'],
@@ -183,7 +191,7 @@ const M=[
  ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1]
 ];
 const L=[
- {t:'Ahora',c:'now',s:[['Volver a transcribir Seis Manuel con MuScriptor','en marcha en la RTX 3060 · tiempo, intensidades y Trompa 1-4'],['Revisar el resultado y apuntar fallos','juntos · intercambios entre instrumentos parecidos'],['Interfaz nueva con los colores de la UMT','paleta decidida; falta la skill de diseño que instala Daniel']]},
+ {t:'Ahora',c:'now',s:[['Probar la interfaz nueva','Daniel · ya está en la app del menú'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado'],['Afinar lo medido en Seis Manuel','batería demasiado fuerte, sonido del saxo barítono, acordes de Trompeta 4']]},
  {t:'Después',c:'',s:[['Seleccionar compases con el ratón y moverlos de parte','con deshacer de verdad'],['Compás 2/4, 6/8 y cambios de compás en audio','hoy solo 3/4 y 4/4 automático'],['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo']]},
  {t:'Más adelante',c:'',s:[['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
 ];
@@ -196,10 +204,10 @@ const C=[
 ];
 const N=[
  ['ok','Paleta y papeles','decidida por Daniel, 14 de diciembre'],
- ['','Skill de diseño','la instala Daniel; guía la forma, no los colores'],
- ['','Rediseño','inicio, visor, reproductor, mezclador, menús y diálogos'],
- ['','Prueba en la app del menú','con los archivos y anotaciones de siempre'],
- ['','Capturas','aquí, en cuanto la interfaz esté lista']
+ ['ok','Skill de diseño','instalada: ui-ux-pro-max'],
+ ['ok','Rediseño','inicio, visor, reproductor, mezclador, menús y diálogos'],
+ ['ok','Capturas','aquí debajo, con obras de dominio público'],
+ ['','Visto bueno','Daniel la prueba en la app del menú']
 ];
 const H=[
  ['0.14.0','14-dic','Nombre nuevo «UMT - Clave», repositorio, memoria del proyecto y este mapa.'],

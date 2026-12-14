@@ -217,6 +217,24 @@ trompetas, trombones, tuba, contrabajo y percusión. Problemas vistos por Daniel
 Además, el resultado bruto de MuScriptor se guarda en caché (por contenido del audio, modelo e instrumentos): volver
 a transcribir la misma grabación con las mismas opciones tarda segundos.
 
+### Segunda pasada, ya con la 0.14 (14-12-2026)
+
+Misma grabación (3 min 18 s), modelo grande, grupo «banda», RTX 3060, sin caché; comparada con la de la 0.12.2:
+
+| Medida | 0.12.2 | 0.14.0 |
+|---|---|---|
+| Tiempo | sin medir | 19 min 6 s (18 min 30 s de MuScriptor), con el equipo en uso |
+| Memoria de la GPU | sin medir | 6,2 GB de pico en total, con el escritorio |
+| Partes | 20 | 28 (Trompa, Trompeta y Trombón 1-4, Tuba y Fagot 1-3) |
+| Notas en acorde en Trompeta 2 / Trompa 2 / Trombón 2 | 502 / 191 / 246 | 0 / 0 / 0 |
+| Intensidades | una sola (109) | 75 distintas; 271 marcas de pp a ff |
+| Canales al reproducir | repetidos | uno por sonido |
+
+Pendiente, visto en esta pasada: la batería y la percusión siguen con intensidad fija (109) y tapan al resto (mediana de
+los demás, 73-101); quedan 63 notas en acorde en Trompeta 4; Fagot 3 (42 notas) y Tuba 3 (101) tienen tan poco que
+quizá sobren; el saxo barítono suena con el sonido del tenor; Tuba 1 llega a Si♭4, muy agudo. No hay partitura de
+referencia, así que esto no mide cuántas notas son correctas.
+
 ## Límites
 * **Batería**: sí desde v0.8 (15 sonidos); timbales afinados y láminas como percusión sin altura exacta.
 * **Nombres de instrumento**: fiables en grupos pequeños; en banda u orquesta completa, aproximados
