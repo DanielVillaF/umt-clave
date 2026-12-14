@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa de UMT - Clave</title>
-<meta name="claude:search" content="Mapa del proyecto de una app de escritorio para leer, escuchar, anotar y convertir partituras y transcribir audio a partitura. Muestra un mapa mental de sus áreas con el estado de cada pieza, cifras medidas, la hoja de ruta, el historial de versiones y los comandos para trabajar en el código. Tono de programa de concierto: granate, blanco y dorado.">
+<meta name="claude:search" content="Mapa del proyecto de una app de escritorio para leer, escuchar, anotar y convertir partituras y transcribir audio a partitura. Muestra un mapa mental de sus áreas con el estado de cada pieza, cifras medidas, la hoja de ruta, la paleta y el plan de la interfaz nueva, el historial de versiones y los comandos para trabajar en el código. Tono de programa de concierto: granate, blanco y dorado.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ html{scroll-padding-top:72px}
   <h1>Mapa de UMT - Clave</h1>
   <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 14 de diciembre de 2026, versión <b id="ver">0.14.0</b>.</p>
   <div class="figs" id="figs"></div>
-  <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
+  <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#interfaz">Interfaz nueva</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
  </div>
 </header>
 
@@ -86,9 +86,31 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: medir MuScriptor de verdad y corregir con el ratón</h2>
+  <h2>Siguiente: medir MuScriptor y estrenar interfaz</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
+ </div>
+</section>
+
+<style>
+#interfaz{background:light-dark(#fafafa,#1c130a);padding-top:0}
+.prop{display:flex;height:18px;margin:0 calc(-1*max(5vw,16px)) clamp(28px,4vw,60px);border-block:1px solid var(--line)}
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(12.5em,1fr));gap:20px 16px;margin:22px 0 34px}
+.pal i{display:block;height:92px;border-radius:8px;border:1px solid light-dark(#70421433,#ffffff26)}
+.pal b{display:block;margin-top:10px}.pal code{font-size:14px;color:var(--mute)}.pal p{margin:4px 0 0;font-size:15px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:18px 24px;margin:14px 0 0;padding:0;list-style:none}
+.plan li{border-top:3px solid var(--pen);padding-top:10px}.plan .ok{border-color:var(--ok)}
+.plan b,.plan span{display:block}.plan span{font-size:14px;color:var(--mute)}
+#interfaz h3{font:600 17px Inter,sans-serif;margin:0}
+</style>
+<section class="band" id="interfaz">
+ <div class="prop" id="prop" role="img" aria-label="Proporción recomendada: 55 % blanco, 20 % oro, 15 % rojo, 7 % verde y 3 % bronce"></div>
+ <div class="in">
+  <h2>Interfaz nueva con los colores de la banda</h2>
+  <p>La app deja el gris genérico y toma la paleta del escudo de la Unión Musical de Tenorio, en la proporción de la franja de arriba: mucho blanco, oro como identidad y rojo para lo importante. Cada color tiene un solo papel, comprobado para que todo se lea bien.</p>
+  <div class="pal" id="pal"></div>
+  <h3>Cómo se hará</h3>
+  <ol class="plan" id="plan"></ol>
  </div>
 </section>
 
@@ -109,7 +131,7 @@ html{scroll-padding-top:72px}
 
 <style>
 .cmd{position:relative;margin:10px 0 18px}
-.cmd pre{margin:0;padding:16px 18px;padding-right:96px;background:#1d1216;color:#f4ecee;border-radius:8px;font:14px/1.6 ui-monospace,"JetBrains Mono",Consolas,monospace}
+.cmd pre{margin:0;overflow-x:auto;padding:16px 18px;padding-right:96px;background:#1d1216;color:#f4ecee;border-radius:8px;font:14px/1.6 ui-monospace,"JetBrains Mono",Consolas,monospace}
 .cmd button{position:absolute;top:10px;right:10px;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:var(--gold);color:#1d1216;font:600 14px Inter,sans-serif;cursor:pointer}
 .cmd button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:24px}
@@ -127,7 +149,7 @@ cd /run/media/daniel/HDD/PROYECTOS/repo
 git clone https://github.com/DanielVillaF/umt-clave.git
 cd umt-clave
 bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 0.14.0 (Ayuda → Acerca de). Entonces sobra la copia vieja: <code>rm -rf ~/partituras-app</code>.</p>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 0.14.0 (Ayuda → Acerca de).</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
@@ -151,7 +173,7 @@ const B=[
  {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8 y cambios de compás','pen']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
- {t:'Plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Repo y Claude Code','ok']]}
+ {t:'App y plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Repo y Claude Code','ok'],['Interfaz con los colores de la UMT','pen']]}
 ];
 const M=[
  ['PDF de editor (21 obras), F1 nota a nota',97.8,'97,8 %','MuseScore 3.6; compases y cambios de compás 100 %'],
@@ -161,9 +183,23 @@ const M=[
  ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1]
 ];
 const L=[
- {t:'Ahora',c:'now',s:[['Clonar el repo y pasar a la copia instalada','Daniel · comandos abajo'],['Volver a transcribir Seis Manuel con MuScriptor','Daniel · medir tiempo en la GPU, intensidades y Trompa 1-4'],['Revisar el resultado y apuntar fallos','juntos · intercambios entre instrumentos parecidos']]},
+ {t:'Ahora',c:'now',s:[['Volver a transcribir Seis Manuel con MuScriptor','en marcha en la RTX 3060 · tiempo, intensidades y Trompa 1-4'],['Revisar el resultado y apuntar fallos','juntos · intercambios entre instrumentos parecidos'],['Interfaz nueva con los colores de la UMT','paleta decidida; falta la skill de diseño que instala Daniel']]},
  {t:'Después',c:'',s:[['Seleccionar compases con el ratón y moverlos de parte','con deshacer de verdad'],['Compás 2/4, 6/8 y cambios de compás en audio','hoy solo 3/4 y 4/4 automático'],['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo']]},
  {t:'Más adelante',c:'',s:[['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
+];
+const C=[
+ ['Blanco base','#FAFAFA',55,'Fondo de la ventana, barras, menús y diálogos. La partitura se separa con sombra y un borde fino.'],
+ ['Oro tradicional','#B69918',20,'Identidad y selección: marca, pestaña o herramienta activa. Sobre blanco no sirve para texto (2,7:1); sí de fondo con tinta oscura (6:1).'],
+ ['Rojo heráldico','#B81D24',15,'Acción principal y lo que está sonando: notas, cabezal y regla. Contraste 6,2:1.'],
+ ['Verde laurel','#0A8538',7,'Todo lo que va bien o ha terminado: progreso y comprobaciones. Contraste 4,6:1.'],
+ ['Bronce cañón','#704214',3,'Iconos, contornos, foco del teclado y texto secundario. Contraste 8,1:1.']
+];
+const N=[
+ ['ok','Paleta y papeles','decidida por Daniel, 14 de diciembre'],
+ ['','Skill de diseño','la instala Daniel; guía la forma, no los colores'],
+ ['','Rediseño','inicio, visor, reproductor, mezclador, menús y diálogos'],
+ ['','Prueba en la app del menú','con los archivos y anotaciones de siempre'],
+ ['','Capturas','aquí, en cuanto la interfaz esté lista']
 ];
 const H=[
  ['0.14.0','14-dic','Nombre nuevo «UMT - Clave», repositorio, memoria del proyecto y este mapa.'],
@@ -196,6 +232,9 @@ s+=`<rect x="${cx-120}" y="${cy-40}" width="240" height="80" rx="40" fill="url(#
 const mm=document.getElementById('mm');mm.style.color='var(--ink)';mm.innerHTML=s;
 document.getElementById('bars').innerHTML=M.map(([t,p,v,n,hi])=>`<div class="bar${hi?' hi':''}"><div class="t">${esc(t)}<small>${esc(n)}</small></div><div class="tr"><i style="width:${p}%"></i></div><div class="v">${esc(v)}</div></div>`).join('');
 document.getElementById('lanes').innerHTML=L.map(l=>`<div class="lane ${l.c}"><h3>${esc(l.t)}</h3>${l.s.map(([b,n])=>`<div class="step"><b>${esc(b)}</b><span>${esc(n)}</span></div>`).join('')}</div>`).join('');
+document.getElementById('prop').innerHTML=C.map(c=>`<i style="width:${c[2]}%;background:${c[1]}"></i>`).join('');
+document.getElementById('pal').innerHTML=C.map(([n,h,q,u])=>`<div><i style="background:${h}"></i><b>${esc(n)}</b><code>${h}</code> · ${q} %<p>${esc(u)}</p></div>`).join('');
+document.getElementById('plan').innerHTML=N.map(([s,b,n])=>`<li class="${s}"><b>${esc(b)}</b><span>${s?'Hecho: ':''}${esc(n)}</span></li>`).join('');
 document.getElementById('hist').innerHTML=H.map(([v,d,t])=>`<div class="hrow"><b>${esc(v)}</b><span>${esc(d)}</span><p>${esc(t)}</p></div>`).join('');
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-c]');if(!b)return;const t=document.getElementById(b.dataset.c).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado'}catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selecciónalo'}setTimeout(()=>b.textContent='Copiar',1800)});
 }

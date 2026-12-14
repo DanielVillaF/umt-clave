@@ -91,6 +91,12 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 0. ~~Renombrar el repositorio a `umt-clave` y crear la etiqueta y la Release de la 0.14.0.~~ **Hecho el 14-12-2026**:
    etiqueta `v0.14.0` sobre `2b9d31a`, tras pasar los 220 tests en el PC (CachyOS, Python 3.14).
 1. **Volver a transcribir Seis Manuel con la 0.13+** y medir: intensidades, Trompa 1-4/Trompeta 1-4, tiempo con la GPU.
+   **Interfaz nueva** (pedida el 14-12-2026; la actual le parece genérica): colores de la **Unión Musical de Tenorio**, que
+   es la «UMT» del nombre. Blanco `#FAFAFA` 55 %, oro `#B69918` 20 %, rojo `#B81D24` 15 %, verde `#0A8538` 7 %, bronce
+   `#704214` 3 %. Papeles: blanco = fondo; oro = identidad y selección (nunca texto sobre blanco: 2,7:1; de fondo, con tinta
+   oscura); rojo = acción principal y lo que suena; verde = correcto/progreso; bronce = iconos, contornos, foco y texto
+   secundario. Antes de empezar, Daniel instala una skill de diseño e irá dando más indicaciones. Al terminar, capturas en el
+   mapa (sección «Interfaz nueva»), con partituras de dominio público.
 2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
    deshacer de verdad (hoy, repitiendo el intercambio).
 3. **Compás 2/4, 6/8 y cambios de compás** en la transcripción de audio (hoy solo 3/4-4/4 automático).
