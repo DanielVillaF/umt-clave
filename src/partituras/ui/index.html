@@ -147,7 +147,7 @@ body[data-tool="eraser"] .ink { cursor: cell; }
 /* Menús desplegables y contextuales (mismo componente) */
 .pmenu { position: fixed; z-index: 60; min-width: 250px; max-width: 420px; padding: 5px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
 .pmenu [role^="menuitem"] { width: 100%; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 14px; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px 0 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--tinta); text-align: left; cursor: pointer; }
-.pmenu [role^="menuitem"]:focus, .pmenu [role^="menuitem"].sub-open { background: var(--oro-suave); box-shadow: inset 3px 0 var(--bronce); outline: none; }
+.pmenu [role^="menuitem"]:focus, .pmenu [role^="menuitem"].sub-open { background: var(--oro-suave); box-shadow: inset 0 0 0 1.5px var(--bronce); outline: none; }
 .pmenu [role^="menuitem"][aria-disabled="true"] { opacity: .4; cursor: default; }
 .pmenu .lbl-main { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pmenu .lbl-main small { color: var(--bronce); margin-left: 6px; }
@@ -181,11 +181,11 @@ body.dragging .drop-hint { background: var(--blanco); border-style: solid; }
 .rcard:hover .sheet, .rcard:focus-visible .sheet { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--oro), var(--sombra-m); }
 @media (prefers-reduced-motion: reduce) { .rcard .sheet { transition: none; } .rcard:hover .sheet { transform: none; } }
 .rcard img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.rcard .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--borde); font-size: 22px; font-weight: 600; letter-spacing: .04em; }
+.rcard .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--bronce); font-size: 22px; font-weight: 600; letter-spacing: .04em; }
 .rcard .pin { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--oro); color: var(--tinta); }
 .rcard .pin svg.i { width: 14px; height: 14px; }
-.rcard .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rcard .mt { color: var(--bronce); font-size: 12.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -6px; }
+.rcard .nm { font-weight: 500; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.rcard .mt { color: var(--bronce); font-size: 12.5px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: -6px; }
 .rcard.missing .sheet { opacity: .35; }
 .rcard.missing .mt { color: var(--rojo); }
 .start-empty { color: var(--bronce); padding: 30px 0; max-width: 52ch; }
@@ -212,7 +212,7 @@ body.dragging .drop-hint { background: var(--blanco); border-style: solid; }
 body[data-tool="shape"] .ink { pointer-events: all; cursor: crosshair; }
 
 /* ── Diálogos ───────────────────────────────────── */
-dialog.dlg { width: min(520px, calc(100vw - 40px)); padding: 22px 24px 18px; color: var(--tinta); background: var(--superficie); border: 1px solid var(--linea); border-top: 4px solid var(--oro); border-radius: 10px; box-shadow: var(--sombra-m); }
+dialog.dlg { width: min(520px, calc(100vw - 40px)); padding: 22px 24px 18px; color: var(--tinta); background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; box-shadow: var(--sombra-m); }
 dialog.dlg::backdrop { background: rgba(42, 26, 12, .45); }
 dialog.dlg h2 { font: 700 27px/1.1 var(--titulo); margin: 0 0 10px; text-wrap: balance; }
 dialog.dlg p { margin: 0 0 18px; color: var(--tinta); }
@@ -255,6 +255,9 @@ dialog.guide footer .sp { flex: 1; }
 .g-engine h3 small { font-weight: 400; font-size: 12px; color: var(--bronce); }
 .g-engine ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; display: grid; gap: 5px; }
 .g-engine li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; color: var(--tinta); }
+.g-engine li svg.i { width: 16px; height: 16px; margin-top: 2px; color: var(--bronce); }
+.g-check .st svg.i { width: 14px; height: 14px; stroke-width: 2.6; }
+.g-flow .arrow svg.i { width: 26px; height: 26px; }
 .g-engine li b { font-weight: 600; color: var(--tinta); }
 .g-meter { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; align-items: center; margin-top: 12px; font-size: 12px; color: var(--bronce); }
 .g-meter span.bar { height: 6px; border-radius: 3px; background: var(--linea); position: relative; overflow: hidden; }
@@ -292,7 +295,13 @@ dialog.dlg kbd { font: inherit; padding: 0 5px; border: 1px solid var(--linea); 
 dialog.wide { width: min(700px, calc(100vw - 40px)); }
 dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
 .dirty-dot { color: var(--rojo); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+::selection { background: rgba(182, 153, 24, .38); color: var(--tinta); }
+input { caret-color: var(--rojo); }
+::placeholder { color: var(--bronce); opacity: .9; }
+dialog.dlg p, .start-side p, .g-check p, .g-note { text-wrap: pretty; }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cubic-bezier(.16, 1, .3, 1); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body data-tool="read">
@@ -321,6 +330,8 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-aprox" viewBox="0 0 24 24"><path d="M5 13.5c2.3-3.4 4.7-3.4 7-1.2s4.7 2.2 7-1.2"/></symbol>
+  <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M4 12h15M13.5 6.5 19 12l-5.5 5.5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3.5 3.5v1.5h-11v-1.5L10 9 9 4ZM12 14v6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></symbol>
 </svg>
@@ -1169,16 +1180,16 @@ const guide = {
       <p>La app tiene dos formas de convertir una grabación en partitura. Las dos escriben igual (compás, figuras, nombres de las partes); cambia quién escucha.</p>
       <div class="g-engines">
         <section class="g-engine"><h3>Estándar <small>incluido</small></h3>
-          <ul><li>✓<span><b>Rápido</b>: unos 30 s por cada 3 minutos de audio.</span></li>
-            <li>✓<span>No necesita instalar nada.</span></li>
-            <li>✓<span>Muy bueno con un instrumento o piano.</span></li>
-            <li>~<span>En banda u orquesta confunde instrumentos parecidos (clarinete con flauta, bombardino con tuba).</span></li></ul>
+          <ul><li>${ICON("check")}<span><b>Rápido</b>: unos 30 s por cada 3 minutos de audio.</span></li>
+            <li>${ICON("check")}<span>No necesita instalar nada.</span></li>
+            <li>${ICON("check")}<span>Muy bueno con un instrumento o piano.</span></li>
+            <li>${ICON("aprox")}<span>En banda u orquesta confunde instrumentos parecidos (clarinete con flauta, bombardino con tuba).</span></li></ul>
           <div class="g-meter"><span>Velocidad</span><span class="bar"><i style="width:92%"></i></span><span>Instrumentos</span><span class="bar"><i style="width:40%"></i></span></div></section>
         <section class="g-engine hq"><h3>Alta calidad <small>MuScriptor · aparte</small></h3>
-          <ul><li>✓<span><b>Nombra cada instrumento</b>: clarinetes, saxos, trompas, bombardino, timbales…</span></li>
-            <li>✓<span>Más notas correctas en grupos grandes.</span></li>
-            <li>~<span>Se instala una vez (paso 2) y la primera vez descarga varios GB.</span></li>
-            <li>~<span>Minutos con tarjeta gráfica; bastante más solo con procesador.</span></li></ul>
+          <ul><li>${ICON("check")}<span><b>Nombra cada instrumento</b>: clarinetes, saxos, trompas, bombardino, timbales…</span></li>
+            <li>${ICON("check")}<span>Más notas correctas en grupos grandes.</span></li>
+            <li>${ICON("aprox")}<span>Se instala una vez (paso 2) y la primera vez descarga varios GB.</span></li>
+            <li>${ICON("aprox")}<span>Lento: con el modelo grande y una RTX 3060, unos 6 min por minuto de música; solo con procesador, bastante más.</span></li></ul>
           <div class="g-meter"><span>Velocidad</span><span class="bar"><i style="width:35%"></i></span><span>Instrumentos</span><span class="bar"><i style="width:85%"></i></span></div></section>
       </div>
       <table class="g-table">
@@ -1188,7 +1199,7 @@ const guide = {
       <p class="g-note">El motor se elige en el diálogo de transcripción, en «Motor».</p>`;
     if (i === 1) {
       const st = this.status || (this.status = await app.api.hq_status());
-      const mark = ok => `<span class="st ${ok === true ? "ok" : ok === false ? "no" : ""}" aria-label="${ok === true ? "Hecho" : ok === false ? "Falta" : "Sin comprobar"}">${ok === true ? "✓" : ok === false ? "!" : "?"}</span>`;
+      const mark = ok => `<span class="st ${ok === true ? "ok" : ok === false ? "no" : ""}" aria-label="${ok === true ? "Hecho" : ok === false ? "Falta" : "Sin comprobar"}">${ok === true ? ICON("check") : ok === false ? "!" : "?"}</span>`;
       return `
       <p>${st.ready ? "<b>Todo listo.</b> Ya puedes elegir «Alta calidad · MuScriptor» al transcribir." : "Se hace una sola vez. La lista se comprueba sola: vuelve a pulsar «Comprobar» después de cada paso."}</p>
       <ol class="g-check">
@@ -1215,7 +1226,7 @@ const guide = {
       <p>Lo que más mejora una transcripción de grupo es decir qué instrumentos suenan. Escríbelo en «Plantilla», en español y como lo dirías:</p>
       <div class="g-flow">
         <div class="in"><label>Plantilla</label><div class="fake">2 flautas, 3 clarinetes, saxo barítono, bombardino, tuba, percusión</div></div>
-        <div class="arrow" aria-hidden="true">→</div>
+        <div class="arrow" aria-hidden="true">${ICON("flecha")}</div>
         <ol class="g-parts" aria-label="Partes que salen">
           <li><span>Flauta 1</span><span class="st5"></span></li><li><span>Flauta 2</span><span class="st5"></span></li>
           <li><span>Clarinete 1</span><span class="st5"></span></li><li><span>Clarinete 2</span><span class="st5"></span></li>
@@ -1255,8 +1266,8 @@ const start = {
       <button class="rcard${r.exists ? "" : " missing"}" data-path="${esc(r.path)}" title="${esc(r.path)}" aria-label="${esc(r.name)}, ${esc(r.exists ? ago(r.opened) : "no encontrado")}">
         <span class="sheet">${r.thumb ? `<img src="${r.thumb}" alt="">` : `<span class="ph">${esc((FORMAT_NAMES[r.format] || r.format || "").split(" ")[0].toUpperCase())}</span>`}
           ${r.pinned ? `<span class="pin" title="Fijado">${ICON("pin")}</span>` : ""}</span>
-        <span class="nm">${esc(r.name)}</span>
-        <span class="mt">${r.exists ? `${esc(ago(r.opened))} · ${esc(shortFolder(r.folder))}` : "No encontrado: se movió o se borró"}</span>
+        <span class="nm">${esc(r.name.replace(/(.)\.[^.\s]{2,8}$/, "$1"))}</span>
+        <span class="mt">${r.exists ? `${esc((FORMAT_NAMES[r.format] || r.format || "").split(" ")[0])} · ${esc(ago(r.opened))}<br>${esc(shortFolder(r.folder))}` : "No encontrado: se movió o se borró"}</span>
       </button>`;
     atril.innerHTML = `
       <div class="start">

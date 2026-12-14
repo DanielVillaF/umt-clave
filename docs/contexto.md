@@ -99,7 +99,9 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    `#704214` 3 %. Papeles: blanco = fondo; oro = identidad y selección (nunca texto sobre blanco: 2,7:1; de fondo, con tinta
    oscura); rojo = acción principal y lo que suena; verde = correcto/progreso; bronce = iconos, contornos, foco y texto
    secundario. Los colores son variables al principio del CSS de `ui/index.html`. Daniel instaló la skill `ui-ux-pro-max`
-   (de usuario, no va en el repo): usarla para la forma, no para los colores. Capturas en `docs/mapa/img/`, con obras de
+   (de usuario, no va en el repo): usarla para la forma, no para los colores. También `impeccable`, para pulir: su detector
+   se pasa a la app abierta (`QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9333` y `impeccable detect --cdp 9333`); estadísticas
+   de uso apagadas y sin sus hooks. Su aviso de «rayas repetidas» son los pentagramas de la guía: es correcto. Capturas en `docs/mapa/img/`, con obras de
    dominio público; rehacerlas si cambia la interfaz.
 2. **Corrección asistida en el visor**: seleccionar compases con el ratón y moverlos a otra parte (hoy, por diálogo);
    deshacer de verdad (hoy, repitiendo el intercambio).

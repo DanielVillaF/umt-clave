@@ -10,6 +10,10 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   foco del teclado. Textos con contraste de 4,5:1 o más.
 - Pantalla de inicio con panel dorado y clave de sol; títulos en Cormorant Garamond (incluida en la app). Icono de la app
   y cabecera del README con el mismo emblema.
+- Recientes: el nombre de la obra se ve entero (dos líneas, sin extensión), con el formato y la carpeta debajo.
+- Los diálogos, menús y paneles entran con una transición breve, que se desactiva si el sistema pide menos movimiento.
+- La guía de transcripción dice cuánto tarda de verdad MuScriptor (medido: unos 6 min por minuto de música con el modelo
+  grande en una RTX 3060).
 - Las partes silenciadas en el mezclador se ven tachadas, no solo atenuadas.
 ### Corregido
 - Con la ventana pequeña, el botón Exportar ya no se sale de la barra superior.
