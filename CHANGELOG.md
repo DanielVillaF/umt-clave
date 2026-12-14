@@ -3,7 +3,7 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [0.15.0] - 2026-12-14
 ### Añadido
 - Tres estilos de interfaz, que se combinan con cualquier tema: **Cristal** (por defecto: barras y paneles redondos y
   translúcidos que flotan sobre un fondo con los colores de la banda), **Redondo** (las mismas formas, sin

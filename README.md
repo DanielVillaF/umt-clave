@@ -5,7 +5,7 @@
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
 
-![Versión](https://img.shields.io/badge/versión-0.14.0-b81d24?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.15.0-b81d24?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-CachyOS-1793d1?style=flat-square&logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?style=flat-square)
@@ -60,6 +60,9 @@ bash tools/actualizar_instalacion.sh ~/Aplicaciones/umt-clave
 
 La primera vez prepara su entorno de Python (1-2 minutos). Después aparece como «UMT - Clave» en el menú y abre los
 `.musicxml`/`.mxl` con doble clic. Para actualizarla tras un `git pull`, repite la última orden.
+
+**Linux, sin instalar nada:** `UMT-Clave-<versión>-x86_64.AppImage` (en las Releases) → marcarlo como ejecutable
+(clic derecho → Propiedades → Permisos) y doble clic. Lleva dentro todo lo que usa.
 
 **Windows 10/11:** `UMT-Clave-<versión>-Windows-x64-Setup.exe` (en las Releases) → siguiente, siguiente.
 

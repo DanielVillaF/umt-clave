@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **14 de diciembre de
-2026, versión 0.14.0**.
+2026, versión 0.15.0**.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -91,10 +91,11 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 0. ~~Renombrar el repositorio a `umt-clave` y crear la etiqueta y la Release de la 0.14.0.~~ **Hecho el 14-12-2026**:
    etiqueta `v0.14.0` sobre `2b9d31a`, tras pasar los 220 tests en el PC (CachyOS, Python 3.14).
-1. **0.15.0, lista a falta del visto bueno de Daniel** (interfaz y temas). Hecho el 14-12-2026: interfaz, temas, arreglos
-   de banda medidos en Seis Manuel (`docs/transcripcion-audio.md`, tercera pasada) e instalador de Windows construido en
-   GitHub Actions. Daniel tiene pendiente escuchar Seis Manuel y decir qué pasajes están en el instrumento equivocado.
-   **Interfaz nueva** (hecha el 14-12-2026, en `[Sin publicar]`; falta su visto bueno): colores de la **Unión Musical de Tenorio**, que
+1. ~~**0.15.0**: interfaz, temas y estilos~~ **Publicada el 14-12-2026** con instalador de Windows y AppImage de Linux, los
+   dos construidos y probados en GitHub Actions al subir la etiqueta. Los arreglos de banda se midieron en Seis Manuel
+   (`docs/transcripcion-audio.md`, tercera pasada); Daniel tiene pendiente escucharla y decir qué pasajes están en el
+   instrumento equivocado.
+   **Interfaz nueva** (14-12-2026): colores de la **Unión Musical de Tenorio**, que
    es la «UMT» del nombre. Blanco `#FAFAFA` 55 %, oro `#B69918` 20 %, rojo `#B81D24` 15 %, verde `#0A8538` 7 %, bronce
    `#704214` 3 %. Papeles: blanco = fondo; oro = identidad y selección (nunca texto sobre blanco: 2,7:1; de fondo, con tinta
    oscura); rojo = acción principal y lo que suena; verde = correcto/progreso; bronce = iconos, contornos, foco y texto
@@ -114,6 +115,10 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    Pulido con `impeccable` hecho sobre los tres estilos: los avisos son un `popover` (capa superior, se ven sobre un diálogo).
    **Windows**: instalador construido y probado en GitHub Actions (ventana, sonido, OMR, transcripción y desinstalación). Los
    `icu*.dll` sin versión de conda impedían cargar Qt: `build-windows.ps1` los aparta y para si Qt no carga.
+   **Linux**: `packaging/build-appimage.sh` y `packaging/test-appimage.sh` (convertir, OMR, audio, ventana y sonido). El
+   AppImageLauncher de Daniel mueve a `~/Applications` cualquier AppImage que se ejecute: la prueba lo desactiva con
+   `APPIMAGELAUNCHER_DISABLE=1`. El lanzador del paquete restaura `LD_LIBRARY_PATH` para los programas externos.
+   **Publicar**: `tools/nueva_version.py X.Y.Z`, y la etiqueta lanza los dos flujos, que adjuntan sus paquetes a la Release.
    Escudo: `ui/escudo.svg`, hecho con `tools/escudo/monocromo.py` a partir del logo en color; el CSS lo usa de máscara.
 2. **0.16.0: mover compases con el ratón y compases habituales** (aceptado por Daniel el 14-12-2026).
    - Seleccionar compases en el visor y moverlos a otra parte (hoy, por diálogo), con deshacer de verdad.

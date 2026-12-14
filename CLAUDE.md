@@ -64,8 +64,8 @@ python3 -m venv .venv
 
 ## Flujo de cada versión
 1. Cambios + tests.
-2. Subir versión en `pyproject.toml` y `src/partituras/__init__.py`; la sección `[Sin publicar]` de `CHANGELOG.md` pasa a
-   ser la de la versión (Añadido/Cambiado/Corregido, sin emojis).
+2. `.venv/bin/python tools/nueva_version.py X.Y.Z`: sube el número donde aparece y la sección `[Sin publicar]` de
+   `CHANGELOG.md` pasa a ser la de la versión (Añadido/Cambiado/Corregido, sin emojis).
 3. Actualizar `docs/contexto.md` (estado, pendientes, lo aprendido) y el README si cambia algo visible.
 4. **Actualizar el mapa** (`docs/mapa/index.html`, publicado como artifact «Mapa de UMT - Clave», slug
    `5a020253-c28d-419e-b7ed-389db8c123e8`): datos del `<script>`
@@ -73,4 +73,6 @@ python3 -m venv .venv
    conector claude-artifacts sobre el mismo slug (antes `get_artifact`/`list_files` para tener `base_version`).
 5. Commit en `main` con mensaje en castellano, `git push origin main`.
 6. Release: `git tag vX.Y.Z && git push origin vX.Y.Z` y `gh release create vX.Y.Z --title "UMT - Clave X.Y.Z"
-   --notes-file <la sección del CHANGELOG>`.
+   --notes-file <(tools/nueva_version.py X.Y.Z --notas)`. La etiqueta lanza dos flujos de GitHub Actions (~30 min) que
+   construyen, prueban y adjuntan el instalador de Windows y el AppImage de Linux: comprobar que la Release acaba con los
+   tres archivos. Antes de etiquetar, si se tocó el empaquetado, probar los flujos a mano (`gh workflow run`).
