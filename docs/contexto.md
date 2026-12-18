@@ -131,15 +131,20 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    - **Imágenes** (`core/omr_time.py`, modelo `models/omr/timesig.onnx`): las dos cifras, irregulares, aditivos, amalgamas y
      cambios. Banco de 132 páginas de LilyPond repetido con el modelo final: **132 de 132** (84 fijas, 48 con cambios).
    - **PDF de editor**: aditivos, amalgamas y partituras sin cifra.
-   - **Audio** (`core/meter.py`, modelo `models/meter/meter.onnx` = `m3b.pt.best`, entrenado desde `m3a` con 3.010 canciones
+   - **Audio** (`core/meter.py`, modelo `models/meter/meter.onnx` = `m3b.pt.best` en la 0.17.0 y la 1.0.0, `m3c` después, entrenado desde `m3a` con 3.010 canciones
      y valses, `PR=.85`, 8.000 pasos). En obras apartadas: habituales 56 % exacto y 75 % por familia (m3a: 52 y 72; antes
      del modelo, 11 y 31), irregulares 73 %, con cambios 57 % del tiempo bien; canciones 81 y 92 %; valses 82 y 87 %. En 13
      grabaciones reales, el vals de André Rieu en 3/4 y las 12 de pop, rock y banda en 4/4 o 2/2.
    - Datos, modelos y órdenes de entrenamiento: `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/` (`LEEME.md`).
 3. ~~**1.0.0**~~ **Publicada el 18-12-2026**: la 0.17.0 sin cambios, tras probarla Daniel.
-   - Siguiente: **cambios de compás en audio** (57 % del tiempo bien). Diagnóstico del 18-12 en `aud` (48 obras con
-     cambios): la mayoría de los fallos son cambios que no se ven (lee un solo compás toda la obra) y 3/8 leído como 3/4;
-     ajustar `CHANGE_METER` y compañía en `aud` y confirmar en `aud2`. Daniel tiene pendiente escuchar Seis Manuel.
+   - Después de la 1.0.0 (en `[Sin publicar]`): modelo `m3c` (desde `m3b.pt.best`, `PR=.7 PCH=.4`, 8.000 pasos):
+     habituales 59 %, valses 89 %, irregulares 76 %, reales 13 de 13; cambios de compás, 58 % (antes, 57 %).
+   - Siguiente: **cambios de compás en audio**. Diagnóstico del 18-12: no es la decodificación (bajar `CHANGE_METER` de 9 a
+     2,5 solo sube del 54 al 57 % en `aud`), sino el modelo: su salida de compás es casi la misma en toda la obra (51 % de
+     tramas bien con ventana de 1, 50 o 150 tramas). Con 10 veces más ejemplos con cambios (`m3c`) sigue igual, así que
+     hay que cambiar cómo aprende el compás: una salida por tramo (por ejemplo, por compás y no por obra) o una pérdida que
+     premie acertar el tramo donde cambia. Medir con `frame_sig`/`diag_cambios` (en el LEEME de entrenamiento) en `aud` y
+     confirmar en `aud2`. Daniel tiene pendiente escuchar Seis Manuel.
    - La hoja de ruta de la **2.0** está en el mapa, con su tiempo estimado: de 15 a 20 h de Claude, en 4 a 6 sesiones. No
      empezarla hasta que Daniel haya visto el tiempo y esté publicada la 1.0.0.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.

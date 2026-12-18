@@ -3,6 +3,13 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Cambiado
+- Transcripción de audio: el modelo de pulso y compás, reentrenado con más obras que cambian de compás. En obras apartadas
+  acierta el compás exacto en el 59 % de los habituales (antes, 56 %), en el 89 % de los valses (antes, 82 %) y en el 76 %
+  de los irregulares (antes, 73 %); las canciones con batería y las 13 grabaciones reales de prueba siguen igual de bien.
+  Las obras que cambian de compás apenas mejoran (58 % del tiempo bien).
+
 ## [1.0.0] - 2026-12-18
 Primera versión estable: la 0.17.0, ya probada en el uso real.
 ### Cambiado
