@@ -5,7 +5,7 @@
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
 
-![Versión](https://img.shields.io/badge/versión-0.17.0-b81d24?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-1.0.0-b81d24?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-CachyOS-1793d1?style=flat-square&logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?style=flat-square)

@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **18 de diciembre de
-2026, versión 0.17.0**.
+2026, versión 1.0.0**.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -136,8 +136,10 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      del modelo, 11 y 31), irregulares 73 %, con cambios 57 % del tiempo bien; canciones 81 y 92 %; valses 82 y 87 %. En 13
      grabaciones reales, el vals de André Rieu en 3/4 y las 12 de pop, rock y banda en 4/4 o 2/2.
    - Datos, modelos y órdenes de entrenamiento: `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/` (`LEEME.md`).
-3. **1.0.0**: cuando Daniel pruebe la 0.17 (compases en sus audios y partituras) y escuche Seis Manuel. Si los cambios de
-   compás en audio fallan en obras reales, afinarlos antes.
+3. ~~**1.0.0**~~ **Publicada el 18-12-2026**: la 0.17.0 sin cambios, tras probarla Daniel.
+   - Siguiente: **cambios de compás en audio** (57 % del tiempo bien). Diagnóstico del 18-12 en `aud` (48 obras con
+     cambios): la mayoría de los fallos son cambios que no se ven (lee un solo compás toda la obra) y 3/8 leído como 3/4;
+     ajustar `CHANGE_METER` y compañía en `aud` y confirmar en `aud2`. Daniel tiene pendiente escuchar Seis Manuel.
    - La hoja de ruta de la **2.0** está en el mapa, con su tiempo estimado: de 15 a 20 h de Claude, en 4 a 6 sesiones. No
      empezarla hasta que Daniel haya visto el tiempo y esté publicada la 1.0.0.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
