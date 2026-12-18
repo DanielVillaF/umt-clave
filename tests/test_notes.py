@@ -306,3 +306,30 @@ def test_api_write_undo_mixed_with_measure_edits(tmp_path):
     assert "meta" not in api.playback()
     assert api.save().get("saved")
     assert "<alter>1</alter>" in f.read_text()
+
+
+def test_a_long_note_continues_tied_in_the_next_bar():
+    root = score(MREST.format(d=6), MREST.format(d=6), beats=3)          # 3/4
+    cur = ids(root)[0]
+    cur = N.enter(root, cur, "C", "half", 0, N.Patch(root)).cursor
+    r = N.enter(root, cur, "D", "half", 0, N.Patch(root))                # en 3/4 solo cabe una negra
+    assert seq(root) == ["C5:half", "D5:quarter"]
+    assert seq(root, 1)[0] == "D5:quarter"
+    a, b = notes_of(root)[1], notes_of(root, 1)[0]
+    assert a.find("tie").get("type") == "start" and b.find("tie").get("type") == "stop"
+    assert r.select == b.get("id") and voice_total(root) == voice_total(root, 1) == 3
+    N.move_pitch(root, r.select, "diatonic", 1, N.Patch(root))           # la ligadura se mueve entera
+    assert seq(root)[1] == "E5:quarter" and seq(root, 1)[0] == "E5:quarter"
+
+
+def test_a_note_that_needs_two_figures_is_split_and_tied():
+    root = score(MREST.format(d=8), MREST.format(d=8))
+    cur = N.enter(root, ids(root)[0], "C", "quarter", 1, N.Patch(root)).cursor
+    N.enter(root, cur, "D", "whole", 0, N.Patch(root))                   # quedan 2,5 pulsos: corchea + blanca
+    ties = lambda mi: [[t.get("type") for t in e.findall("tie")] for e in notes_of(root, mi)]
+    assert seq(root) == ["C5:quarter.", "D5:eighth", "D5:half"] and ties(0) == [[], ["start"], ["stop", "start"]]
+    assert seq(root, 1) == ["D5:quarter.", "r:eighth", "r:half"] and ties(1)[0] == ["stop"]
+    root = score(MREST.format(d=8))                                       # al final de la obra: lo que cabe
+    cur = N.enter(root, ids(root)[0], "C", "half", 0, N.Patch(root)).cursor
+    r = N.enter(root, cur, "E", "whole", 0, N.Patch(root))
+    assert seq(root) == ["C5:half", "E5:half"] and r.cursor is None

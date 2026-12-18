@@ -773,7 +773,10 @@ def _ensure_div(root, pi, mi, lengths: list[F], patch: Patch) -> None:
 # ───────────────────────────── operaciones ─────────────────────────────
 
 def _bar_for(root, nid) -> tuple[Bar, ET.Element, tuple, int]:
+    """Para las operaciones que cambian figuras: una nota de adorno no tiene sitio propio en el compás."""
     pi, mi, el = locate(root, nid)
+    if el.find("grace") is not None:
+        raise NoteError("Las notas de adorno solo cambian de altura, por ahora")
     bar = Bar(root, pi, mi)
     key, i = bar.find(el)
     return bar, el, key, i
@@ -1072,8 +1075,64 @@ def _next_event_id(root, pi, mi, key, after: Ev) -> str | None:
 def enter(root, nid: str, step: str | None, type_: str, dots: int, patch: Patch) -> Result:
     """Escribir en el cursor (el ataque de `nid`): una nota de esa letra (o un silencio si step es None) con esa
     figura. La alteración la da la armadura; la octava, la más cercana a la nota anterior. El cursor pasa al
-    ataque siguiente."""
+    ataque siguiente. Si la figura no cabe en lo que queda de compás, entra lo que cabe y el resto pasa al compás
+    siguiente, ligado (como en los editores de partituras); al final de la obra, se queda en lo que cabe."""
     d = length_of(type_, dots)
+    pi, mi, el = locate(root, nid)
+    if el.find("grace") is not None:
+        raise NoteError("Las notas de adorno solo cambian de altura, por ahora")
+    bar = Bar(root, pi, mi)
+    key, i = bar.find(el)
+    pitch = None
+    if step is not None:
+        if bar.ctx.percussion or el.find("unpitched") is not None:
+            raise NoteError("En percusión las notas se escriben con la herramienta de compases, por ahora")
+        ref = _previous_pitch(root, pi, mi, key, i)
+        if ref is None:
+            ref = _clef_center(bar.ctx, key[0])
+        pitch = _nearest(step, key_alter(bar.ctx.key(key[0]), step), ref)
+    res = Result()
+    left, cur, prev = d, nid, None
+    while left > 0 and cur is not None:
+        pi, mi, el = locate(root, cur)
+        bar = Bar(root, pi, mi)
+        key, i = bar.find(el)
+        ev = bar.voices[key][i]
+        take = min(left, bar.end(key) - ev.start)
+        if take <= 0:
+            break
+        if type_of(take):
+            pieces = [take]
+        else:
+            meter = meter_of(bar.ctx)
+            pieces = split_segment(ev.start, ev.start + take, meter, step is None, F(0)) if meter else []
+            if not pieces or any(type_of(x) is None for x in pieces):
+                raise NoteError("Esa figura no se puede escribir en ese sitio del compás")
+        for piece in pieces:
+            head, cur = _enter_one(root, cur, pitch, piece, patch, res)
+            if prev is not None and pitch is not None:
+                _tie(prev, head)
+            prev = head
+            if cur is None:
+                break
+        left -= take
+    res.select, res.cursor = prev.get("id"), cur
+    return res
+
+
+def _tie(a: ET.Element, b: ET.Element) -> None:
+    """Liga dos notas seguidas de la misma altura."""
+    for el, kind in ((a, "start"), (b, "stop")):
+        ET.SubElement(el, "tie", {"type": kind})
+        nt = el.find("notations")
+        if nt is None:
+            nt = ET.SubElement(el, "notations")
+        nt.insert(0, ET.Element("tied", {"type": kind}))
+        _reorder(el)
+
+
+def _enter_one(root, nid: str, pitch, d: F, patch: Patch, res: Result) -> tuple[ET.Element, str | None]:
+    """Una figura (que cabe en el compás) en el ataque de `nid`. Devuelve la nota escrita y el ataque siguiente."""
     pi, mi, _ = locate(root, nid)
     patch.measure(pi, mi)
     _ensure_div(root, pi, mi, [d], patch)
@@ -1081,9 +1140,6 @@ def enter(root, nid: str, step: str | None, type_: str, dots: int, patch: Patch)
     ev = bar.voices[key][i]
     if ev.tuplet:
         raise NoteError("Dentro de un tresillo solo se puede cambiar la altura (los tresillos llegan más adelante)")
-    ref = _previous_pitch(root, pi, mi, key, i)
-    if ref is None:
-        ref = _clef_center(bar.ctx, key[0])
     for extra in ev.els[1:]:
         ev.els.remove(extra)
     head = ev.els[0]
@@ -1092,24 +1148,17 @@ def enter(root, nid: str, step: str | None, type_: str, dots: int, patch: Patch)
     for g in list(ev.grace):
         ev.grace.remove(g)
     ev = _resize(bar, key, bar.voices[key].index(ev), d)
-    if step is None:
-        _to_rest(head)
-    else:
-        if bar.ctx.percussion or head.find("unpitched") is not None:
-            raise NoteError("En percusión las notas se escriben con la herramienta de compases, por ahora")
-        alter = key_alter(bar.ctx.key(key[0]), step)
-        _to_rest(head)                                   # lo que se escribe encima sustituye del todo a lo de antes
+    _to_rest(head)                                       # lo que se escribe encima sustituye del todo a lo de antes
+    if pitch is not None:
         head.remove(head.find("rest"))
         for nt in head.findall("notations"):
             head.remove(nt)
-        _put_pitch(head, *_nearest(step, alter, ref))
-    _normalize_rests(bar, key, keep=head if step is None else None)
-    res = Result(select=head.get("id"))
+        _put_pitch(head, *pitch)
+    _normalize_rests(bar, key, keep=head if pitch is None else None)
     _touch_ties(root, pi, mi, patch, res)
     _finish(bar, [key], True, res)
     nev = next(e for e in Bar(root, pi, mi).voices[key] if head in e.els)
-    res.cursor = _next_event_id(root, pi, mi, key, nev)
-    return res
+    return head, _next_event_id(root, pi, mi, key, nev)
 
 
 def add_to_chord(root, nid: str, step: str | None = None, interval: int | None = None, patch: Patch = None) -> Result:
@@ -1319,7 +1368,12 @@ def info(root, nid: str) -> dict:
     figure = FIGURES.get(t, "compás entero" if el.find("rest") is not None else "")
     if dots:
         figure += " con " + ("puntillo" if dots == 1 else f"{dots} puntillos")
-    return {"id": nid, "part": pi, "partName": names.get(part.get("id"), ""), "measure": mi,
+    trans = 0
+    for m in part.findall("measure")[:mi + 1]:
+        for tr in m.iter("transpose"):
+            trans = _int(tr.findtext("chromatic")) + 12 * _int(tr.findtext("octave-change"))
+    return {"id": nid, "part": pi, "partId": part.get("id"), "partName": names.get(part.get("id"), ""), "measure": mi,
+            "sound": midi(*p) + trans if p else None,
             "number": bar.m.get("number", str(mi + 1)), "staff": key[0], "voice": key[1],
             "rest": el.find("rest") is not None, "type": t or None, "dots": dots, "figure": figure,
             "pitch": f"{NAMES[p[0]]}{SIGNS.get(p[1], '')}{p[2]}" if p else None,

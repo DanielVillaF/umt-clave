@@ -166,6 +166,16 @@ body[data-tool="bars"] .page > .bars { pointer-events: all; cursor: cell; }
 .bars i.hover { background: color-mix(in srgb, var(--oro) 12%, transparent); box-shadow: none; }
 .bars i.drop { background: color-mix(in srgb, var(--verde) 24%, transparent); box-shadow: inset 0 0 0 2px var(--verde); }
 body.moving-bars, body.moving-bars .bars, body.moving-bars .bars i { cursor: grabbing !important; }
+/* Escribir notas: la nota elegida (oro, como toda selección) y el sitio donde va la siguiente (trazo discontinuo) */
+.page > .nlayer { position: absolute; inset: 0; pointer-events: none; touch-action: none; overflow: hidden; }
+body[data-tool="notes"] .page > .nlayer { pointer-events: all; cursor: pointer; }
+.nlayer i { position: absolute; border-radius: 3px; }
+.nlayer i.sel { background: color-mix(in srgb, var(--oro) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--oro); }
+.nlayer i.cur { outline: 1.5px dashed var(--bronce-papel); outline-offset: -1px; }
+.notebar { gap: 4px; }
+.notebar b { min-width: 0; }
+.notebar .tool svg.i { width: 20px; height: 20px; }
+.notebar .acc { font: 600 17px/1 var(--texto, system-ui), sans-serif; }
 .selbar { position: fixed; z-index: 34; left: 50%; bottom: calc(var(--barra) + var(--hueco) + 14px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 28px); padding: 7px 8px 7px 14px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
 .selbar[hidden] { display: none; }
 .selbar b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
@@ -539,6 +549,13 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5A1.5 1.5 0 0 0 19.5 8H12l-2-2.5H4.5A1.5 1.5 0 0 0 3 7Z"/></symbol>
   <symbol id="i-read" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-7a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8.5c0 3.6-2.4 6-6 6h-.6a5.4 5.4 0 0 1-4.3-2.2L3.7 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
   <symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 9h3M3 15h3M18 9h3M18 15h3"/><rect x="6" y="5" width="12" height="14" rx="1.5" stroke-dasharray="3 2.4"/><path d="M9 9h6M9 15h6M9 12h6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><ellipse cx="9" cy="17.5" rx="3.6" ry="2.7" transform="rotate(-20 9 17.5)" fill="currentColor"/><path d="M12.3 16.5V4c0 2.6 4.7 3.6 4.7 7.6"/></symbol>
+  <symbol id="i-f-whole" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="3.4" transform="rotate(-20 12 12)"/></symbol>
+  <symbol id="i-f-half" viewBox="0 0 24 24"><ellipse cx="10" cy="17.5" rx="3.6" ry="2.6" transform="rotate(-20 10 17.5)"/><path d="M13.4 16.6V4"/></symbol>
+  <symbol id="i-f-quarter" viewBox="0 0 24 24"><ellipse cx="10" cy="17.5" rx="3.6" ry="2.6" transform="rotate(-20 10 17.5)" fill="currentColor"/><path d="M13.4 16.6V4"/></symbol>
+  <symbol id="i-f-eighth" viewBox="0 0 24 24"><ellipse cx="9" cy="17.5" rx="3.6" ry="2.6" transform="rotate(-20 9 17.5)" fill="currentColor"/><path d="M12.4 16.6V4c0 2.6 4.6 3.6 4.6 7.6"/></symbol>
+  <symbol id="i-f-16th" viewBox="0 0 24 24"><ellipse cx="9" cy="17.5" rx="3.6" ry="2.6" transform="rotate(-20 9 17.5)" fill="currentColor"/><path d="M12.4 16.6V4c0 2 4.6 2.8 4.6 6M12.4 8.4c0 2 4.6 2.8 4.6 6"/></symbol>
+  <symbol id="i-f-rest" viewBox="0 0 24 24"><path d="M10 4.5l3.6 4.2-3 3.6 3.4 4.2c-2.6-1.3-4.6-.4-3.4 3"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8 4 20ZM14 6.6l3.4 3.4"/></symbol>
   <symbol id="i-marker" viewBox="0 0 24 24"><path d="M9 15.5 5.5 19H3l2.6-3.5M9 15.5l-1.5-3 8.8-8.8a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L11 16l-2-.5ZM13 21h8"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5"/></symbol>
@@ -579,6 +596,7 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <div class="tools" role="toolbar" aria-label="Herramientas de anotación">
     <button class="tool" data-tool="read" aria-pressed="true" title="Leer y desplazar (V)" aria-label="Leer y desplazar"><svg class="i"><use href="#i-read"/></svg></button>
     <button class="tool" data-tool="bars" aria-pressed="false" title="Seleccionar compases: arrástralos a otra parte para moverlos (S)" aria-label="Seleccionar compases" disabled><svg class="i"><use href="#i-bars"/></svg></button>
+    <button class="tool" data-tool="notes" aria-pressed="false" title="Escribir notas: pulsa una nota y escribe con el teclado (N)" aria-label="Escribir notas" disabled><svg class="i"><use href="#i-note"/></svg></button>
     <button class="tool" data-tool="pen" aria-pressed="false" title="Lápiz (P)" aria-label="Lápiz" disabled><svg class="i"><use href="#i-pen"/></svg></button>
     <button class="tool" data-tool="marker" aria-pressed="false" title="Rotulador (M)" aria-label="Rotulador" disabled><svg class="i"><use href="#i-marker"/></svg></button>
     <span class="split">
@@ -630,6 +648,22 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <button class="btn" id="selCopy" title="Copiar (Ctrl+C)">Copiar</button>
   <button class="btn" id="selPaste" title="Pegar aquí (Ctrl+V)">Pegar</button>
   <button class="btn" id="selClear" title="Dejar en silencio (Supr)">Vaciar</button>
+</div>
+
+<div class="selbar notebar" id="notebar" role="toolbar" aria-label="Escribir notas" hidden>
+  <b id="noteInfo"></b>
+  <button class="tool" data-fig="whole" aria-pressed="false" title="Redonda (7)" aria-label="Redonda"><svg class="i"><use href="#i-f-whole"/></svg></button>
+  <button class="tool" data-fig="half" aria-pressed="false" title="Blanca (6)" aria-label="Blanca"><svg class="i"><use href="#i-f-half"/></svg></button>
+  <button class="tool" data-fig="quarter" aria-pressed="true" title="Negra (5)" aria-label="Negra"><svg class="i"><use href="#i-f-quarter"/></svg></button>
+  <button class="tool" data-fig="eighth" aria-pressed="false" title="Corchea (4)" aria-label="Corchea"><svg class="i"><use href="#i-f-eighth"/></svg></button>
+  <button class="tool" data-fig="16th" aria-pressed="false" title="Semicorchea (3)" aria-label="Semicorchea"><svg class="i"><use href="#i-f-16th"/></svg></button>
+  <button class="tool acc" id="noteDot" aria-pressed="false" title="Puntillo (.)" aria-label="Puntillo">.</button>
+  <span class="sep"></span>
+  <button class="tool acc" data-acc="-1" title="Bemol (−)" aria-label="Bemol">♭</button>
+  <button class="tool acc" data-acc="0" title="Becuadro (=)" aria-label="Becuadro">♮</button>
+  <button class="tool acc" data-acc="1" title="Sostenido (+)" aria-label="Sostenido">♯</button>
+  <span class="sep"></span>
+  <button class="tool" id="noteRest" title="Escribir un silencio (0)" aria-label="Escribir un silencio"><svg class="i"><use href="#i-f-rest"/></svg></button>
 </div>
 
 <section class="mixer" id="mixer" role="dialog" aria-label="Instrumentos" hidden>
@@ -1051,6 +1085,174 @@ const bars = {
     return true;
   },
 };
+/* ── Escribir notas ─────────────────────────────────
+   Se elige una nota o un silencio con el ratón y se escribe con el teclado, como en los editores de partituras:
+   las letras A-G escriben encima del cursor y lo pasan al siguiente; las flechas cambian la altura de la nota
+   elegida. La app redibuja solo la página tocada; al reproducir o al dejar la herramienta maqueta toda la obra. */
+const FIGS = { 1: "64th", 2: "32nd", 3: "16th", 4: "eighth", 5: "quarter", 6: "half", 7: "whole", 8: "breve" };
+const nt = {
+  sel: null, cur: null, info: null, fig: "quarter", dots: 0, stale: false, queue: Promise.resolve(), pending: 0,
+  on() { return app.tool === "notes" && app.doc?.kind === "score"; },
+  reset() { this.sel = this.cur = this.info = null; this.stale = false; this.bar(); },
+  async begin() {
+    const r = await app.api.notes_begin();
+    if (r.error) { toast(r.error, { err: true }); app.setTool("read"); return; }
+    if (r.meta) await app.show(r.meta, true);
+    this.bar(); this.paintAll();
+    if (!this.sel) toast("Pulsa una nota o un silencio para empezar", { detail: "Letras A-G: escribir (C = Do, D = Re… A = La, B = Si). Números 3 a 7: figura. Flechas: altura y moverse. F1: todos los atajos.", ms: 7000 });
+  },
+  async end() { this.sel = this.cur = this.info = null; this.paintAll(); this.bar(); await app.relayout(); },
+  q(fn) {   // en orden: cada tecla espera a la anterior, porque el cursor depende de ella
+    if (this.pending > 12) return this.queue;
+    this.pending++;
+    return this.queue = this.queue.then(fn).catch(e => console.error(e)).finally(() => this.pending--);
+  },
+  async edit(op, args = {}, at = this.sel) {
+    if (!at) { toast("Elige antes una nota o un silencio con el ratón", { ms: 2500 }); return null; }
+    const r = await app.api.note_edit(op, { id: at, ...args });
+    if (r.error) { toast(r.error, { err: true, ms: 3500 }); return null; }
+    if (r.pages || r.meta) { await this.apply(r); ink.scoreChanged(); }
+    return r;
+  },
+  async apply(r) {   // páginas redibujadas (o la obra entera, si el cambio llegaba lejos)
+    if (r.meta) await app.show(r.meta, true);
+    else if (r.pages?.length) { this.stale = true; await Promise.all(r.pages.map(p => this.replace(p.n, p.svg))); }
+    if (app.doc && "dirty" in r) { app.doc.dirty = r.dirty; app.title(); }
+  },
+  async replace(n, svg) {
+    const el = document.querySelector(`.page[data-n="${n}"]`), job = app.loaded.get(n);
+    if (!el || !job) return;   // aún no se ha pedido: la app ya la sirve nueva
+    await job;
+    el.querySelector(".content").innerHTML = svg; el._cells = null;
+    bars.paint(n); this.paint(n);
+  },
+  find(id) { return id ? $("#atril").querySelector(`.content [id="${CSS.escape(id)}"]`) : null; },
+  head(g) { return g.classList.contains("note") ? g.querySelector(".notehead") || g : g; },
+  select(sel, cur = sel, info = null) { this.sel = sel; this.cur = cur; this.info = info; this.paintAll(); this.bar(); },
+  async pick(id, quiet = false) {
+    const r = await app.api.note_edit("info", { id });
+    if (r.error) { if (quiet) this.select(null); else toast(r.error, { err: true }); return; }
+    this.select(id, quiet ? this.cur || id : id, r.info);
+    if (!quiet) this.sound(r.info);
+  },
+  paint(n) {
+    const page = document.querySelector(`.page[data-n="${n}"]`), layer = page?.querySelector(".nlayer"); if (!layer) return;
+    let html = "";
+    if (this.on()) {
+      const P = page.getBoundingClientRect(), pad = 3;
+      for (const [id, k] of [[this.cur, "cur"], [this.sel, "sel"]]) {
+        if (!id || k === "cur" && id === this.sel) continue;
+        const g = page.querySelector(`.content [id="${CSS.escape(id)}"]`); if (!g) continue;
+        const b = this.head(g).getBoundingClientRect(); if (!b.width && !b.height) continue;
+        html += `<i class="${k}" style="left:${(b.left - P.left - pad) / P.width * 100}%;top:${(b.top - P.top - pad) / P.height * 100}%;width:${(b.width + 2 * pad) / P.width * 100}%;height:${(b.height + 2 * pad) / P.height * 100}%"></i>`;
+      }
+    }
+    if (layer._html !== html) layer.innerHTML = layer._html = html;
+  },
+  paintAll() { for (const n of app.loaded.keys()) this.paint(n); },
+  hit(page, e) {   // la nota o el silencio más cercano al puntero
+    let best = null, d = 22;
+    for (const g of page.querySelectorAll(".content g.note, .content g.rest, .content g.mRest")) {
+      const b = this.head(g).getBoundingClientRect();
+      const dist = Math.hypot(Math.max(b.left - e.clientX, 0, e.clientX - b.right), Math.max(b.top - e.clientY, 0, e.clientY - b.bottom));
+      if (dist < d) { d = dist; best = g; }
+    }
+    return best?.id || null;
+  },
+  attach(pageEl, layer) {
+    layer.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || !this.on()) return;
+      e.preventDefault(); menu.closeAll();
+      const id = this.hit(pageEl, e);
+      if (!id) return this.select(null);
+      this.q(() => this.pick(id));
+    });
+  },
+  reveal(id) { this.find(id)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
+  sound(info) {   // la nota suena al escribirla o cambiarla, con el instrumento de su parte
+    if (!info || info.sound == null || player.playing) return;
+    const p = (app.doc?.parts || []).find(x => x.id === info.partId), drums = p?.program === -1;
+    audio.init().then(async () => {
+      await audio.ctx.resume();
+      if (audio.mode === "soundfont") {
+        const ch = drums ? 9 : 15;
+        if (!drums) audio.synth.programChange(ch, p ? p.program : 0);
+        audio.synth.noteOn(ch, info.sound, 92);
+        setTimeout(() => audio.synth.noteOff(ch, info.sound), 450);
+      } else basic.note(audio.ctx.currentTime + 0.01, info.sound, 0.4);
+    }).catch(() => {});
+  },
+  bar() {
+    const on = this.on(); $("#notebar").hidden = !on; if (!on) return;
+    const i = this.info;
+    $("#noteInfo").textContent = !this.sel ? "Pulsa una nota o un silencio" : !i ? "" :
+      `${i.rest ? "Silencio" : i.pitch || "Nota"}${i.figure ? " · " + i.figure : ""} · ${i.partName || "Parte " + (i.part + 1)}, compás ${i.number}`;
+    document.querySelectorAll("#notebar [data-fig]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fig === this.fig));
+    $("#noteDot").setAttribute("aria-pressed", !!this.dots);
+  },
+  // --- lo que hace cada tecla ---
+  async write(step) {   // una letra (o el 0, silencio) en el cursor, con la figura elegida; el cursor avanza
+    const r = await this.edit("enter", { step, type: this.fig, dots: this.dots }, this.cur);
+    if (!r) return;
+    this.select(r.select, r.cursor || r.select, r.info); this.sound(r.info); this.reveal(this.cur);
+  },
+  async changed(r, sound = true) { if (r) { this.info = r.info; this.paintAll(); this.bar(); if (sound) this.sound(r.info); } },
+  async pitch(how, amount) { this.changed(await this.edit("pitch", { how, amount })); },
+  async alter(v) { this.changed(await this.edit("alter", { alter: v })); },
+  async respell() { this.changed(await this.edit("respell")); },
+  async figure(type) {   // la figura de las notas nuevas; si hay una nota elegida (sin estar escribiendo), también la suya
+    this.fig = type; this.bar();
+    if (this.sel && this.sel === this.cur && !this.info?.grace) {
+      const r = await this.edit("length", { type, dots: this.dots });
+      if (r) this.select(r.select, r.select, r.info);
+    }
+  },
+  async dot() {
+    if (this.sel && this.sel === this.cur && this.info?.type && !this.info.grace) {
+      const r = await this.edit("dot");
+      if (r) { this.dots = r.info?.dots ? 1 : 0; this.select(r.select, r.select, r.info); }
+    } else { this.dots = this.dots ? 0 : 1; this.bar(); }
+  },
+  async remove() { const r = await this.edit("rest"); if (r) this.select(r.select, r.select, r.info); },
+  async chord(a) { const r = await this.edit("chord", a); if (r) { this.select(r.select, this.cur, r.info); this.sound(r.info); } },
+  async move(op) {   // ← → por la voz; Alt+↑ ↓ por el acorde
+    const inChord = op === "up" || op === "down", from = inChord ? this.sel : this.cur;
+    if (!from) return;
+    const r = await app.api.note_edit(op, { id: from });
+    if (r.error) return toast(r.error, { err: true });
+    if (!r.select) return;
+    this.select(r.select, inChord ? this.cur : r.select, r.info); this.reveal(r.select);
+    if (inChord) this.sound(r.info);
+  },
+  key(e, k, ctrl) {   // devuelve true si la tecla era suya
+    if (!this.on()) return false;
+    const up = k === "arrowup", down = k === "arrowdown";
+    if (ctrl) {
+      if (!up && !down) return false;
+      this.q(() => this.pitch("octave", up ? 1 : -1)); return true;
+    }
+    if (k === "escape") { if (!this.sel) return false; this.select(null); return true; }
+    const digit = /^[0-9]$/.test(e.key) ? +e.key : e.altKey && /^(Digit|Numpad)[0-9]$/.test(e.code) ? +e.code.slice(-1) : null;
+    if (/^[a-g]$/.test(k) && !e.altKey) this.q(() => e.shiftKey ? this.chord({ step: k }) : this.write(k.toUpperCase()));
+    else if (digit !== null && e.altKey) { if (digit >= 2) this.q(() => this.chord({ interval: digit })); }
+    else if (digit === 0) this.q(() => this.write(null));
+    else if (digit !== null && FIGS[digit]) this.q(() => this.figure(FIGS[digit]));
+    else if (e.key === ".") this.q(() => this.dot());
+    else if (up || down) this.q(() => e.altKey ? this.move(up ? "up" : "down") : this.pitch(e.shiftKey ? "diatonic" : "chromatic", up ? 1 : -1));
+    else if (k === "arrowleft" || k === "arrowright") this.q(() => this.move(k === "arrowright" ? "next" : "prev"));
+    else if (e.key === "+") this.q(() => this.alter(1));
+    else if (e.key === "-") this.q(() => this.alter(-1));
+    else if (e.key === "=") this.q(() => this.alter(0));
+    else if (k === "j") this.q(() => this.respell());
+    else if (k === "delete" || k === "backspace") this.q(() => this.remove());
+    else return false;
+    return true;
+  },
+};
+document.querySelectorAll("#notebar [data-fig]").forEach(b => b.onclick = () => nt.q(() => nt.figure(b.dataset.fig)));
+document.querySelectorAll("#notebar [data-acc]").forEach(b => b.onclick = () => nt.q(() => nt.alter(+b.dataset.acc)));
+$("#noteDot").onclick = () => nt.q(() => nt.dot());
+$("#noteRest").onclick = () => nt.q(() => nt.write(null));
 $("#selMove").onclick = e => { e.stopPropagation(); menu.closeAll(); menu.opener = $("#selMove"); menu.open(bars.targets(), { anchor: $("#selMove"), label: "Pasar a otra parte" }); };
 $("#selCopy").onclick = () => bars.copy();
 $("#selPaste").onclick = () => bars.paste();
@@ -1160,6 +1362,7 @@ const player = {
   measureAt(ms) { const m = this.ev.measures; let lo = 0, hi = m.length - 1, r = 0; while (lo <= hi) { const mid = (lo + hi) >> 1; if (m[mid].t <= ms) { r = mid; lo = mid + 1; } else hi = mid - 1; } return r; },
   firstNoteFrom(ms) { const n = this.ev.notes; let lo = 0, hi = n.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (n[mid].t < ms) lo = mid + 1; else hi = mid; } return lo; },
   async play() {
+    if (nt.stale) { const pos = this.pos; if (!(await app.relayout())) return; this.pos = Math.min(pos, this.ev?.duration || 0); }
     if (!this.ev?.notes.length) return;
     if (!audio.mode) toast("Cargando los sonidos de los instrumentos…", { ms: 4000 });
     await audio.init(); await audio.ctx.resume();
@@ -1361,7 +1564,7 @@ const bar = {
 };
 
 /* Definición de los menús (funciones: se evalúan al abrirse, con el estado del momento) */
-const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc || id === "bars" && app.doc.kind !== "score" });
+const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc || (id === "bars" || id === "notes") && app.doc.kind !== "score" });
 const S = (shape, kbd) => ({ label: SHAPES[shape], kbd, checked: app.tool === "shape" && ink.shape === shape, action: () => app.setShape(shape), disabled: !app.doc });
 const themeItems = () => Object.entries(theme.NAMES).map(([id, label]) => ({ label, checked: theme.name === id, action: () => theme.set({ theme: id }) }));
 const menus = {
@@ -1393,7 +1596,7 @@ const menus = {
     { label: "Borrar las anotaciones de esta página", action: () => app.clearPage(app.currentPage()), disabled: !app.doc },
     { label: "Quitar las marcas de revisión", hint: "notas en naranja/rojo", action: () => app.clearReviewMarks(), disabled: !app.doc?.reviewMarks },
     { sep: true },
-    T("bars", "Seleccionar compases", "S"),
+    T("notes", "Escribir notas", "N"), T("bars", "Seleccionar compases", "S"),
     ...(app.tool === "bars" && bars.sel ? bars.items() : []),
     { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: app.doc?.kind !== "score" },
   ],
@@ -1551,7 +1754,14 @@ const dialogs = {
       ["Mayús+F10", "Menú contextual"]])}${rows([
       ["V", "Leer y desplazar"], ["S", "Seleccionar compases"], ["P M", "Lápiz · rotulador"], ["L A", "Línea · flecha"], ["R O", "Rectángulo · elipse"],
       ["Mayús", "Al dibujar: 45°, cuadrado, círculo"], ["T E", "Texto · goma"], ["[ ]", "Menos · más grosor"],
-      ["Espacio", "Reproducir / pausa"], ["← →", "Compás anterior / siguiente"]])}</div>`, true);
+      ["Espacio", "Reproducir / pausa"], ["← →", "Compás anterior / siguiente"]])}</div>
+      <h3>Escribir notas (N): pulsa una nota o un silencio</h3><div class="cols">${rows([
+      ["A-G", "Escribir esa nota (C = Do, D = Re… A = La, B = Si)"], ["0", "Escribir un silencio"],
+      ["3 4 5 6 7", "Semicorchea, corchea, negra, blanca, redonda"], [".", "Puntillo"], ["← →", "Nota anterior / siguiente"],
+      ["Supr", "Borrar (queda silencio)"], ["Esc", "Soltar la nota elegida"]])}${rows([
+      ["↑ ↓", "Medio tono arriba / abajo"], ["Mayús+↑ ↓", "Un grado de la escala"], ["Ctrl+↑ ↓", "Una octava"],
+      ["+ − =", "Sostenido · bemol · becuadro"], ["J", "La misma nota con otro nombre (Do♯ / Re♭)"],
+      ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ ↓", "Moverse por el acorde"]])}</div>`, true);
   },
   async about() {
     const info = await app.api.info();
@@ -2059,12 +2269,13 @@ const app = {
     if (meta.error) return toast("No se pudo abrir el archivo", { err: true, detail: meta.error });
     $("#toast").classList.remove("show");
     const scrollTop = $("#atril").scrollTop;
-    this.doc = meta; player.stop(true); bars.reset();
-    if (!keepView) { player.muted.clear(); toggleMixer(false); ink.reset(meta.annotations); }
+    this.doc = meta; player.stop(true); bars.reset(); nt.stale = false;   // toda respuesta con meta viene maquetada de nuevo
+    if (!keepView) { player.muted.clear(); toggleMixer(false); ink.reset(meta.annotations); nt.reset(); if (this.tool === "notes") this.setTool("read"); }
     document.body.classList.add("has-doc");
     $("#docTitle").hidden = false; this.title();
-    document.querySelectorAll(".tool[data-tool], #btnShapeMenu, #btnSize").forEach(b => b.disabled = b.dataset.tool === "bars" && meta.kind !== "score");
-    if (this.tool === "bars" && meta.kind !== "score") this.setTool("read");
+    const scoreOnly = b => b.dataset.tool === "bars" || b.dataset.tool === "notes";
+    document.querySelectorAll(".tool[data-tool], #btnShapeMenu, #btnSize").forEach(b => b.disabled = scoreOnly(b) && meta.kind !== "score");
+    if ((this.tool === "bars" || this.tool === "notes") && meta.kind !== "score") this.setTool("read");
     $("#btnExport").disabled = false;
     this.buildPages();
     $("#atril").scrollTo({ top: keepView ? scrollTop : 0, behavior: "instant" });   // otra obra se abre por el principio
@@ -2090,7 +2301,10 @@ const app = {
       const n = i + 1, el = document.createElement("div");
       el.className = "page loading"; el.dataset.n = n; el.style.aspectRatio = `${p.w} / ${p.h}`;
       el.innerHTML = `<div class="content"></div><svg class="ink" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none" xmlns="${NS}"></svg>`;
-      if (this.doc.kind === "score") { const b = document.createElement("div"); b.className = "bars"; el.querySelector(".ink").before(b); bars.attach(el, b); }
+      if (this.doc.kind === "score") {
+        const b = document.createElement("div"); b.className = "bars"; el.querySelector(".ink").before(b); bars.attach(el, b);
+        const nl = document.createElement("div"); nl.className = "nlayer"; el.querySelector(".ink").before(nl); nt.attach(el, nl);
+      }
       atril.append(el); ink.attach(el, n); ink.paint(n); this.io.observe(el);
     });
   },
@@ -2102,7 +2316,7 @@ const app = {
       if (r.svg) c.innerHTML = r.svg;
       else if (r.img) { const img = new Image(); img.alt = `Página ${n}`; img.src = r.img; c.append(img); }
       el.classList.remove("loading");
-      bars.paint(n);
+      bars.paint(n); nt.paint(n);
     });
     this.loaded.set(n, job); return job;
   },
@@ -2112,10 +2326,23 @@ const app = {
     return +(pages.find(p => { const r = p.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || pages[0])?.dataset.n || 1;
   },
   setTool(t) {
-    if (!this.doc && t !== "read" || t === "bars" && this.doc.kind !== "score") return;
+    if (!this.doc && t !== "read" || (t === "bars" || t === "notes") && this.doc.kind !== "score") return;
+    const was = this.tool;
     this.tool = t; document.body.dataset.tool = t;
     document.querySelectorAll(".tool[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t));
     if (t === "bars") bars.load().then(() => bars.paintAll()); else { bars.over = null; bars.paintAll(); }
+    if (t === "notes" && was !== "notes") nt.begin(); else if (was === "notes" && t !== "notes") nt.end();
+    nt.bar();
+  },
+  /* Tras escribir notas, la obra se maqueta otra vez entera: para que suene lo escrito, o al dejar de escribir */
+  async relayout() {
+    await nt.queue;
+    if (!nt.stale || !this.doc) return true;
+    nt.stale = false;
+    const r = await this.api.notes_end();
+    if (r.error) { toast(r.error, { err: true }); return false; }
+    if (r.meta) await this.show(r.meta, true);
+    return true;
   },
   setShape(s) {
     ink.shape = s;
@@ -2153,7 +2380,14 @@ const app = {
   },
   async travel(back) {
     const sel = bars.sel;
-    const ok = await this.applyScore(back ? this.api.undo_score() : this.api.redo_score(), { remember: false });
+    await nt.queue;
+    const r = await (back ? this.api.undo_score() : this.api.redo_score());
+    if (r.patch) {   // un cambio de notas: solo sus páginas
+      await nt.apply(r);
+      if (nt.on() && nt.sel) nt.q(() => nt.pick(nt.sel, true));
+      return true;
+    }
+    const ok = await this.applyScore(Promise.resolve(r), { remember: false });
     if (ok && sel && this.tool === "bars") { await bars.load(); bars.sel = sel; bars.paintAll(); }
     return ok;
   },
@@ -2299,7 +2533,7 @@ addEventListener("keydown", e => {
   if (e.target.matches("input, textarea, select") || e.target.closest("dialog")) return;
   if (e.key === "Escape" && !$("#mixer").hidden) { toggleMixer(false); $("#btnMixer")?.focus(); return; }
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
-  if (!e.target.closest(".pmenu, .menubar, #ruler") && bars.key(e, k, ctrl)) { e.preventDefault(); return; }
+  if (!e.target.closest(".pmenu, .menubar, #ruler") && (nt.key(e, k, ctrl) || bars.key(e, k, ctrl))) { e.preventDefault(); return; }
   if (e.key === "F10" && !e.shiftKey) { e.preventDefault(); document.querySelector(".menubar > button").focus(); return; }
   if (e.key === "F1") { e.preventDefault(); dialogs.shortcuts(); return; }
   if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {
@@ -2319,7 +2553,7 @@ addEventListener("keydown", e => {
   else if (ctrl && k === "0") { e.preventDefault(); app.zoom(0); }
   else if (k === " " && app.doc?.kind === "score") { e.preventDefault(); player.toggle(); }
   else if (!ctrl && !e.altKey && app.doc) {
-    const tools = { v: "read", s: "bars", p: "pen", m: "marker", t: "text", e: "eraser", escape: "read" };
+    const tools = { v: "read", n: "notes", s: "bars", p: "pen", m: "marker", t: "text", e: "eraser", escape: "read" };
     const shapes = { l: "line", a: "arrow", r: "rect", o: "ellipse" };
     if (tools[k]) app.setTool(tools[k]);
     else if (shapes[k]) app.setShape(shapes[k]);

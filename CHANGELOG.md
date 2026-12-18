@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones:
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
 ## [Sin publicar]
+### Añadido
+- Escribir notas (herramienta nueva, tecla N): se pulsa una nota o un silencio y se escribe con el teclado, como en los
+  editores de partituras. Letras A-G para escribir (la alteración la pone la armadura y la octava es la más cercana a la
+  nota anterior), 0 para silencio, números 3 a 7 para la figura, punto para el puntillo; flechas para subir o bajar medio
+  tono (con Mayús, un grado; con Ctrl, una octava), + − = para sostenido, bemol y becuadro, J para la enarmonía,
+  Mayús+letra o Alt+número para hacer acordes y Supr para borrar. La nota suena con el instrumento de su parte. Una
+  figura que no cabe en el compás sigue ligada en el siguiente. Tras cada cambio se rehacen las alteraciones, las barras
+  de las corcheas y las ligaduras, y solo se redibuja la página tocada (en un cuarteto, una décima de segundo; en una
+  banda de 28 partes, algo más de medio segundo). Ctrl+Z deshace nota a nota, mezclado con lo demás.
+
 ### Cambiado
 - Transcripción de audio: el modelo de pulso y compás, reentrenado con más obras que cambian de compás. En obras apartadas
   acierta el compás exacto en el 59 % de los habituales (antes, 56 %), en el 89 % de los valses (antes, 82 %) y en el 76 %
