@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **18 de diciembre de
-2026, versión 1.0.0**.
+2026, versión 1.0.0** (y la etapa 1 de la 2.0 en `[Sin publicar]`).
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -57,10 +57,12 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 
 | Módulo | Qué hace |
 |---|---|
-| `app.py` | Ventana, API para la interfaz (abrir, guardar, exportar, transcribir, tempo, instrumentos, intercambiar compases, guía). |
+| `app.py` | Ventana, API para la interfaz (abrir, guardar, exportar, transcribir, tempo, instrumentos, intercambiar compases, escribir notas, guía). |
 | `cli.py` | `partituras` (abre la app), `partituras convert ORIGEN DESTINO` (si ORIGEN es audio: `--instrumento`, `--grupo`, `--plantilla`, `--motor muscriptor`, `--modelo`, `--compas`…), `info`, `formats`. |
 | `ui/index.html` | Toda la interfaz (menús, visor, reproductor SpessaSynth, mezclador, anotaciones, diálogos, guía de transcripción). |
-| `core/score.py`, `render.py`, `export.py`, `formats.py` | Modelo de partitura, render con Verovio, exportadores. |
+| `core/score.py`, `render.py`, `export.py`, `formats.py` | Modelo de partitura (texto y árbol), render con Verovio (también una página suelta con la maquetación de antes, y qué compases cambian entre dos dibujos), exportadores. |
+| `core/notes.py` | Escribir notas (2.0, etapa 1): ids en notas y compases, compás leído por voces, altura, figura, puntillo, silencios, acordes, enarmonía, transportar, pegar; tras cada cambio, alteraciones, barras, plicas y ligaduras; deshacer por compases (`Patch`). |
+| `core/history.py` | Deshacer: copias enteras comprimidas (compases, tempo…) y parches de compases (notas), en un solo historial. |
 | `core/pdf_vector.py` | Lectura exacta de PDF de editores (MuseScore, Dorico, Finale…). |
 | `core/omr.py`, `omr_fix.py` | OMR con homr y sus correcciones (repeticiones, barras, compases que no cuadran marcados en naranja/rojo). |
 | `core/omr_time.py` | Cifras de compás leídas de la imagen con un modelo propio (`models/omr/timesig.onnx`): irregulares, aditivos, amalgamas y cambios. |
@@ -145,11 +147,26 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      hay que cambiar cómo aprende el compás: una salida por tramo (por ejemplo, por compás y no por obra) o una pérdida que
      premie acertar el tramo donde cambia. Medir con `frame_sig`/`diag_cambios` (en el LEEME de entrenamiento) en `aud` y
      confirmar en `aud2`. Daniel tiene pendiente escuchar Seis Manuel.
-   - La hoja de ruta de la **2.0** está en el mapa, con su tiempo estimado: de 15 a 20 h de Claude, en 4 a 6 sesiones. No
-     empezarla hasta que Daniel haya visto el tiempo y esté publicada la 1.0.0.
+   - La hoja de ruta de la **2.0** está en el mapa: de 15 a 20 h de Claude, en 4 a 6 sesiones, cinco etapas, una versión
+     de prueba por etapa (1.1, 1.2…) y la 2.0.0 al final. Aprobada por Daniel el 18-12-2026.
+   - **Etapa 1 (notas), hecha el 18-12-2026, en `[Sin publicar]`** (pendiente de que Daniel la pruebe desde el menú y de
+     sacarla como **1.1.0** junto con `m3c`; no se sacó en la misma sesión porque ya hubo dos versiones):
+     herramienta «Escribir notas» (N), teclado al estilo de los editores (A-G, 0, 3-7, punto, flechas, + − =, J,
+     Mayús+letra, Alt+número, Supr, Ctrl+C/X/V), transportar (Editar > Transportar…), la nota suena al escribirla.
+     Cómo va por dentro: `Score` guarda el árbol (`tree()`, `touched()`) y solo lo escribe como texto al pedirlo; cada
+     nota y compás lleva `id` (se ponen al abrir y tras editar compases) y Verovio lo conserva en el SVG; cada cambio
+     redibuja solo su página con la maquetación congelada (`Renderer.redraw_page`, subpartitura con esos compases y
+     `breaks: encoded`; 0,06-0,08 s en el cuarteto, 0,2-0,3 s en la banda de 28 partes) y, si el resto de la página no
+     cambia, solo se mandan los compases tocados (`page_delta`). Al reproducir o dejar la herramienta se maqueta todo
+     (`notes_end`). Medido en la interfaz: 0,1 s por tecla en un cuarteto, 0,3-0,5 s en la banda; reproducir tras escribir,
+     ~7 s en la banda (2,6 s son `renderToTimemap` de Verovio). Probado con 1.500 ediciones al azar en 4 obras del corpus:
+     ninguna voz cambia de duración, ids únicos, deshacer todo devuelve el original exacto y music21 lo lee.
+     Límites conocidos: tresillos y notas de adorno solo cambian de altura; alargar una nota ya escrita no pasa de
+     compás (escribir una nueva sí, ligada); la percusión no se escribe aún.
+   - Siguientes etapas de la 2.0 (ver el mapa): no empezar la 2 sin la opinión de Daniel sobre la 1.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
-6. Editor ligero de notas (cambiar altura o duración de una nota) — solo si hace falta de verdad.
+6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).
 7. Renombrar el paquete interno `partituras` → `clave` (con migración de ajustes), cuando no haya nada más urgente.
 
 ## 7. Lo aprendido (no repetir errores)
@@ -167,6 +184,16 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - Modelo de compás del audio: el último punto del entrenamiento (`m3b.pt`) ganaba en lo sintético pero daba el vals real
   en 4/4; el guardado como mejor en las canciones apartadas (`m3b.pt.best`) acierta las dos cosas. Medir siempre los dos
   con `evala.py` y `realread.py` antes de elegir.
+- Verovio: `getMIDIValuesForElement` y `getPageWithElement` recorren la obra entera en cada llamada (minutos en una
+  banda): la reproducción toma tiempos del mapa de tiempos y alturas del árbol (`notes.sounding_pitches`). Esa función
+  da la altura escrita, sin la transposición del instrumento; el MIDI que suena sí la aplica. Solo responde tras
+  calcular el mapa de tiempos. Las notas que se repiten llevan `-rendN` en el id. Verovio no aprovecha hilos: dos
+  dibujos a la vez se estorban, por eso no hay maquetación de fondo mientras se escribe.
+- Verovio pone ids al azar a todo lo que no viene del archivo (también dentro del `<style>` y en clases de los
+  «milestones»): para comparar dos dibujos hay que quitarlos.
+- Probar la interfaz sin molestar: `QT_QPA_PLATFORM=offscreen QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9333` y manejarla
+  por DevTools desde Node (WebSocket de serie): `Runtime.evaluate`, `Input.dispatch*Event`, `Page.captureScreenshot`.
+  Los objetos de la interfaz (`app`, `nt`, `bars`…) son `const` del script: accesibles por nombre, no por `window`.
 - Al parar procesos, usar su PID o su grupo (`kill -- -PGID` si se lanzó con `setsid`): `pkill -f` encuentra también la
   propia consola y la mata.
 - Los cuelgues del 13 al 15-12-2026 (`Xid 79, GPU has fallen off the bus`) eran del enlace PCIe de la RTX 3060, que iba a

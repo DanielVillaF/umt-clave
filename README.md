@@ -30,6 +30,7 @@ App de escritorio autocontenida para Linux y Windows: sin servidor ni programas 
 | **Transcribe audio** | Grabación → partitura completa: una parte por instrumento, batería y percusión, compás, anacrusa, tonalidad, dinámicas y escritura de copista (*Behind Bars*). |
 | **Dos motores** | Estándar (incluido, rápido) y **Alta calidad · MuScriptor** (aparte, con GPU), que nombra bien clarinetes, saxos, trompas, bombardino o timbales. |
 | **Plantilla** | Escribes «2 flautas, 3 clarinetes, bombardino, tuba, percusión» y la partitura sale con esas partes. |
+| **Escribe notas** | Se pulsa una nota y se escribe con el teclado, como en los editores de partituras: letras A-G, figuras, puntillo, alteraciones, acordes, copiar y pegar, y transportar. Suena al escribirla y se redibuja al momento, también en una banda entera. |
 | **Corrige** | Anotaciones a mano alzada y texto, tempo editable, instrumento por parte, y compases que se seleccionan con el ratón para moverlos, copiarlos o vaciarlos, con deshacer. |
 | **Exporta** | PDF A4 con anotaciones, MusicXML/MXL, MIDI, MEI, SVG y MusicXML para Sibelius. |
 
