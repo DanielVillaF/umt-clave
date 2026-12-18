@@ -1,8 +1,8 @@
 # Contexto del proyecto UMT - Clave
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
-en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **18 de diciembre de
-2026, versión 1.0.0** (y la etapa 1 de la 2.0 en `[Sin publicar]`).
+en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **19 de diciembre de
+2026, versión 1.1.0** (etapa 1 de la 2.0).
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -139,7 +139,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      grabaciones reales, el vals de André Rieu en 3/4 y las 12 de pop, rock y banda en 4/4 o 2/2.
    - Datos, modelos y órdenes de entrenamiento: `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/` (`LEEME.md`).
 3. ~~**1.0.0**~~ **Publicada el 18-12-2026**: la 0.17.0 sin cambios, tras probarla Daniel.
-   - Después de la 1.0.0 (en `[Sin publicar]`): modelo `m3c` (desde `m3b.pt.best`, `PR=.7 PCH=.4`, 8.000 pasos):
+   - En la 1.1.0: modelo `m3c` (desde `m3b.pt.best`, `PR=.7 PCH=.4`, 8.000 pasos):
      habituales 59 %, valses 89 %, irregulares 76 %, reales 13 de 13; cambios de compás, 58 % (antes, 57 %).
    - Siguiente: **cambios de compás en audio**. Diagnóstico del 18-12: no es la decodificación (bajar `CHANGE_METER` de 9 a
      2,5 solo sube del 54 al 57 % en `aud`), sino el modelo: su salida de compás es casi la misma en toda la obra (51 % de
@@ -149,8 +149,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      confirmar en `aud2`. Daniel tiene pendiente escuchar Seis Manuel.
    - La hoja de ruta de la **2.0** está en el mapa: de 15 a 20 h de Claude, en 4 a 6 sesiones, cinco etapas, una versión
      de prueba por etapa (1.1, 1.2…) y la 2.0.0 al final. Aprobada por Daniel el 18-12-2026.
-   - **Etapa 1 (notas), hecha el 18-12-2026, en `[Sin publicar]`** (pendiente de que Daniel la pruebe desde el menú y de
-     sacarla como **1.1.0** junto con `m3c`; no se sacó en la misma sesión porque ya hubo dos versiones):
+   - **Etapa 1 (notas), publicada como 1.1.0 el 19-12-2026** junto con `m3c`, tras probarla Daniel desde el menú (tiene
+     una lista de correcciones que dará después de la versión: son lo siguiente, antes de la etapa 2):
      herramienta «Escribir notas» (N), teclado al estilo de los editores (A-G, 0, 3-7, punto, flechas, + − =, J,
      Mayús+letra, Alt+número, Supr, Ctrl+C/X/V), transportar (Editar > Transportar…), la nota suena al escribirla.
      Cómo va por dentro: `Score` guarda el árbol (`tree()`, `touched()`) y solo lo escribe como texto al pedirlo; cada
@@ -165,7 +165,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      que no cabe da aviso (antes, pasa ligada al siguiente); la percusión no se escribe aún. Cada operación tiene que
      apuntar en el `Patch` todo compás que toque, también los vecinos que revisan las ligaduras (`_touch_ties`): lo
      vigila `test_every_operation_undoes_and_redoes_exactly`.
-   - Siguientes etapas de la 2.0 (ver el mapa): no empezar la 2 sin la opinión de Daniel sobre la 1.
+   - Siguientes etapas de la 2.0 (ver el mapa): la 2 (estructura) después de las correcciones de Daniel a la 1.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).

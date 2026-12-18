@@ -38,7 +38,7 @@ html{scroll-padding-top:72px}
 <header class="band hero">
  <div class="in">
   <h1>Mapa de UMT - Clave</h1>
-  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 18 de diciembre de 2026, versión <b id="ver">1.0.0</b>.</p>
+  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 19 de diciembre de 2026, versión <b id="ver">1.1.0</b>.</p>
   <div class="figs" id="figs"></div>
   <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#dos">La 2.0</a><a href="#interfaz">Interfaz nueva</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
  </div>
@@ -87,7 +87,7 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: afinar el audio y decidir la 2.0</h2>
+  <h2>Siguiente: pulir la escritura de notas y seguir con la 2.0</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
  </div>
@@ -99,9 +99,8 @@ html{scroll-padding-top:72px}
    viable con lo que ya hay: la partitura vive en MusicXML, el deshacer ya es de verdad y los compases ya se seleccionan con
    el ratón. Cada etapa sale como versión de prueba para ir usándola.</p>
   <div class="lanes" id="lanes2"></div>
-  <p><b>Tiempo estimado: de 15 a 20 horas de trabajo de Claude, en 4 a 6 sesiones.</b> Lo que más puede alargarlo es que las
-   partituras de banda grandes respondan al instante al escribir: hoy cada cambio vuelve a dibujar la obra, y habrá que
-   redibujar solo lo tocado. Las partituras en PDF o imagen se editan tras reconocerlas, no sobre el propio PDF.</p>
+  <p><b>Tiempo estimado: de 15 a 20 horas de trabajo de Claude, en 4 a 6 sesiones.</b> Lo que más podía alargarlo, que
+   una banda grande responda al instante al escribir, quedó resuelto en la etapa 1: cada cambio redibuja solo su página. Las partituras en PDF o imagen se editan tras reconocerlas, no sobre el propio PDF.</p>
  </div>
 </section>
 
@@ -173,7 +172,7 @@ cd /run/media/daniel/HDD/PROYECTOS/repo
 git clone https://github.com/DanielVillaF/umt-clave.git
 cd umt-clave
 bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 1.0.0 (Ayuda → Acerca de).</p>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 1.1.0 (Ayuda → Acerca de).</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
@@ -189,11 +188,11 @@ claude</pre><button type="button" data-c="c2">Copiar</button></div>
 
 <script>
 {
-const F=[['17','versiones'],['284','pruebas'],['14.300','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const F=[['18','versiones'],['311','pruebas'],['16.200','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
 const B=[
  {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Cifra de compás en imagen y PDF','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
  {t:'Escuchar',x:40,y:280,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
- {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Editar notas sueltas','pen']]},
+ {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Escribir y cambiar notas','ok'],['Transportar','ok'],['Compases, claves y partes','pen'],['Signos y textos','pen']]},
  {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','ok'],['Cambios de compás y 5/4, 7/8…','par']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
@@ -206,16 +205,16 @@ const M=[
  ['Banda, motor estándar con plantilla',63,'0,63','notas al instrumento correcto, banco no visto',1],
  ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1],
  ['Compás en imagen (132 páginas de prueba)',100,'100 %','habituales, irregulares, aditivos y cambios dentro de la obra'],
- ['Compás del audio, habituales',56,'56 %','exacto en obras apartadas (antes 11 %); 75 % contando 2/4 y 4/4 como iguales',1],
- ['Compás del audio, canciones con batería',81,'81 %','exacto; 92 % por familia. Irregulares, 73 %',1]
+ ['Compás del audio, habituales',59,'59 %','exacto en obras apartadas (antes del modelo, 11 %)',1],
+ ['Compás del audio, canciones con batería',81,'81 %','exacto; 92 % por familia. Irregulares, 76 %; valses, 89 %',1]
 ];
 const L=[
- {t:'1.0 · Publicada',c:'',s:[['Seleccionar compases con el ratón','moverlos, copiarlos y vaciarlos, con deshacer de verdad'],['Compás del audio con un modelo propio','habituales 11 % → 56 % exacto; canciones 81 %; el vals de orquesta, en 3/4'],['Cifras de compás en imagen y PDF','132 de 132 páginas: irregulares, aditivos, amalgamas y cambios'],['Irregulares y cambios en audio','irregulares 73 %; con cambios, 57 % del tiempo bien'],['Probada por Daniel','la 0.17 en el uso real: pasa a ser la 1.0']]},
- {t:'Ahora',c:'now',s:[['Cambios de compás en audio','57 % del tiempo bien: muchas veces no ve el cambio'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado'],['Ver el tiempo de la 2.0','Daniel · de 15 a 20 h de Claude, en 4 a 6 sesiones']]},
- {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
+ {t:'1.1 · Publicada',c:'',s:[['Escribir notas con el teclado','tecla N: letras, figuras, alteraciones, acordes, copiar y pegar, con deshacer'],['Dibujo inmediato','0,1 s por tecla en un cuarteto; 0,3-0,5 s en una banda de 28 partes'],['Transportar','toda la obra o unas partes y compases, con armadura y cifrado'],['Reproducción rápida','prepararla en una banda, 3 s en vez de minutos'],['Compás del audio, modelo nuevo','habituales 59 %, valses 89 %, irregulares 76 %']]},
+ {t:'Ahora',c:'now',s:[['Correcciones de la escritura de notas','Daniel · lo que ha visto al probar la 1.1'],['Etapa 2 de la 2.0','compases, claves, armaduras y partes'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
+ {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes']]}
 ];
 const R=[
- {t:'Etapa 1 · Notas (4-5 h)',s:[['Escribir con ratón y teclado','figuras, silencios, puntillo, alteraciones, acordes y hasta 4 voces'],['Cambiar lo escrito','altura, duración, enarmonía, transportar, cortar y pegar por notas'],['Dibujo inmediato','redibujar solo lo que cambia, también en una banda entera']]},
+ {t:'Etapa 1 · Notas · hecha en la 1.1',c:'now',s:[['Escribir con ratón y teclado','figuras, silencios, puntillo, alteraciones y acordes; lo que no cabe pasa ligado'],['Cambiar lo escrito','altura, duración, enarmonía, transportar, cortar y pegar por notas'],['Dibujo inmediato','solo se redibuja la página tocada, también en una banda entera']]},
  {t:'Etapa 2 · Estructura (2-3 h)',s:[['Compases','insertar, borrar, anacrusa, barras, repeticiones y casillas'],['Clave, armadura y compás','en cualquier punto, con los irregulares y las amalgamas'],['Partes','añadir, quitar, ordenar y cambiar instrumentos, con su transporte']]},
  {t:'Etapa 3 · Signos (3-4 h)',s:[['Expresión','ligaduras, articulaciones, matices, reguladores, trinos y adornos'],['Grupos y textos','tresillos, tempo, letras de ensayo, letra de canción y acordes cifrados'],['Saltos','segno, coda, D.C. y D.S., que el reproductor respeta']]},
  {t:'Etapa 4 · Desde cero (2 h)',s:[['Plantillas','banda, piano, coro, cuarteto, charanga, melodía con acordes…'],['En blanco','una página de pentagramas vacíos o un solo pentagrama'],['Asistente','título, instrumentos, tonalidad, compás y número de compases']]},
@@ -237,6 +236,7 @@ const N=[
  ['ok','Visto bueno','Daniel, 14 de diciembre']
 ];
 const H=[
+ ['1.1.0','19-dic','Escribir notas con el teclado (etapa 1 de la 2.0), transportar, reproducción rápida en partituras grandes y modelo de compás del audio mejorado.'],
  ['1.0.0','18-dic','Primera versión estable: la 0.17.0, probada por Daniel en el uso real.'],
  ['0.17.0','18-dic','Seleccionar y mover compases con el ratón, deshacer de verdad y compás detectado en audio, imagen y PDF: habituales, irregulares, aditivos y cambios. Reúne lo previsto para la 0.16 y la 0.17.'],
  ['0.15.0','14-dic','Interfaz nueva con temas y estilos, escudo de la banda, batería equilibrada y paquetes para Windows y Linux.'],
@@ -270,7 +270,7 @@ s+=`<rect x="${cx-120}" y="${cy-40}" width="240" height="80" rx="40" fill="url(#
 const mm=document.getElementById('mm');mm.style.color='var(--ink)';mm.innerHTML=s;
 document.getElementById('bars').innerHTML=M.map(([t,p,v,n,hi])=>`<div class="bar${hi?' hi':''}"><div class="t">${esc(t)}<small>${esc(n)}</small></div><div class="tr"><i style="width:${p}%"></i></div><div class="v">${esc(v)}</div></div>`).join('');
 document.getElementById('lanes').innerHTML=L.map(l=>`<div class="lane ${l.c}"><h3>${esc(l.t)}</h3>${l.s.map(([b,n])=>`<div class="step"><b>${esc(b)}</b><span>${esc(n)}</span></div>`).join('')}</div>`).join('');
-document.getElementById('lanes2').innerHTML=R.map(l=>`<div class="lane"><h3>${esc(l.t)}</h3>${l.s.map(([b,n])=>`<div class="step"><b>${esc(b)}</b><span>${esc(n)}</span></div>`).join('')}</div>`).join('');
+document.getElementById('lanes2').innerHTML=R.map(l=>`<div class="lane ${l.c||''}"><h3>${esc(l.t)}</h3>${l.s.map(([b,n])=>`<div class="step"><b>${esc(b)}</b><span>${esc(n)}</span></div>`).join('')}</div>`).join('');
 document.getElementById('prop').innerHTML=C.map(c=>`<i style="width:${c[2]}%;background:${c[1]}"></i>`).join('');
 document.getElementById('pal').innerHTML=C.map(([n,h,q,u])=>`<div><i style="background:${h}"></i><b>${esc(n)}</b><code>${h}</code> · ${q} %<p>${esc(u)}</p></div>`).join('');
 document.getElementById('plan').innerHTML=N.map(([s,b,n])=>`<li class="${s}"><b>${esc(b)}</b><span>${s?'Hecho: ':''}${esc(n)}</span></li>`).join('');

@@ -3,7 +3,7 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [1.1.0] - 2026-12-19
 ### Añadido
 - Escribir notas (herramienta nueva, tecla N): se pulsa una nota o un silencio y se escribe con el teclado, como en los
   editores de partituras. Letras A-G para escribir (la alteración la pone la armadura y la octava es la más cercana a la
