@@ -38,7 +38,7 @@ html{scroll-padding-top:72px}
 <header class="band hero">
  <div class="in">
   <h1>Mapa de UMT - Clave</h1>
-  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 14 de diciembre de 2026, versión <b id="ver">0.15.0</b>.</p>
+  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 18 de diciembre de 2026, versión <b id="ver">0.17.0</b>.</p>
   <div class="figs" id="figs"></div>
   <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#dos">La 2.0</a><a href="#interfaz">Interfaz nueva</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
  </div>
@@ -87,7 +87,7 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: estrenar interfaz y leer más compases</h2>
+  <h2>Siguiente: probar la 0.17 y cerrar la 1.0</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
  </div>
@@ -173,7 +173,7 @@ cd /run/media/daniel/HDD/PROYECTOS/repo
 git clone https://github.com/DanielVillaF/umt-clave.git
 cd umt-clave
 bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 0.15.0 (Ayuda → Acerca de).</p>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 0.17.0 (Ayuda → Acerca de).</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
@@ -189,12 +189,12 @@ claude</pre><button type="button" data-c="c2">Copiar</button></div>
 
 <script>
 {
-const F=[['15','versiones'],['284','pruebas'],['11.400','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const F=[['16','versiones'],['284','pruebas'],['14.300','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
 const B=[
- {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
+ {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Cifra de compás en imagen y PDF','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
  {t:'Escuchar',x:40,y:280,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
  {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Editar notas sueltas','pen']]},
- {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','par'],['Cambios de compás y 5/4, 7/8…','par']]},
+ {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','ok'],['Cambios de compás y 5/4, 7/8…','par']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
  {t:'App y plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Linux, AppImage','ok'],['Repo y Claude Code','ok'],['Interfaz con los colores de la UMT','ok']]}
@@ -204,12 +204,14 @@ const M=[
  ['OMR por imagen, alturas',99,'98-100 %','música aleatoria nunca vista, también escaneo y foto'],
  ['Audio de un instrumento (Badinerie, MP3)',95,'0,95','F1 de notas; en su sitio del compás 0,92'],
  ['Banda, motor estándar con plantilla',63,'0,63','notas al instrumento correcto, banco no visto',1],
- ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1]
+ ['Banda, motor estándar sin plantilla',43,'0,43','mismo banco; el timbre en mezcla densa es el límite',1],
+ ['Compás en imagen (132 páginas de prueba)',100,'100 %','habituales, irregulares, aditivos y cambios dentro de la obra'],
+ ['Compás del audio, habituales',56,'56 %','exacto en obras apartadas (antes 11 %); 75 % contando 2/4 y 4/4 como iguales',1],
+ ['Compás del audio, canciones con batería',81,'81 %','exacto; 92 % por familia. Irregulares, 73 %',1]
 ];
 const L=[
- {t:'0.15 · Publicada',c:'',s:[['Temas, estilos y colores de la banda','claro, oscuro, sepia y contraste; Cristal, Redondo y Clásico'],['Paquetes para Windows y Linux','instalador y AppImage, construidos y probados solos en GitHub'],['Batería, saxo barítono y atriles','la batería ya no tapa al resto'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
- {t:'0.16 · Ahora',c:'now',s:[['Seleccionar compases con el ratón y moverlos de parte','hecho, con deshacer de verdad'],['Compases habituales al transcribir audio','en la app, por afinar: 11 % → 52 % exacto en obras de prueba; falta el vals de orquesta'],['Los mismos en imágenes','hecho: las dos cifras se leen de la imagen']]},
- {t:'0.17 · Compases difíciles',c:'',s:[['Cambios de compás dentro de la obra','hecho en imágenes y PDF; en audio, a medias'],['5/4, 5/8, 7/4, 7/8, 8/8, 10/8, 11/8','con su agrupación: 2+3, 3+2+2…'],['Amalgamas y compases aditivos','hecho en imágenes y PDF']]},
+ {t:'0.17 · Publicada',c:'',s:[['Seleccionar compases con el ratón','moverlos, copiarlos y vaciarlos, con deshacer de verdad'],['Compás del audio con un modelo propio','habituales 11 % → 56 % exacto; canciones 81 %; el vals de orquesta, en 3/4'],['Cifras de compás en imagen y PDF','132 de 132 páginas: irregulares, aditivos, amalgamas y cambios'],['Irregulares y cambios en audio','irregulares 73 %; con cambios, 57 % del tiempo bien']]},
+ {t:'1.0 · Ahora',c:'now',s:[['Probar la 0.17 en la app','Daniel · compases en sus audios y partituras'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado'],['Cambios de compás en audio','afinar si en obras reales fallan']]},
  {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Editor ligero de notas','solo si hace falta de verdad'],['Paquete interno partituras → clave','con migración de ajustes']]}
 ];
 const R=[
@@ -235,6 +237,7 @@ const N=[
  ['ok','Visto bueno','Daniel, 14 de diciembre']
 ];
 const H=[
+ ['0.17.0','18-dic','Seleccionar y mover compases con el ratón, deshacer de verdad y compás detectado en audio, imagen y PDF: habituales, irregulares, aditivos y cambios. Reúne lo previsto para la 0.16 y la 0.17.'],
  ['0.15.0','14-dic','Interfaz nueva con temas y estilos, escudo de la banda, batería equilibrada y paquetes para Windows y Linux.'],
  ['0.14.0','14-dic','Nombre nuevo «UMT - Clave», repositorio, memoria del proyecto y este mapa.'],
  ['0.13.0','2-dic','Intensidades medidas, dinámicas, divisi hasta 4, tesituras, canales sin choques, intercambiar compases, caché.'],

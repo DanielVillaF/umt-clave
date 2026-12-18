@@ -5,7 +5,7 @@
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
 
-![Versión](https://img.shields.io/badge/versión-0.15.0-b81d24?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-0.17.0-b81d24?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-CachyOS-1793d1?style=flat-square&logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?style=flat-square)
@@ -25,12 +25,12 @@ App de escritorio autocontenida para Linux y Windows: sin servidor ni programas 
 | | |
 |---|---|
 | **Abre casi todo** | MusicXML/MXL, MIDI, ABC, MEI, Humdrum, PDF, imágenes y audio (MP3, WAV, FLAC, OGG, AIFF). |
-| **Lee PDF de verdad** | Los PDF exportados de un editor (MuseScore, Dorico, Finale…) se leen exactos, símbolo a símbolo: 0,98 de F1 nota a nota en 21 obras. Los escaneados y las fotos, con reconocimiento óptico (homr) y correcciones propias. |
+| **Lee PDF de verdad** | Los PDF exportados de un editor (MuseScore, Dorico, Finale…) se leen exactos, símbolo a símbolo: 0,98 de F1 nota a nota en 21 obras. Los escaneados y las fotos, con reconocimiento óptico (homr) y correcciones propias; la cifra de compás, también irregular o cambiante, se lee de la propia imagen. |
 | **Escucha** | Reproductor con el sonido de cada instrumento (SoundFont General MIDI), notas resaltadas, regla de compases y mezclador por partes. |
 | **Transcribe audio** | Grabación → partitura completa: una parte por instrumento, batería y percusión, compás, anacrusa, tonalidad, dinámicas y escritura de copista (*Behind Bars*). |
 | **Dos motores** | Estándar (incluido, rápido) y **Alta calidad · MuScriptor** (aparte, con GPU), que nombra bien clarinetes, saxos, trompas, bombardino o timbales. |
 | **Plantilla** | Escribes «2 flautas, 3 clarinetes, bombardino, tuba, percusión» y la partitura sale con esas partes. |
-| **Corrige** | Anotaciones a mano alzada y texto, tempo editable, instrumento por parte e intercambio de compases entre partes. |
+| **Corrige** | Anotaciones a mano alzada y texto, tempo editable, instrumento por parte, y compases que se seleccionan con el ratón para moverlos, copiarlos o vaciarlos, con deshacer. |
 | **Exporta** | PDF A4 con anotaciones, MusicXML/MXL, MIDI, MEI, SVG y MusicXML para Sibelius. |
 
 ## Cómo funciona

@@ -1,8 +1,8 @@
 # Contexto del proyecto UMT - Clave
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
-en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **14 de diciembre de
-2026, versión 0.15.0**.
+en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **18 de diciembre de
+2026, versión 0.17.0**.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -63,6 +63,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | `core/score.py`, `render.py`, `export.py`, `formats.py` | Modelo de partitura, render con Verovio, exportadores. |
 | `core/pdf_vector.py` | Lectura exacta de PDF de editores (MuseScore, Dorico, Finale…). |
 | `core/omr.py`, `omr_fix.py` | OMR con homr y sus correcciones (repeticiones, barras, compases que no cuadran marcados en naranja/rojo). |
+| `core/omr_time.py` | Cifras de compás leídas de la imagen con un modelo propio (`models/omr/timesig.onnx`): irregulares, aditivos, amalgamas y cambios. |
+| `core/meter.py` | Pulso y compás del audio con un modelo propio (`models/meter/meter.onnx`), también con cambios de compás. |
 | `core/transcribe.py` | Audio → notas → partes → MusicXML/MIDI. Pulso, compás (3/4-4/4 automático), anacrusa, tonalidad y ortografía, trinos, solistas. |
 | `core/notation.py` | Escritura de copista: cuantización adaptativa por pulso, legato, voces, silencios según *Behind Bars*, barras normalizadas, dinámicas. |
 | `core/instrument_id.py`, `instrument_classes.py` | Timbre por nota (modelo `models/instrument_id.npz`, 28 clases + «nota falsa»). |
@@ -83,6 +85,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - **Audio, un instrumento**: Badinerie (flauta, MP3 real) F1 0,95, notas en su sitio 0,92, figura correcta 0,89.
 - **Audio, banda, motor estándar**: con plantilla exacta, 0,63 de notas al instrumento correcto en un banco de sonidos no
   visto; sin plantilla, ~0,43. Límite de fondo: el timbre de una nota en una mezcla densa.
+- **Compás**: en imagen, 132 de 132 páginas de prueba; en audio, 56 % exacto en habituales (75 % por familia), 81 % en
+  canciones, 73 % en irregulares; vals real en 3/4 y pop y rock en 4/4 o 2/2.
 - **Audio, banda, MuScriptor (grande, RTX 3060)**: Seis Manuel con toda la plantilla de banda reconocida. Fallos vistos y
   arreglados en la 0.13 (memoria, intensidades, canales, divisi, tesituras); la melodía de la intro la dio a la trompeta
   (es del clarinete): se corrige con «Intercambiar compases».
@@ -120,41 +124,22 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    `APPIMAGELAUNCHER_DISABLE=1`. El lanzador del paquete restaura `LD_LIBRARY_PATH` para los programas externos.
    **Publicar**: `tools/nueva_version.py X.Y.Z`, y la etiqueta lanza los dos flujos, que adjuntan sus paquetes a la Release.
    Escudo: `ui/escudo.svg`, hecho con `tools/escudo/monocromo.py` a partir del logo en color; el CSS lo usa de máscara.
-2. **0.16.0: mover compases con el ratón y compases habituales** (aceptado por Daniel el 14-12-2026).
-   **Estado al cortar la sesión del 14-12-2026 (segunda vez, Daniel apagaba el PC)**. La 0.16.0 **no está publicada**; todo lo
-   hecho está en `main`, anotado en `[Sin publicar]`, y en la app instalada.
-   - Hecho: seleccionar, mover y vaciar compases con deshacer real; todos los compases a mano; **imágenes** (`core/omr_time.py`
-     lee las dos cifras: 132 de 132 páginas de LilyPond, con cambios, irregulares y aditivos; ese banco se pasó antes de afinar
-     el modelo con amalgamas y falta repetirlo); **PDF** (aditivos, amalgamas, sin cifra). Es decir, lo de imagen y PDF de la
-     0.17.0 ya está.
-   - A medias: **audio**. Modelo `models/meter/meter.onnx` (es `m3a.pt`). Medido en obras apartadas: habituales 52 % exacto y
-     72 % por familia (antes, 11 % y 31 %), irregulares 70 %, con cambios 54 % del tiempo bien; canciones 75 % y 89 %.
-     En 13 grabaciones reales, las 11 de pop y rock salen en 4/4 o 2/2; falla el vals de André Rieu (da 4/4, es 3/4).
-   - **Siguiente paso**: en `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/compas-audio/` (modelos, datos y guiones; **las órdenes
-     exactas, en `LEEME.md` de la carpeta de encima**) generar más canciones y
-     valses (`lanza2.sh`, iba por 1.124 de 4.600), entrenar `m3b` desde `m3a.pt` con `PR=.85`, medir con `evala.py` (carpetas
-     `aud2`, `audpopt` y `audvt`) y con grabaciones reales, y publicar 0.16.0, 0.17.0 y 1.0.0.
+2. ~~**0.16.0** y **0.17.0**: mover compases con el ratón, compases habituales y difíciles~~ **Publicadas juntas como 0.17.0
+   el 18-12-2026** (no hay etiqueta 0.16.0: todo estaba en el mismo `[Sin publicar]` y dos etiquetas sobre el mismo código
+   no tenían sentido).
+   - Seleccionar, mover, copiar y vaciar compases con el ratón; deshacer de verdad; todos los compases a mano.
+   - **Imágenes** (`core/omr_time.py`, modelo `models/omr/timesig.onnx`): las dos cifras, irregulares, aditivos, amalgamas y
+     cambios. Banco de 132 páginas de LilyPond repetido con el modelo final: **132 de 132** (84 fijas, 48 con cambios).
+   - **PDF de editor**: aditivos, amalgamas y partituras sin cifra.
+   - **Audio** (`core/meter.py`, modelo `models/meter/meter.onnx` = `m3b.pt.best`, entrenado desde `m3a` con 3.010 canciones
+     y valses, `PR=.85`, 8.000 pasos). En obras apartadas: habituales 56 % exacto y 75 % por familia (m3a: 52 y 72; antes
+     del modelo, 11 y 31), irregulares 73 %, con cambios 57 % del tiempo bien; canciones 81 y 92 %; valses 82 y 87 %. En 13
+     grabaciones reales, el vals de André Rieu en 3/4 y las 12 de pop, rock y banda en 4/4 o 2/2.
+   - Datos, modelos y órdenes de entrenamiento: `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/` (`LEEME.md`).
+3. **1.0.0**: cuando Daniel pruebe la 0.17 (compases en sus audios y partituras) y escuche Seis Manuel. Si los cambios de
+   compás en audio fallan en obras reales, afinarlos antes.
    - La hoja de ruta de la **2.0** está en el mapa, con su tiempo estimado: de 15 a 20 h de Claude, en 4 a 6 sesiones. No
      empezarla hasta que Daniel haya visto el tiempo y esté publicada la 1.0.0.
-   - Al parar procesos, usar su PID: `pkill -f` encuentra también la propia consola y la mata.
-   - Seleccionar compases en el visor y moverlos a otra parte (hoy, por diálogo), con deshacer de verdad.
-   - **Audio**: detectar 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4 y 3/2, incluido el **vals rápido «a uno»** (el pulso
-     que se oye es el compás entero). Poder elegirlos todos a mano.
-   - **Imágenes**: asegurar la cifra de arriba (ver abajo) y el 2/4 frente al 4/4 y el 6/8 frente al 3/4.
-3. **0.17.0: cambios de compás y compases difíciles.**
-   - **Audio**: cambios de compás dentro de la obra, 5/4, 5/8, 7/4, 7/8, 8/8, 10/8, 11/8 con su agrupación (2+3, 3+2+2…) y
-     amalgamas (6/8 + 3/4).
-   - **Imágenes y PDF**: los mismos, con cambios a mitad de obra, compases aditivos (3+2/8) y compases sin cifra.
-   **Para las dos: medir antes de tocar nada.** Banco con obras de dominio público del corpus de music21, que trae el
-   compás anotado (2/4 3.737 apariciones, 4/4 3.457, 6/8 2.258, 3/4 2.186, 2/2 1.112, 3/8 434, 9/8 208, 5/8 41, 5/4 40,
-   7/8 21, 12/8 9…), sintetizadas a audio y grabadas como imagen y PDF; aciertos por compás, no solo el total.
-   Cómo está hoy:
-   - Audio: `guess_meter` solo decide entre 3/4 (la mitad reconocidos) y 4/4; el diálogo ofrece además 2/4, 6/8, 2/2, 9/8 y
-     12/8 a mano.
-   - Imagen: homr solo lee la cifra **de abajo**; la de arriba la calcula por lo que duran los compases, así que un error de
-     ritmo da un compás falso.
-   - PDF de editor: lee las dos cifras como texto, cualquiera que sea, y sus cambios (100 % en su banco). Faltan por probar
-     los aditivos.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. Editor ligero de notas (cambiar altura o duración de una nota) — solo si hace falta de verdad.
@@ -172,6 +157,14 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - El estéreo ayuda poco en banda (líneas dobladas a la octava; grabaciones centradas).
 - El modelo de timbre entrenado con un banco de sonidos generaliza mal a otro (0,16-0,19 por nota): hacen falta
   grabaciones reales con partitura para mejorarlo de verdad.
+- Modelo de compás del audio: el último punto del entrenamiento (`m3b.pt`) ganaba en lo sintético pero daba el vals real
+  en 4/4; el guardado como mejor en las canciones apartadas (`m3b.pt.best`) acierta las dos cosas. Medir siempre los dos
+  con `evala.py` y `realread.py` antes de elegir.
+- Al parar procesos, usar su PID o su grupo (`kill -- -PGID` si se lanzó con `setsid`): `pkill -f` encuentra también la
+  propia consola y la mata.
+- Los cuelgues del 13 al 15-12-2026 (`Xid 79, GPU has fallen off the bus`) eran del enlace PCIe de la RTX 3060, que iba a
+  x8. Desde el 16-12 negocia x16 y no hay más errores en su enlace; quedan errores corregidos (RxErr) en el NVMe, sin
+  consecuencias. No correr a la vez generación de audio, banco de imágenes y entrenamiento.
 - Desde el entorno de Claude en la nube no se llega a Hugging Face ni a la GPU: lo de MuScriptor real se prueba en el PC
   de Daniel. Tampoco se pueden crear repositorios, subir etiquetas ni crear Releases: eso, desde Claude Code en el PC.
 

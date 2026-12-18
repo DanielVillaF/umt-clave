@@ -3,7 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [0.17.0] - 2026-12-18
+Reúne lo previsto para la 0.16 y la 0.17: no hubo versión 0.16.0.
 ### Añadido
 - Herramienta «Seleccionar compases» (S): se eligen con el ratón uno o varios compases, de una o varias partes, y se
   arrastran. A otra parte, se intercambian; a otros compases, se llevan. También se copian, se pegan, se cortan y se vacían
