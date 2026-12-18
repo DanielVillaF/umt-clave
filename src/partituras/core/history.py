@@ -1,17 +1,21 @@
-"""Deshacer y rehacer de la partitura: se guarda el texto completo antes de cada cambio, comprimido.
+"""Deshacer y rehacer de la partitura.
 
-Un MusicXML de banda de 5 MB queda en unos 150 KB, así que cien pasos caben de sobra y cada paso se recupera
-exactamente, sin tener que saber invertir cada tipo de edición."""
+Las ediciones de compases guardan el texto completo antes del cambio, comprimido: un MusicXML de banda de 5 MB
+queda en unos 150 KB y cada paso se recupera exactamente, sin tener que saber invertir cada tipo de edición.
+Escribir notas guarda solo los compases tocados (`notes.Patch`), que se intercambian en el sitio: deshacer una
+nota no cuesta volver a leer la obra entera."""
 from __future__ import annotations
 
 import zlib
 
-MAX_STEPS = 200
+MAX_STEPS = 1000
 MAX_BYTES = 150_000_000
 TEXTS = ("data", "xml")
 
 
 def _pack(state: dict) -> dict:
+    if "patch" in state:
+        return state
     out = dict(state)
     for k in TEXTS:
         if out.get(k) is not None:
@@ -20,6 +24,8 @@ def _pack(state: dict) -> dict:
 
 
 def _unpack(packed: dict) -> dict:
+    if "patch" in packed:
+        return packed
     out = dict(packed)
     out["data"] = zlib.decompress(packed["data"]).decode("utf-8")
     if packed.get("xml") is True:
@@ -61,14 +67,25 @@ class History:
         for st in self._undo + self._redo:
             st["dirty"] = True
 
-    def undo(self, now: dict) -> dict | None:
-        if not self._undo:
-            return None
-        self._redo.append(_pack(now))
-        return _unpack(self._undo.pop())
+    def push_patch(self, patch, dirty: bool) -> None:
+        """Un cambio de notas: `patch.swap()` lo deshace y lo rehace."""
+        self.push({"patch": patch, "dirty": dirty})
 
-    def redo(self, now: dict) -> dict | None:
-        if not self._redo:
+    def _step(self, src: list, dst: list, now, dirty) -> dict | None:
+        """now: el estado actual (o una función que lo da; solo se pide si el paso es una copia entera, porque
+        en una banda cuesta escribirla). dirty: si lo actual tiene cambios sin guardar."""
+        if not src:
             return None
-        self._undo.append(_pack(now))
-        return _unpack(self._redo.pop())
+        entry = src.pop()
+        if "patch" in entry:
+            dst.append({"patch": entry["patch"], "dirty": dirty if dirty is not None else
+                        (now() if callable(now) else now)["dirty"]})
+            return entry
+        dst.append(_pack(now() if callable(now) else now))
+        return _unpack(entry)
+
+    def undo(self, now, dirty: bool | None = None) -> dict | None:
+        return self._step(self._undo, self._redo, now, dirty)
+
+    def redo(self, now, dirty: bool | None = None) -> dict | None:
+        return self._step(self._redo, self._undo, now, dirty)

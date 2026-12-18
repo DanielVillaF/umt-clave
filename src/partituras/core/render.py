@@ -199,6 +199,7 @@ class Renderer:
             opts["transpose"] = transpose  # p. ej. "M2", "-m3", "Bb"
         self.opts, self.omr = opts, omr
         self._layout: list[list[list[int]]] | None = None
+        self.edited: dict[int, str] = {}   # páginas redibujadas tras escribir notas (el resto, como se maquetó)
         self.tk.setOptions(opts)
         self.tk.setInputFrom(score.vrv_fmt)
         with _lock, _c_numeric():
@@ -211,29 +212,61 @@ class Renderer:
     def _title_size(self) -> None:
         _title_size(self.tk)
 
+    @property
+    def stale(self) -> bool:
+        """Se han escrito notas desde que se maquetó: la reproducción y el MIDI de este toolkit ya no valen."""
+        return bool(self.edited)
+
     def svg(self, page: int) -> str:
+        if page in self.edited:
+            return self.edited[page]
         with _lock, _c_numeric():
             return inline_glyphs(self.tk.renderToSVG(page))
 
-    def playback(self) -> dict:
+    def playback(self, pitches: dict[str, int] | None = None) -> dict:
         """Eventos para el reproductor integrado: cada nota con su id en el SVG, tiempo,
-        duración, altura MIDI y página; más el inicio de cada compás (para la regla de compases)."""
+        duración, altura MIDI y página; más el inicio de cada compás (para la regla de compases).
+        pitches: id → altura que suena (`notes.sounding_pitches`). Con ella, tiempos y duraciones salen del mapa
+        de tiempos y solo se pregunta a Verovio por las notas que falten: preguntar nota a nota recorre la obra
+        entera cada vez (minutos en una banda grande)."""
         with _lock, _c_numeric():
             tm = self.tk.renderToTimemap({"includeMeasures": True, "includeRests": False})
+            ends: dict[str, float] = {}
+            if pitches is not None:
+                for ev in tm:
+                    for nid in ev.get("off", []):
+                        ends[nid] = ev["tstamp"]
+            page_of = self._measure_pages() if pitches is not None else {}
             notes, measures, page, tempo = [], [], 1, None
             for ev in tm:
                 if ev.get("tempo") and tempo is None:
                     tempo = ev["tempo"]
                 if ev.get("measureOn"):
-                    page = self.tk.getPageWithElement(ev["measureOn"]) or page
-                    measures.append({"t": ev["tstamp"], "id": ev["measureOn"], "page": page})
+                    mid = ev["measureOn"]
+                    page = page_of.get(mid.split("-rend")[0]) or self.tk.getPageWithElement(mid) or page
+                    measures.append({"t": ev["tstamp"], "id": mid, "page": page})
                 for nid in ev.get("on", []):
-                    v = self.tk.getMIDIValuesForElement(nid)
+                    p = pitches.get(nid.split("-rend")[0]) if pitches is not None else None
+                    if p is not None and nid in ends:
+                        v = {"time": ev["tstamp"], "duration": ends[nid] - ev["tstamp"], "pitch": p}
+                    else:
+                        v = self.tk.getMIDIValuesForElement(nid)
                     if v and v.get("pitch", 0) > 0 and v.get("duration", 0) > 0:
                         notes.append({"id": nid, "t": v["time"], "d": v["duration"],
                                       "p": v["pitch"], "page": page})
         end = max((n["t"] + n["d"] for n in notes), default=0)
         return {"notes": notes, "measures": measures, "duration": end, "tempo": tempo}
+
+    def _measure_pages(self) -> dict[str, int]:
+        """id de cada compás → su página, de la maquetación (sin preguntar a Verovio compás a compás)."""
+        ids = re.findall(r'<measure\b[^>]*?xml:id="([^"]+)"', self.tk.getMEI())
+        out = {}
+        for n, systems in enumerate(self.layout_unlocked(), 1):
+            for s in systems:
+                for i in s:
+                    if i < len(ids):
+                        out[ids[i]] = n
+        return out
 
     def midi(self) -> bytes:
         with _lock, _c_numeric():
@@ -251,7 +284,13 @@ class Renderer:
         """Por página, sus sistemas; por sistema, el índice de sus compases (en el orden de la partitura)."""
         if self._layout is None:
             with _lock, _c_numeric():
-                mei = self.tk.getMEI({"scoreBased": False})
+                return self.layout_unlocked()
+        return self._layout
+
+    def layout_unlocked(self) -> list[list[list[int]]]:
+        """Lo mismo, para quien ya tiene el cerrojo de Verovio."""
+        if self._layout is None:
+            mei = self.tk.getMEI({"scoreBased": False})
             pages: list[list[list[int]]] = []
             i = -1
             for tag in re.findall(r"<(page|system|measure)\b", mei):
@@ -288,4 +327,6 @@ class Renderer:
             if self.omr and first:
                 _title_size(tk)
             svg = inline_glyphs(tk.renderToSVG(1))
-        return svg if first else _with_header(svg, n, self.opts)
+        svg = svg if first else _with_header(svg, n, self.opts)
+        self.edited[n] = svg
+        return svg

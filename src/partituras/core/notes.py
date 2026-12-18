@@ -138,6 +138,7 @@ class Patch:
     def __init__(self, root: ET.Element):
         self.root = root
         self.items: dict[tuple[int, int | None], ET.Element] = {}
+        self.shown: set[tuple[int, int]] = set()      # compases cuyo dibujo cambia (para redibujar sus páginas)
 
     def __bool__(self) -> bool:
         return bool(self.items)
@@ -159,8 +160,11 @@ class Patch:
             snap[list(snap).index(ms[key[1]])] = old
         self.items[(pi, None)] = snap
 
-    def swap(self) -> list[tuple[int, int]]:
-        """Pone lo guardado y guarda lo que había. Devuelve los compases afectados (mi = -1: toda la parte)."""
+    def swap(self, root: ET.Element | None = None) -> list[tuple[int, int]]:
+        """Pone lo guardado y guarda lo que había. Devuelve los compases afectados (mi = -1: toda la parte).
+        root: el árbol de ahora, si se ha vuelto a leer desde que se hizo el cambio (misma obra, otro objeto)."""
+        if root is not None:
+            self.root = root
         root, out = self.root, []
         parts = _parts(root)
         for (pi, mi), el in list(self.items.items()):
@@ -1270,6 +1274,37 @@ def _put_key(measure: ET.Element, fifths: int, staff) -> None:
 
 
 # ───────────────────────────── para la interfaz ─────────────────────────────
+
+def sounding_pitches(root: ET.Element) -> dict[str, int]:
+    """id de cada nota → altura MIDI que suena: la escrita más la transposición de la parte (como el MIDI de
+    Verovio); en percusión, la de su instrumento (midi-unpitched, que cuenta desde 1). Sirve para no preguntar a
+    Verovio nota a nota, que en una banda grande tarda minutos."""
+    unpitched: dict[str, dict[str, int]] = {}
+    for sp in root.iter("score-part"):
+        unpitched[sp.get("id")] = {mi.get("id"): _int(mi.findtext("midi-unpitched")) - 1
+                                   for mi in sp.findall("midi-instrument") if mi.findtext("midi-unpitched")}
+    out: dict[str, int] = {}
+    for part in _parts(root):
+        drums = unpitched.get(part.get("id"), {})
+        only = next(iter(drums.values())) if len(drums) == 1 else None
+        trans = 0
+        for m in part.findall("measure"):
+            for tr in m.iter("transpose"):
+                trans = _int(tr.findtext("chromatic")) + 12 * _int(tr.findtext("octave-change"))
+            for e in m.iter("note"):
+                nid = e.get("id")
+                if not nid:
+                    continue
+                p = pitch_of(e)
+                if p:
+                    out[nid] = midi(*p) + trans
+                elif e.find("unpitched") is not None:
+                    ins = e.find("instrument")
+                    v = drums.get(ins.get("id")) if ins is not None else only
+                    if v is not None and v >= 0:
+                        out[nid] = v
+    return out
+
 
 def info(root, nid: str) -> dict:
     pi, mi, el = locate(root, nid)

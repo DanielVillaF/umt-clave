@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 import threading
+from xml.etree import ElementTree as ET
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
@@ -32,6 +33,7 @@ from .core import (
 )
 from .core import annotations as ann
 from .core import instruments as inst
+from .core import notes as notes_engine
 from .core import settings
 from .core.system_theme import system_dark
 from .core.export import to_mxl
@@ -145,11 +147,18 @@ class Api:
         if doc.vrv_fmt == "musicxml":
             xml, parts = inst.apply(doc.musicxml(), self._overrides)
             doc.replace_musicxml(xml)
+            self._with_ids(doc)
             return parts
         parts = inst.analyze(doc.musicxml())
         for p in parts:
             p.program, p.channel, p.source = 0, 1, "por defecto"
         return parts
+
+    @staticmethod
+    def _with_ids(doc: Score) -> None:
+        """Un id en cada nota y cada compás antes de dibujar: es lo que dice qué nota se ha pulsado."""
+        if doc.vrv_fmt == "musicxml" and notes_engine.ensure_ids(doc.tree()):
+            doc.touched()
 
     @staticmethod
     def _outputs(ids: list[str]) -> list[dict]:
@@ -167,7 +176,16 @@ class Api:
     def playback(self) -> dict:
         if not self._renderer:
             return {"error": "La reproducción necesita una partitura con notas (no un PDF o una imagen)"}
-        data = self._renderer.playback()
+        relayout = self._renderer.stale
+        if relayout:                     # se han escrito notas: la maquetación y los tiempos de antes no valen
+            self._renderer = Renderer(self._doc)
+        doc, pitches = self._doc, None
+        if doc.vrv_fmt == "musicxml":
+            with doc.lock:
+                pitches = notes_engine.sounding_pitches(doc.tree())
+        data = self._renderer.playback(pitches)
+        if relayout:
+            data["meta"] = self._meta()
         data["midi"] = base64.b64encode(self._renderer.midi()).decode()
         return data
 
@@ -215,9 +233,18 @@ class Api:
     def _travel(self, step) -> dict:
         if not isinstance(self._doc, Score):
             return {"error": "No hay nada que deshacer"}
-        st = step(self._state())
+        st = step(self._state, self._dirty)
         if st is None:
             return {"error": "No hay nada que deshacer"}
+        if "patch" in st:                # un cambio de notas: se intercambian sus compases, sin releer la obra
+            doc, patch = self._doc, st["patch"]
+            self._dirty = st["dirty"]
+            with doc.lock:
+                patch.swap(doc.tree())
+                doc.touched()
+                out = self._redraw(patch.shown)
+            self._update_title()
+            return out
         self._restore(st)
         return self._meta()
 
@@ -229,6 +256,7 @@ class Api:
         before = self._state()
         try:
             self._doc.replace_musicxml(change(self._doc.musicxml()))
+            self._with_ids(self._doc)
             renderer = Renderer(self._doc)
         except EditError as e:
             self._restore(before)
@@ -281,12 +309,127 @@ class Api:
             out["ids"] = self._renderer.measure_ids()
         return out
 
+    # --- escribir notas -------------------------------------------------
+    def notes_begin(self) -> dict:
+        """Antes de escribir notas: la partitura tiene que ser MusicXML con ids (un ABC o un MEI se convierte,
+        sin perder nada de lo que se ve). Si ha hecho falta, la interfaz vuelve a cargar las páginas."""
+        doc = self._doc
+        if not isinstance(doc, Score) or not self._renderer:
+            return {"error": "Solo se pueden escribir notas en una partitura con notas (no en un PDF o una imagen)"}
+        if doc.vrv_fmt == "musicxml":
+            return {"ok": True}
+        try:
+            with doc.lock:
+                doc.replace_musicxml(doc.musicxml())
+                self._with_ids(doc)
+            self._renderer = Renderer(doc)
+        except (ValueError, RuntimeError, ET.ParseError) as e:
+            return {"error": f"No se pudo preparar la partitura para escribir notas: {e}"}
+        return {"ok": True, "meta": self._meta()}
+
+    def notes_end(self) -> dict:
+        """Al dejar de escribir: si se han escrito notas, se maqueta otra vez toda la obra."""
+        if not self._renderer or not self._renderer.stale:
+            return {"ok": True}
+        try:
+            self._renderer = Renderer(self._doc)
+        except RuntimeError as e:
+            return {"error": str(e)}
+        return {"ok": True, "meta": self._meta()}
+
+    def _redraw(self, changed) -> dict:
+        """Las páginas donde caen los compases cambiados, con la maquetación de antes. Si son muchas, o el
+        cambio afecta a toda una parte, se maqueta todo otra vez."""
+        r, doc = self._renderer, self._doc
+        base = {"dirty": self._dirty, "canUndo": self._history.can_undo, "canRedo": self._history.can_redo,
+                "patch": True}
+        pages = sorted({r.page_of(mi) for _, mi in changed if mi >= 0} - {0})
+        whole = any(mi < 0 for _, mi in changed)
+        if not whole and len(pages) <= 6:
+            try:
+                return {**base, "pages": [{"n": n, "svg": r.redraw_page(doc.tree(), n)} for n in pages]}
+            except (RuntimeError, IndexError) as e:
+                log.warning("redibujo rápido fallido, se maqueta todo: %s", e)
+        self._renderer = Renderer(doc)
+        return {**base, "meta": self._meta()}
+
+    def note_edit(self, op: str, args: dict | None = None) -> dict:
+        """Una operación sobre la nota elegida (ver core/notes.py). Devuelve las páginas redibujadas, la nota que
+        queda elegida y el cursor de escritura."""
+        N, doc = notes_engine, self._doc
+        if not isinstance(doc, Score) or not self._renderer or doc.vrv_fmt != "musicxml":
+            return {"error": "Solo se pueden escribir notas en una partitura con notas"}
+        a = dict(args or {})
+        nid = str(a.get("id") or "")
+        try:
+            with doc.lock:
+                root = doc.tree()
+                if op in ("next", "prev", "up", "down", "info"):          # moverse: no cambia nada
+                    sel = (nid if op == "info" else
+                           N.neighbor(root, nid, 1 if op == "next" else -1) if op in ("next", "prev") else
+                           N.chord_step(root, nid, 1 if op == "up" else -1))
+                    return {"select": sel, "info": N.info(root, sel) if sel else None}
+                patch = N.Patch(root)
+                try:
+                    res = self._note_op(N, root, op, a, nid, patch)
+                except Exception:
+                    if patch:
+                        patch.swap()                      # nada a medias
+                    raise
+                if not patch:
+                    return {"select": res.select, "cursor": res.cursor,
+                            "info": N.info(root, res.select) if res.select else None}
+                doc.touched()
+                patch.shown = set(res.changed)
+                self._history.push_patch(patch, self._dirty)
+                self._dirty = True
+                out = self._redraw(res.changed)
+                out.update(select=res.select, cursor=res.cursor,
+                           info=N.info(root, res.select) if res.select else None)
+        except N.NoteError as e:
+            return {"error": str(e)}
+        except (KeyError, ValueError, TypeError, IndexError) as e:
+            log.exception("note_edit %s %s", op, a)
+            return {"error": f"No se pudo cambiar la nota: {e}"}
+        self._update_title()
+        return out
+
+    @staticmethod
+    def _note_op(N, root, op: str, a: dict, nid: str, patch):
+        if op == "pitch":
+            return N.move_pitch(root, nid, str(a.get("how", "diatonic")), int(a.get("amount", 1)), patch)
+        if op == "alter":
+            return N.set_alter(root, nid, int(a["alter"]), patch)
+        if op == "respell":
+            return N.respell(root, nid, patch)
+        if op == "length":
+            return N.set_length(root, nid, str(a["type"]), int(a.get("dots", 0)), patch)
+        if op == "dot":
+            return N.toggle_dot(root, nid, patch)
+        if op == "rest":
+            return N.to_rest(root, nid, patch)
+        if op == "enter":
+            step = a.get("step")
+            if step is not None and str(step).upper() not in N.STEPS:
+                raise N.NoteError("Las notas se escriben con las letras A-G (La, Si, Do, Re, Mi, Fa, Sol)")
+            return N.enter(root, nid, str(step).upper() if step else None, str(a["type"]), int(a.get("dots", 0)),
+                           patch)
+        if op == "chord":
+            return N.add_to_chord(root, nid, step=str(a["step"]).upper() if a.get("step") else None,
+                                  interval=int(a["interval"]) if a.get("interval") else None, patch=patch)
+        if op == "transpose":
+            parts = a.get("parts")
+            return N.transpose(root, [int(p) for p in parts] if parts is not None else None, int(a["from"]),
+                               int(a["to"]), int(a["semitones"]), int(a["steps"]), patch)
+        raise N.NoteError(f"Operación desconocida: {op}")
+
     def clear_review_marks(self) -> dict:
         """Quita el color naranja/rojo que deja el reconocimiento en las notas a revisar."""
         if not isinstance(self._doc, Score) or self._doc.vrv_fmt != "musicxml":
             return {"error": "Esta partitura no tiene marcas de revisión"}
         self._remember()
         self._doc.replace_musicxml(clear_review_marks(self._doc.data))
+        self._with_ids(self._doc)
         self._renderer = Renderer(self._doc)
         self._dirty = True
         self._update_title()

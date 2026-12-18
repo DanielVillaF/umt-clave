@@ -260,3 +260,49 @@ def test_redraw_page_matches_ids(tmp_path):
     svg = r.redraw_page(tree, 1)
     assert f'id="{first}"' in svg
     assert Renderer(sc).pages >= 1
+
+
+def test_api_write_undo_mixed_with_measure_edits(tmp_path):
+    """Por la app: escribir redibuja solo su página; deshacer mezcla pasos de notas y de compases; al
+    reproducir se maqueta de nuevo; lo guardado lleva las notas nuevas."""
+    from partituras.app import Api
+
+    class Win:
+        title = ""
+    root = score(*([n("C") + n("D") + n("E") + n("F")] * 40))
+    for el in root.iter():
+        if el.tag in ("note", "measure"):
+            el.attrib.pop("id", None)                   # como un archivo cualquiera: sin ids
+    f = tmp_path / "x.musicxml"
+    f.write_text('<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode"))
+    api = Api()
+    api.bind(Win())
+    meta = api.open_path(str(f))
+    assert meta["pages"] and api.notes_begin()["ok"]
+    start = api._doc.musicxml()
+    tree = api._doc.tree()
+    first = tree.find("part").find("measure").find("note").get("id")
+    assert first and f'id="{first}"' in api.page(1)["svg"]          # el dibujo lleva los ids de las notas
+    r = api.note_edit("pitch", {"id": first, "how": "chromatic", "amount": 1})
+    assert r["select"] == first and r["info"]["pitch"] == "Do♯4" and r["dirty"]
+    assert [p["n"] for p in r["pages"]] == [1] and "meta" not in r     # solo su página
+    r = api.note_edit("length", {"id": first, "type": "half"})
+    assert "error" not in r and api.note_edit("next", {"id": first})["info"]["pitch"] == "Mi4"
+    assert "error" in api.note_edit("length", {"id": first, "type": "breve"})   # no cabe: no deja rastro
+    after_notes = api._doc.musicxml()
+    assert "error" not in api.clear_measures(["P1"], 39, 39)          # una edición de compases en medio
+    assert api.notes_begin()["ok"]
+    last = api._doc.tree().find("part").findall("measure")[0].findall("note")[-1].get("id")
+    api.note_edit("rest", {"id": last})
+    assert api.undo_score()["patch"]                                    # deshace la nota
+    assert "kind" in api.undo_score()                                   # deshace los compases (copia entera)
+    assert api._doc.musicxml() == after_notes
+    api.undo_score(); api.undo_score()
+    assert api._doc.musicxml() == start and not api.is_dirty()
+    api.redo_score()
+    assert api._doc.musicxml() != start
+    ev = api.playback()
+    assert ev["meta"] and ev["notes"]                                    # se maquetó de nuevo para sonar
+    assert "meta" not in api.playback()
+    assert api.save().get("saved")
+    assert "<alter>1</alter>" in f.read_text()
