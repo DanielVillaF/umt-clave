@@ -12,7 +12,12 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   Mayús+letra o Alt+número para hacer acordes y Supr para borrar. La nota suena con el instrumento de su parte. Una
   figura que no cabe en el compás sigue ligada en el siguiente. Tras cada cambio se rehacen las alteraciones, las barras
   de las corcheas y las ligaduras, y solo se redibuja la página tocada (en un cuarteto, una décima de segundo; en una
-  banda de 28 partes, algo más de medio segundo). Ctrl+Z deshace nota a nota, mezclado con lo demás.
+  banda de 28 partes, entre tres y cinco décimas: si el resto de la página no cambia, solo se mandan los compases
+  tocados). Ctrl+Z deshace nota a nota, mezclado con lo demás. Ctrl+C, Ctrl+X y Ctrl+V copian, cortan y pegan la nota
+  o el acorde elegido en el cursor.
+- Transportar (Editar > Transportar…, o desde la selección de compases): sube o baja un intervalo las notas, la armadura
+  y el cifrado de los acordes, de toda la obra o de una parte y unos compases. Si la armadura pasara de siete
+  alteraciones, se escribe la tonalidad equivalente. La percusión no se toca.
 
 ### Cambiado
 - Transcripción de audio: el modelo de pulso y compás, reentrenado con más obras que cambian de compás. En obras apartadas

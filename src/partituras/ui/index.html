@@ -1063,7 +1063,8 @@ const bars = {
     return [{ label: "Pasar a otra parte", sub: () => this.targets(), disabled: this.grid.parts.length < 2 },
       { label: "Cortar", kbd: "Ctrl+X", action: () => this.cut() }, { label: "Copiar", kbd: "Ctrl+C", action: () => this.copy() },
       { label: "Pegar aquí", kbd: "Ctrl+V", action: () => this.paste(), disabled: !this.clip },
-      { label: "Vaciar", kbd: "Supr", action: () => this.clear() }];
+      { label: "Vaciar", kbd: "Supr", action: () => this.clear() },
+      { label: "Transportar…", action: () => dialogs.transpose() }];
   },
   async pick(c) { if (await this.load()) { app.setTool("bars"); this.sel = this.span(c, c); this.paintAll(); } },
   step(dm, dp, extend) {
@@ -1091,7 +1092,7 @@ const bars = {
    elegida. La app redibuja solo la página tocada; al reproducir o al dejar la herramienta maqueta toda la obra. */
 const FIGS = { 1: "64th", 2: "32nd", 3: "16th", 4: "eighth", 5: "quarter", 6: "half", 7: "whole", 8: "breve" };
 const nt = {
-  sel: null, cur: null, info: null, fig: "quarter", dots: 0, stale: false, queue: Promise.resolve(), pending: 0,
+  sel: null, cur: null, info: null, fig: "quarter", dots: 0, stale: false, queue: Promise.resolve(), pending: 0, clip: null,
   on() { return app.tool === "notes" && app.doc?.kind === "score"; },
   reset() { this.sel = this.cur = this.info = null; this.stale = false; this.bar(); },
   async begin() {
@@ -1116,15 +1117,22 @@ const nt = {
   },
   async apply(r) {   // páginas redibujadas (o la obra entera, si el cambio llegaba lejos)
     if (r.meta) await app.show(r.meta, true);
-    else if (r.pages?.length) { this.stale = true; await Promise.all(r.pages.map(p => this.replace(p.n, p.svg))); }
+    else if (r.pages?.length) { this.stale = true; await Promise.all(r.pages.map(p => this.replace(p))); }
     if (app.doc && "dirty" in r) { app.doc.dirty = r.dirty; app.title(); }
   },
-  async replace(n, svg) {
-    const el = document.querySelector(`.page[data-n="${n}"]`), job = app.loaded.get(n);
+  async replace(p) {   // la página entera, o solo sus compases cambiados
+    const el = document.querySelector(`.page[data-n="${p.n}"]`), job = app.loaded.get(p.n);
     if (!el || !job) return;   // aún no se ha pedido: la app ya la sirve nueva
     await job;
-    el.querySelector(".content").innerHTML = svg; el._cells = null;
-    bars.paint(n); this.paint(n);
+    const c = el.querySelector(".content");
+    if (p.svg) c.innerHTML = p.svg;
+    else for (const m of p.measures) {
+      const old = c.querySelector(`[id="${CSS.escape(m.id)}"]`);
+      if (!old) { console.warn("compás no encontrado", m.id); continue; }
+      const doc = new DOMParser().parseFromString(`<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink">${m.svg}</svg>`, "image/svg+xml");
+      old.replaceWith(document.importNode(doc.documentElement.firstElementChild, true));
+    }
+    el._cells = null; bars.paint(p.n); this.paint(p.n);
   },
   find(id) { return id ? $("#atril").querySelector(`.content [id="${CSS.escape(id)}"]`) : null; },
   head(g) { return g.classList.contains("note") ? g.querySelector(".notehead") || g : g; },
@@ -1213,7 +1221,22 @@ const nt = {
       if (r) { this.dots = r.info?.dots ? 1 : 0; this.select(r.select, r.select, r.info); }
     } else { this.dots = this.dots ? 0 : 1; this.bar(); }
   },
-  async remove() { const r = await this.edit("rest"); if (r) this.select(r.select, r.select, r.info); },
+  async remove(whole = false) { const r = await this.edit("rest", { whole }); if (r) this.select(r.select, r.select, r.info); },
+  copy(cut = false) {   // la nota o el acorde elegido, con su figura (para pasajes enteros: copiar compases)
+    const i = this.info;
+    if (!this.sel || !i) return toast("Elige antes una nota o un silencio", { ms: 2500 });
+    if (!i.type) return toast("Un silencio de compás entero se copia con la herramienta de compases (S)", { err: true });
+    if (i.grace || i.tuplet) return toast("Las notas de adorno y de tresillo no se copian, por ahora", { err: true });
+    this.clip = { pitches: i.rest ? [] : i.pitches, type: i.type, dots: i.dots };
+    const what = i.rest ? "Silencio" : i.pitches.length > 1 ? "Acorde" : i.pitch;
+    if (cut) return this.remove(true).then(() => toast(`${what} cortado`, { detail: "Elige dónde y pulsa Ctrl+V.", ms: 2500 }));
+    toast(`${what} copiado`, { detail: "Elige dónde y pulsa Ctrl+V: se escribe en el cursor.", ms: 2500 });
+  },
+  async paste() {
+    if (!this.clip) return toast("No hay ninguna nota copiada", { err: true });
+    const r = await this.edit("paste", this.clip, this.cur);
+    if (r) { this.select(r.select, r.cursor || r.select, r.info); this.sound(r.info); this.reveal(this.cur); }
+  },
   async chord(a) { const r = await this.edit("chord", a); if (r) { this.select(r.select, this.cur, r.info); this.sound(r.info); } },
   async move(op) {   // ← → por la voz; Alt+↑ ↓ por el acorde
     const inChord = op === "up" || op === "down", from = inChord ? this.sel : this.cur;
@@ -1228,6 +1251,8 @@ const nt = {
     if (!this.on()) return false;
     const up = k === "arrowup", down = k === "arrowdown";
     if (ctrl) {
+      if (k === "c" || k === "x") { this.q(() => this.copy(k === "x")); return true; }
+      if (k === "v") { this.q(() => this.paste()); return true; }
       if (!up && !down) return false;
       this.q(() => this.pitch("octave", up ? 1 : -1)); return true;
     }
@@ -1599,6 +1624,7 @@ const menus = {
     T("notes", "Escribir notas", "N"), T("bars", "Seleccionar compases", "S"),
     ...(app.tool === "bars" && bars.sel ? bars.items() : []),
     { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: app.doc?.kind !== "score" },
+    { label: "Transportar…", action: () => dialogs.transpose(), disabled: app.doc?.kind !== "score" },
   ],
   ver: () => [
     { label: "Acercar", kbd: "Ctrl++", action: () => app.zoom(+0.15), disabled: !app.doc },
@@ -1746,6 +1772,49 @@ const dialogs = {
     });
     d.showModal(); $("#swA", d).focus();
   },
+  /* Transportar: notas, armaduras y cifrado de acordes, de toda la obra o de unas partes y compases */
+  async transpose(prev = null) {
+    if (app.doc?.kind !== "score") return;
+    const o = await app.api.score_outline();
+    if (o.error) return toast(o.error, { err: true });
+    const nums = o.measures.map((n, i) => n === "" ? String(i + 1) : n), s = bars.sel;
+    const p = prev || { part: s && s.p0 === s.p1 ? String(s.p0) : "all", from: s ? s.m0 : 0, to: s ? s.m1 : nums.length - 1, iv: "2,1", dir: "1" };
+    const IV = [["1,1", "Segunda menor (medio tono)"], ["2,1", "Segunda mayor (un tono)"], ["3,2", "Tercera menor"], ["4,2", "Tercera mayor"],
+      ["5,3", "Cuarta justa"], ["6,3", "Cuarta aumentada"], ["6,4", "Quinta disminuida"], ["7,4", "Quinta justa"], ["8,5", "Sexta menor"],
+      ["9,5", "Sexta mayor"], ["10,6", "Séptima menor"], ["11,6", "Séptima mayor"], ["12,7", "Octava"]];
+    const opt = (v, cur, label) => `<option value="${esc(String(v))}"${String(v) === String(cur) ? " selected" : ""}>${esc(label)}</option>`;
+    const d = document.createElement("dialog"); d.className = "dlg";
+    d.innerHTML = `<h2>Transportar</h2>
+      <p>Sube o baja las notas, la armadura y el cifrado de los acordes. Si la armadura nueva pasara de siete alteraciones, se escribe la tonalidad equivalente.</p>
+      <div class="form">
+        <label for="trIv">Intervalo</label><select id="trIv">${IV.map(([v, l]) => opt(v, p.iv, l)).join("")}</select>
+        <label for="trDir">Hacia</label><select id="trDir">${opt(1, p.dir, "Arriba")}${opt(-1, p.dir, "Abajo")}</select>
+        <label for="trPart">Partes</label><select id="trPart">${opt("all", p.part, "Todas")}${o.parts.map((x, i) => opt(i, p.part, x.name || `Parte ${i + 1}`)).join("")}</select>
+        <label for="trFrom">Compases</label><div class="row"><select id="trFrom">${nums.map((n, i) => opt(i, p.from, n)).join("")}</select><span>a</span><select id="trTo">${nums.map((n, i) => opt(i, p.to, n)).join("")}</select></div>
+      </div>
+      <p class="g-note">La percusión no se transporta. Ctrl+Z lo deshace.</p>
+      <footer><button class="btn" data-id="cancel">Cancelar</button><button class="btn solid" data-id="ok">Transportar</button></footer>`;
+    document.body.append(d);
+    d.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) d.close(b.dataset.id); });
+    d.addEventListener("close", async () => {
+      const v = { iv: $("#trIv", d).value, dir: $("#trDir", d).value, part: $("#trPart", d).value, from: +$("#trFrom", d).value, to: +$("#trTo", d).value };
+      d.remove();
+      if (d.returnValue !== "ok") return;
+      if (v.to < v.from) { toast("El último compás no puede ir antes del primero", { err: true }); return this.transpose(v); }
+      const begin = await app.api.notes_begin();
+      if (begin.error) return toast(begin.error, { err: true });
+      if (begin.meta) await app.show(begin.meta, true);
+      const [semi, steps] = v.iv.split(",").map(Number), sign = +v.dir;
+      app.busy("Transportando…");
+      const r = await app.api.note_edit("transpose", { parts: v.part === "all" ? null : [+v.part], from: v.from, to: v.to, semitones: sign * semi, steps: sign * steps });
+      if (r.error) return toast(r.error, { err: true });
+      await nt.apply(r); ink.scoreChanged();
+      if (nt.on() && nt.sel) nt.q(() => nt.pick(nt.sel, true));
+      const label = IV.find(x => x[0] === v.iv)[1].replace(/ \(.*\)/, "").toLowerCase();
+      toast(`Transportado una ${label} ${sign > 0 ? "arriba" : "abajo"}`, { detail: "Ctrl+Z para deshacerlo. Guárdalo con Ctrl+S." });
+    });
+    d.showModal(); $("#trIv", d).focus();
+  },
   shortcuts() {
     const rows = r => `<table>${r.map(([k, v]) => `<tr><td>${k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</td><td>${v}</td></tr>`).join("")}</table>`;
     this.info("Atajos de teclado", `<div class="cols">${rows([
@@ -1758,7 +1827,8 @@ const dialogs = {
       <h3>Escribir notas (N): pulsa una nota o un silencio</h3><div class="cols">${rows([
       ["A-G", "Escribir esa nota (C = Do, D = Re… A = La, B = Si)"], ["0", "Escribir un silencio"],
       ["3 4 5 6 7", "Semicorchea, corchea, negra, blanca, redonda"], [".", "Puntillo"], ["← →", "Nota anterior / siguiente"],
-      ["Supr", "Borrar (queda silencio)"], ["Esc", "Soltar la nota elegida"]])}${rows([
+      ["Supr", "Borrar (queda silencio)"], ["Ctrl+C Ctrl+X", "Copiar · cortar la nota o el acorde"], ["Ctrl+V", "Pegarlo en el cursor"],
+      ["Esc", "Soltar la nota elegida"]])}${rows([
       ["↑ ↓", "Medio tono arriba / abajo"], ["Mayús+↑ ↓", "Un grado de la escala"], ["Ctrl+↑ ↓", "Una octava"],
       ["+ − =", "Sostenido · bemol · becuadro"], ["J", "La misma nota con otro nombre (Do♯ / Re♭)"],
       ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ ↓", "Moverse por el acorde"]])}</div>`, true);
@@ -2339,6 +2409,7 @@ const app = {
     await nt.queue;
     if (!nt.stale || !this.doc) return true;
     nt.stale = false;
+    if (this.doc.pages.length > 6) this.busy("Colocando lo escrito en toda la partitura…");
     const r = await this.api.notes_end();
     if (r.error) { toast(r.error, { err: true }); return false; }
     if (r.meta) await this.show(r.meta, true);

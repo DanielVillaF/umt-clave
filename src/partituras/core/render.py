@@ -184,6 +184,38 @@ def _measure_header(opts: dict) -> tuple[int, str | None]:
     return first_y["auto"] - first_y["none"], head
 
 
+_MEASURE = re.compile(r'^([ \t]*)<g id="([^"]+)" class="measure\b[^"]*"[^>]*>.*?^\1</g>', re.M | re.S)
+_ID_ATTR = re.compile(r' id="([^"]+)"')
+_TOKEN = re.compile(r"[a-z][a-z0-9]{4,9}")
+
+
+def page_delta(old: str, new: str) -> list[tuple[str, str]] | None:
+    """Los compases que cambian entre dos dibujos de la misma página, si todo lo demás queda igual (mismos
+    compases, mismo sitio): [(id, svg del compás)]. None si hay que mandar la página entera. Verovio pone ids al
+    azar a lo que no viene del archivo: no cuentan al comparar."""
+    ma, mb = list(_MEASURE.finditer(old)), list(_MEASURE.finditer(new))
+    if not mb or [m.group(2) for m in ma] != [m.group(2) for m in mb]:
+        return None
+
+    def outside(text, ms):
+        parts, last = [], 0
+        for m in ms:
+            parts.append(text[last:m.start()])
+            last = m.end()
+        parts.append(text[last:])
+        return "".join(parts)
+
+    ids = set(_ID_ATTR.findall(outside(old, ma))) | set(_ID_ATTR.findall(outside(new, mb)))
+    norm = lambda s: _TOKEN.sub(lambda m: "#" if m.group(0) in ids else m.group(0), _ID_ATTR.sub("", s))  # noqa: E731
+    if norm(outside(old, ma)) != norm(outside(new, mb)):
+        return None                                   # otro alto del sistema, otra cabecera…: la página entera
+    out = [(b.group(2), b.group(0)) for a, b in zip(ma, mb)
+           if _ID_ATTR.sub("", a.group(0)) != _ID_ATTR.sub("", b.group(0))]
+    if sum(len(s) for _, s in out) > len(new) // 2:
+        return None                                   # cambia casi todo: sale más a cuenta la página entera
+    return out
+
+
 class Renderer:
     def __init__(self, score: Score, transpose: str = ""):
         self.score = score

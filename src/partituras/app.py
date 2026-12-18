@@ -37,6 +37,7 @@ from .core import notes as notes_engine
 from .core import settings
 from .core.system_theme import system_dark
 from .core.export import to_mxl
+from .core.render import page_delta
 from .core.formats import INPUT
 from .core.history import History
 from .core import transcribe as tr
@@ -347,7 +348,16 @@ class Api:
         whole = any(mi < 0 for _, mi in changed)
         if not whole and len(pages) <= 6:
             try:
-                return {**base, "pages": [{"n": n, "svg": r.redraw_page(doc.tree(), n)} for n in pages]}
+                out = []
+                for n in pages:
+                    old = r.edited.get(n)
+                    svg = r.redraw_page(doc.tree(), n)
+                    delta = page_delta(old, svg) if old else None
+                    # con la página ya redibujada antes, basta con mandar sus compases cambiados (en una banda,
+                    # un compás son decenas de KB y la página entera, cientos)
+                    out.append({"n": n, "measures": [{"id": i, "svg": s} for i, s in delta]} if delta is not None
+                               else {"n": n, "svg": svg})
+                return {**base, "pages": out}
             except (RuntimeError, IndexError) as e:
                 log.warning("redibujo rápido fallido, se maqueta todo: %s", e)
         self._renderer = Renderer(doc)
@@ -407,13 +417,18 @@ class Api:
         if op == "dot":
             return N.toggle_dot(root, nid, patch)
         if op == "rest":
-            return N.to_rest(root, nid, patch)
+            return N.to_rest(root, nid, patch, whole=bool(a.get("whole")))
         if op == "enter":
             step = a.get("step")
             if step is not None and str(step).upper() not in N.STEPS:
                 raise N.NoteError("Las notas se escriben con las letras A-G (La, Si, Do, Re, Mi, Fa, Sol)")
             return N.enter(root, nid, str(step).upper() if step else None, str(a["type"]), int(a.get("dots", 0)),
                            patch)
+        if op == "paste":                     # lo copiado (nota, acorde o silencio) en el cursor
+            pitches = [(str(s).upper(), int(al), int(o)) for s, al, o in a.get("pitches") or []]
+            if any(s not in N.STEPS for s, _, _ in pitches):
+                raise N.NoteError("Lo copiado no es una nota")
+            return N.enter(root, nid, None, str(a["type"]), int(a.get("dots", 0)), patch, pitches=pitches)
         if op == "chord":
             return N.add_to_chord(root, nid, step=str(a["step"]).upper() if a.get("step") else None,
                                   interval=int(a["interval"]) if a.get("interval") else None, patch=patch)

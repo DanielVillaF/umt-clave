@@ -333,3 +333,22 @@ def test_a_note_that_needs_two_figures_is_split_and_tied():
     cur = N.enter(root, ids(root)[0], "C", "half", 0, N.Patch(root)).cursor
     r = N.enter(root, cur, "E", "whole", 0, N.Patch(root))
     assert seq(root) == ["C5:half", "E5:half"] and r.cursor is None
+
+
+def test_paste_a_chord_at_the_cursor():
+    root = score(n("C") + n("E", chord=True) + n("G", chord=True) + n("D") + n("E") + n("F"), MREST.format(d=8))
+    i = N.info(root, ids(root)[0])
+    assert i["pitches"] == [["C", 0, 4], ["E", 0, 4], ["G", 0, 4]]
+    r = N.enter(root, ids(root)[3], None, "half", 0, N.Patch(root), pitches=i["pitches"])    # sobre el Re
+    assert seq(root) == ["C4:quarter", "+E4:quarter", "+G4:quarter", "C4:half", "+E4:half", "+G4:half", "F4:quarter"]
+    N.enter(root, ids(root)[6], None, "half", 0, N.Patch(root), pitches=i["pitches"])        # no cabe: sigue ligado
+    assert seq(root, 1)[:3] == ["C4:quarter", "+E4:quarter", "+G4:quarter"]
+    assert all(e.find("tie").get("type") == "stop" for e in notes_of(root, 1)[:3])
+    N.enter(root, ids(root, 1)[-1], None, "quarter", 0, N.Patch(root), pitches=[])          # silencio
+    assert voice_total(root, 1) == 4
+
+
+def test_cut_turns_the_whole_chord_into_a_rest():
+    root = score(n("C") + n("E", chord=True) + n("D") + n("E") + n("F"))
+    N.to_rest(root, ids(root)[1], N.Patch(root), whole=True)
+    assert seq(root) == ["r:quarter", "D4:quarter", "E4:quarter", "F4:quarter"]
