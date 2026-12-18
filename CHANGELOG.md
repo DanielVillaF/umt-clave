@@ -18,8 +18,9 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - PDF exportado de un editor: compases aditivos (3+2/8) y partituras sin cifra de compás (se deduce y no se dibuja).
 - En los compases irregulares, las corcheas se unen en sus grupos (2+2+3 en un 7/8…), los que mejor encajan con las figuras.
 - Transcripción de audio: un modelo nuevo detecta el pulso y el compás: 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8, 6/4, 3/2 y los
-  irregulares. En obras apartadas acierta el compás exacto en el 52 % de los habituales (antes, 11 %) y el 72 % si se cuentan
-  los que suenan igual, como 2/4 y 4/4; en canciones con batería, el 75 % y el 89 %. Irregulares, 70 % (antes, ninguno).
+  irregulares. En obras apartadas acierta el compás exacto en el 56 % de los habituales (antes, 11 %) y el 75 % si se cuentan
+  los que suenan igual, como 2/4 y 4/4; en canciones con batería, el 81 % y el 92 %; en valses, el 82 %. Irregulares, 73 %
+  (antes, ninguno). En 13 grabaciones reales, el vals sale en 3/4 y las 12 de pop, rock y banda en 4/4 o 2/2.
 - «Automático, con cambios de compás», para obras que cambian de compás.
 - Al transcribir audio se pueden elegir a mano todos los compases, también 3/8, 6/4, 3/2 y los irregulares.
 ### Cambiado
