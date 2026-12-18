@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import copy
 import locale
 import re
 import threading
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import verovio
 
@@ -61,6 +63,127 @@ def _c_numeric():
         locale.setlocale(locale.LC_NUMERIC, prev)
 
 
+def _title_size(tk) -> None:
+    """Verovio ignora el tamaño de letra de los <credit> de MusicXML: el título saldría como texto
+    normal. Se agranda en el MEI interno (rend @fontsize) y se recarga. Se llama dentro de _lock."""
+    mei = tk.getMEI()
+    head = re.search(r"<pgHead\b.*?</pgHead>", mei, re.S)
+    if not head:
+        return
+    new = re.sub(r'<rend (?=[^>]*halign="center")(?![^>]*fontsize)', '<rend fontsize="x-large" ',
+                 head.group(0), count=1)
+    if new != head.group(0):
+        tk.setInputFrom("mei")
+        tk.loadData(mei[:head.start()] + new + mei[head.end():])
+
+
+# Lo que rige al empezar un compás y hay que repetir al dibujar una página suelta
+_STATE = ("divisions", "key", "time", "staves", "part-symbol", "instruments", "clef", "staff-details", "transpose")
+_NOT_ON_LATER_PAGES = ("credit", "work", "movement-number", "movement-title", "identification", "defaults")
+
+
+def page_score(root: ET.Element, systems: list[list[int]], first: bool) -> str:
+    """Una partitura con solo los compases de una página y un salto de sistema donde empieza cada uno."""
+    out = ET.Element(root.tag, root.attrib)
+    for el in root:
+        if el.tag == "part" or (not first and el.tag in _NOT_ON_LATER_PAGES):
+            continue
+        if el.tag == "part-list" and not first:      # los sistemas que no son el primero llevan el nombre abreviado
+            el = copy.deepcopy(el)
+            for sp in el.iter("score-part"):
+                ab, name = sp.find("part-abbreviation"), sp.find("part-name")
+                if ab is not None and name is not None:
+                    name.text = ab.text
+        out.append(el)
+    index = [i for s in systems for i in s]
+    starts = {s[0] for s in systems[1:]}
+    lo = index[0]
+    order = {t: k for k, t in enumerate(_STATE)}
+    for part in root.findall("part"):
+        measures = part.findall("measure")
+        new = ET.SubElement(out, "part", part.attrib)
+        state: dict = {}
+        for m in measures[:lo]:
+            for at in m.iter("attributes"):
+                for c in at:
+                    if c.tag in order:
+                        state[(c.tag, c.get("number"))] = c
+        for i in index:
+            if i >= len(measures):
+                break
+            m = copy.copy(measures[i])          # superficial: los hijos se comparten, no se tocan
+            m[:] = [c for c in measures[i] if c.tag != "print"]
+            if i in starts:
+                m.insert(0, ET.Element("print", {"new-system": "yes"}))
+            if i == lo and state:
+                at = m.find("attributes")
+                have = {(c.tag, c.get("number")) for c in at} if at is not None else set()
+                at = copy.deepcopy(at) if at is not None else ET.Element("attributes")
+                for key, c in state.items():
+                    if key not in have:
+                        c = copy.deepcopy(c)
+                        if c.tag == "time":
+                            c.set("print-object", "no")       # la cifra solo se escribe cuando cambia
+                        at.append(c)
+                at[:] = sorted(at, key=lambda c: order.get(c.tag, -1))
+                old = m.find("attributes")
+                if old is not None:
+                    m[list(m).index(old)] = at
+                else:
+                    m.insert(1 if i in starts else 0, at)
+            new.append(m)
+    return ET.tostring(out, encoding="unicode")
+
+
+_header: dict = {}
+
+
+def _with_header(svg: str, n: int, opts: dict) -> str:
+    """Una página suelta se dibuja sin cabecera: se baja lo que ocupa la cabecera de las páginas que no son la
+    primera (siempre lo mismo) y se le pone su número, para que quede igual que en la obra entera."""
+    key = (opts.get("pageMarginTop"), opts.get("scale"))
+    if key not in _header:
+        _header[key] = _measure_header(opts)
+    shift, head = _header[key]
+    if head is None:
+        return svg
+    head = re.sub(r'(class="num">.*?<tspan[^>]*>)\d+(</tspan>)', lambda m: f"{m.group(1)}{n}{m.group(2)}", head,
+                  count=1, flags=re.S)
+    m = re.search(r'<g class="page-margin" transform="translate\((-?\d+), (-?\d+)\)">', svg)
+    if not m:
+        return svg
+    start = m.end()
+    end = svg.rindex("</g>", 0, svg.rindex("</svg>", 0, svg.rindex("</svg>")))
+    return (svg[:start] + f'<g transform="translate(0, {shift})">' + svg[start:end] + "</g>" + head
+            + svg[end:])
+
+
+def _measure_header(opts: dict) -> tuple[int, str | None]:
+    """Cuánto baja la música la cabecera de la página 2 y cómo es esa cabecera, con una partitura mínima."""
+    xml = ('<score-partwise version="4.0"><part-list><score-part id="P1"><part-name/></score-part></part-list>'
+           '<part id="P1">' + "".join(
+               f'<measure number="{k}">{"<print new-page=\"yes\"/>" if k == 2 else ""}<attributes><divisions>1'
+               '</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line>'
+               '</clef></attributes><note><rest measure="yes"/><duration>4</duration></note></measure>'
+               for k in (1, 2)) + "</part></score-partwise>")
+    first_y = {}
+    head = None
+    for hdr in ("auto", "none"):
+        tk = verovio.toolkit(False)
+        tk.setResourcePath(RESOURCES)
+        tk.setOptions({**opts, "breaks": "encoded", "header": hdr})
+        tk.setInputFrom("musicxml")
+        with _lock, _c_numeric():
+            tk.loadData(xml)
+            svg = inline_glyphs(tk.renderToSVG(2)) if tk.getPageCount() >= 2 else ""
+        y = re.search(r'class="staff"[^>]*>\s*<path d="M-?\d+ (-?\d+)', svg)
+        first_y[hdr] = int(y.group(1)) if y else 0
+        if hdr == "auto":
+            g = re.search(r'<g id="[^"]*" class="pgHead[^"]*">.*?</text>\s*</g>', svg, re.S)
+            head = g.group(0) if g else None
+    return first_y["auto"] - first_y["none"], head
+
+
 class Renderer:
     def __init__(self, score: Score, transpose: str = ""):
         self.score = score
@@ -74,6 +197,8 @@ class Renderer:
             opts.update(breaks="encoded", justifyVertically=True)
         if transpose:
             opts["transpose"] = transpose  # p. ej. "M2", "-m3", "Bb"
+        self.opts, self.omr = opts, omr
+        self._layout: list[list[list[int]]] | None = None
         self.tk.setOptions(opts)
         self.tk.setInputFrom(score.vrv_fmt)
         with _lock, _c_numeric():
@@ -84,17 +209,7 @@ class Renderer:
         self.pages = self.tk.getPageCount()
 
     def _title_size(self) -> None:
-        """Verovio ignora el tamaño de letra de los <credit> de MusicXML: el título saldría como texto
-        normal. Se agranda en el MEI interno (rend @fontsize) y se recarga. Se llama dentro de _lock."""
-        mei = self.tk.getMEI()
-        head = re.search(r"<pgHead\b.*?</pgHead>", mei, re.S)
-        if not head:
-            return
-        new = re.sub(r'<rend (?=[^>]*halign="center")(?![^>]*fontsize)', '<rend fontsize="x-large" ',
-                     head.group(0), count=1)
-        if new != head.group(0):
-            self.tk.setInputFrom("mei")
-            self.tk.loadData(mei[:head.start()] + new + mei[head.end():])
+        _title_size(self.tk)
 
     def svg(self, page: int) -> str:
         with _lock, _c_numeric():
@@ -131,3 +246,46 @@ class Renderer:
     def mei(self) -> str:
         with _lock, _c_numeric():
             return self.tk.getMEI()
+
+    def layout(self) -> list[list[list[int]]]:
+        """Por página, sus sistemas; por sistema, el índice de sus compases (en el orden de la partitura)."""
+        if self._layout is None:
+            with _lock, _c_numeric():
+                mei = self.tk.getMEI({"scoreBased": False})
+            pages: list[list[list[int]]] = []
+            i = -1
+            for tag in re.findall(r"<(page|system|measure)\b", mei):
+                if tag == "page":
+                    pages.append([])
+                elif tag == "system":
+                    pages[-1].append([])
+                else:
+                    i += 1
+                    pages[-1][-1].append(i)
+            self._layout = pages
+        return self._layout
+
+    def page_of(self, measure: int) -> int:
+        for n, systems in enumerate(self.layout(), 1):
+            if any(measure in s for s in systems):
+                return n
+        return 0
+
+    def redraw_page(self, root: ET.Element, n: int) -> str:
+        """La página n otra vez, con lo que haya cambiado en `root`, sin volver a maquetar toda la obra: se dibuja
+        una partitura que solo tiene los compases de esa página, con los mismos sistemas. En una banda de 28
+        partes, 0,3 s en vez de 3 s."""
+        systems = self.layout()[n - 1]
+        first = n == 1
+        xml = page_score(root, systems, first)
+        tk = verovio.toolkit(False)
+        tk.setResourcePath(RESOURCES)
+        tk.setOptions({**self.opts, "breaks": "encoded", "header": "auto" if first else "none"})
+        tk.setInputFrom("musicxml")
+        with _lock, _c_numeric():
+            if not tk.loadData(xml):
+                raise RuntimeError("Verovio no pudo dibujar la página")
+            if self.omr and first:
+                _title_size(tk)
+            svg = inline_glyphs(tk.renderToSVG(1))
+        return svg if first else _with_header(svg, n, self.opts)

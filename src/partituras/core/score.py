@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import contextlib
 import io
+import threading
 import zipfile
-from dataclasses import dataclass, field
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -18,19 +18,56 @@ class LoadError(RuntimeError):
     pass
 
 
-@dataclass
+XML_HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n'
+
+
 class Score:
-    name: str
-    source_fmt: str
-    data: str
-    vrv_fmt: str  # musicxml | mei | abc | humdrum
-    _musicxml: str | None = field(default=None, repr=False)
+    """`data` es el texto; al escribir notas se trabaja sobre el árbol (`tree()`), que se vuelve a escribir
+    como texto solo cuando alguien lo pide: en una banda grande, leer y escribir el MusicXML cuesta 0,6 s."""
+
+    def __init__(self, name: str, source_fmt: str, data: str, vrv_fmt: str, _musicxml: str | None = None):
+        self.name, self.source_fmt, self.vrv_fmt = name, source_fmt, vrv_fmt  # vrv_fmt: musicxml | mei | abc | humdrum
+        self._data, self._musicxml = data, _musicxml
+        self._tree: ET.Element | None = None
+        self._stale = False               # el árbol tiene cambios que el texto aún no
+        self.lock = threading.RLock()     # el árbol se cambia y se escribe desde hilos distintos
+
+    def __repr__(self) -> str:
+        return f"Score(name={self.name!r}, source_fmt={self.source_fmt!r}, vrv_fmt={self.vrv_fmt!r})"
+
+    @property
+    def data(self) -> str:
+        if self._stale:
+            with self.lock:
+                if self._stale:
+                    self._data = XML_HEAD + ET.tostring(self._tree, encoding="unicode")
+                    self._musicxml, self._stale = self._data, False
+        return self._data
+
+    @data.setter
+    def data(self, text: str) -> None:
+        with self.lock:
+            self._data, self._tree, self._stale = text, None, False
+
+    def tree(self) -> ET.Element:
+        """El MusicXML como árbol, para cambiarlo en el sitio (después hay que llamar a `touched()`)."""
+        with self.lock:
+            if self._tree is None:
+                if self.vrv_fmt != "musicxml":
+                    self.replace_musicxml(self.musicxml())
+                self._tree = ET.fromstring(self.data.encode("utf-8"))
+            return self._tree
+
+    def touched(self) -> None:
+        self._stale = True
 
     def replace_musicxml(self, xml: str) -> None:
         """Tras una edición (p. ej. de tempo) la partitura pasa a ser MusicXML."""
         self.data, self.vrv_fmt, self._musicxml = xml, "musicxml", xml
 
     def musicxml(self) -> str:
+        if self._stale:
+            return self.data
         if self._musicxml is None:
             if self.vrv_fmt == "musicxml":
                 self._musicxml = self.data
