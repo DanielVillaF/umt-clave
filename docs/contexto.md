@@ -161,8 +161,10 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      (`notes_end`). Medido en la interfaz: 0,1 s por tecla en un cuarteto, 0,3-0,5 s en la banda; reproducir tras escribir,
      ~7 s en la banda (2,6 s son `renderToTimemap` de Verovio). Probado con 1.500 ediciones al azar en 4 obras del corpus:
      ninguna voz cambia de duración, ids únicos, deshacer todo devuelve el original exacto y music21 lo lee.
-     Límites conocidos: tresillos y notas de adorno solo cambian de altura; alargar una nota ya escrita no pasa de
-     compás (escribir una nueva sí, ligada); la percusión no se escribe aún.
+     Límites conocidos: tresillos y notas de adorno solo cambian de altura; en el último compás una figura
+     que no cabe da aviso (antes, pasa ligada al siguiente); la percusión no se escribe aún. Cada operación tiene que
+     apuntar en el `Patch` todo compás que toque, también los vecinos que revisan las ligaduras (`_touch_ties`): lo
+     vigila `test_every_operation_undoes_and_redoes_exactly`.
    - Siguientes etapas de la 2.0 (ver el mapa): no empezar la 2 sin la opinión de Daniel sobre la 1.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.

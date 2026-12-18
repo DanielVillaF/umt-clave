@@ -979,9 +979,22 @@ def _resize(bar: Bar, key, i: int, d: F) -> Ev:
 
 
 def set_length(root, nid: str, type_: str, dots: int, patch: Patch) -> Result:
-    """Cambia la figura de la nota (o el acorde o el silencio)."""
+    """Cambia la figura de la nota (o el acorde o el silencio). Si ya no cabe en el compás, se escribe de nuevo en
+    su sitio como al teclearla: lo que cabe, y el resto ligado en el compás siguiente."""
     d = length_of(type_, dots)
-    pi, mi, _ = locate(root, nid)
+    pi, mi, el = locate(root, nid)
+    probe = Bar(root, pi, mi)
+    key, i = probe.find(el)
+    ev = probe.voices[key][i]
+    last_bar = mi + 1 >= len(probe.part.findall("measure"))
+    if el.find("grace") is None and not ev.tuplet and not last_bar and ev.start + d > probe.end(key) and not any(
+            e.tuplet for e in probe.voices[key][i + 1:]):
+        pitches = [pitch_of(e) for e in ev.pitched]
+        if ev.els and (ev.rest or pitches) and len(pitches) == len([e for e in ev.els if e.find("rest") is None]):
+            first = ev.els[0].get("id")
+            res = enter(root, first, None, type_, dots, patch, pitches=pitches)
+            res.select = first
+            return res
     patch.measure(pi, mi)
     _ensure_div(root, pi, mi, [d], patch)
     bar, el, key, i = _bar_for(root, nid)
@@ -1213,6 +1226,7 @@ def add_to_chord(root, nid: str, step: str | None = None, interval: int | None =
     _put_pitch(n, *new)
     ev.els.append(n)
     res = Result(select=n.get("id"))
+    _touch_ties(root, pi, mi, patch, res)       # se revisan las ligaduras de los compases vecinos
     _finish(bar, [key], True, res)
     return res
 

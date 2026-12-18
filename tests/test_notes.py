@@ -288,7 +288,8 @@ def test_api_write_undo_mixed_with_measure_edits(tmp_path):
     assert [p["n"] for p in r["pages"]] == [1] and "meta" not in r     # solo su página
     r = api.note_edit("length", {"id": first, "type": "half"})
     assert "error" not in r and api.note_edit("next", {"id": first})["info"]["pitch"] == "Mi4"
-    assert "error" in api.note_edit("length", {"id": first, "type": "breve"})   # no cabe: no deja rastro
+    tail = tree.find("part").findall("measure")[-1].findall("note")[-1].get("id")
+    assert "error" in api.note_edit("length", {"id": tail, "type": "breve"})    # fin de la obra: no deja rastro
     after_notes = api._doc.musicxml()
     assert "error" not in api.clear_measures(["P1"], 39, 39)          # una edición de compases en medio
     assert api.notes_begin()["ok"]
@@ -352,3 +353,42 @@ def test_cut_turns_the_whole_chord_into_a_rest():
     root = score(n("C") + n("E", chord=True) + n("D") + n("E") + n("F"))
     N.to_rest(root, ids(root)[1], N.Patch(root), whole=True)
     assert seq(root) == ["r:quarter", "D4:quarter", "E4:quarter", "F4:quarter"]
+
+
+def test_lengthening_past_the_barline_ties_into_the_next_bar():
+    root = score(n("C") + n("D") + n("E") + n("F"), n("G", d=8))
+    last = ids(root)[3]
+    r = N.set_length(root, last, "half", 0, N.Patch(root))
+    assert r.select == last
+    assert seq(root) == ["C4:quarter", "D4:quarter", "E4:quarter", "F4:quarter"]
+    assert seq(root, 1) == ["F4:quarter", "r:quarter", "r:half"]
+    assert notes_of(root)[3].find("tie").get("type") == "start"
+
+
+def test_every_operation_undoes_and_redoes_exactly():
+    """Con notas ligadas entre compases (y una ligadura rota de antes, que las reglas arreglan al pasar), cada
+    operación deshecha deja la partitura idéntica, y rehecha, igual que tras hacerla."""
+    a = n("E").replace("<voice>", '<tie type="start"/><voice>')
+    b = n("E").replace("<voice>", '<tie type="stop"/><voice>')
+    broken = n("A", d=8).replace("<voice>", '<tie type="start"/><voice>')    # en el compás vecino, no liga con nada
+    def fresh():
+        return score(n("C") + n("D") + n("E") + a, b + n("F") + n("G") + n("A"), broken)
+    ops = [lambda r, p: N.add_to_chord(r, ids(r, 1)[1], interval=3, patch=p),
+           lambda r, p: N.set_length(r, ids(r, 1)[1], "half", 0, p),
+           lambda r, p: N.set_length(r, ids(r)[3], "half", 0, p),             # pasa de compás: ligada
+           lambda r, p: N.to_rest(r, ids(r, 1)[0], p),
+           lambda r, p: N.enter(r, ids(r, 1)[2], "B", "whole", 0, p),
+           lambda r, p: N.move_pitch(r, ids(r)[3], "chromatic", 1, p),
+           lambda r, p: N.respell(r, ids(r)[0], p),
+           lambda r, p: N.transpose(r, None, 0, 1, 7, 4, p),
+           lambda r, p: N.enter(r, ids(r)[0], None, "16th", 0, p, pitches=[("C", 1, 4), ("E", 0, 4)])]
+    for k, op in enumerate(ops):
+        root = fresh()
+        before = ET.tostring(root)
+        p = N.Patch(root)
+        op(root, p)
+        after = ET.tostring(root)
+        p.swap()
+        assert ET.tostring(root) == before, f"operación {k}: deshacer"
+        p.swap()
+        assert ET.tostring(root) == after, f"operación {k}: rehacer"

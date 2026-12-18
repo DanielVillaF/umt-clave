@@ -10,7 +10,7 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   nota anterior), 0 para silencio, números 3 a 7 para la figura, punto para el puntillo; flechas para subir o bajar medio
   tono (con Mayús, un grado; con Ctrl, una octava), + − = para sostenido, bemol y becuadro, J para la enarmonía,
   Mayús+letra o Alt+número para hacer acordes y Supr para borrar. La nota suena con el instrumento de su parte. Una
-  figura que no cabe en el compás sigue ligada en el siguiente. Tras cada cambio se rehacen las alteraciones, las barras
+  figura que no cabe en el compás (al escribirla o al alargar una ya escrita) sigue ligada en el siguiente. Tras cada cambio se rehacen las alteraciones, las barras
   de las corcheas y las ligaduras, y solo se redibuja la página tocada (en un cuarteto, una décima de segundo; en una
   banda de 28 partes, entre tres y cinco décimas: si el resto de la página no cambia, solo se mandan los compases
   tocados). Ctrl+Z deshace nota a nota, mezclado con lo demás. Ctrl+C, Ctrl+X y Ctrl+V copian, cortan y pegan la nota
