@@ -1152,6 +1152,14 @@ def _finish() -> None:
             f.flush()
         except (AttributeError, OSError, ValueError):   # sin consola (el .exe de Windows)
             pass
+    if sys.platform == "win32":
+        # En Windows, os._exit pasa por la descarga de cada DLL y la de Qt WebEngine falla ahí: el proceso acababa con el
+        # código 0xE0464645 (lo vio la prueba del instalador de la 1.2.0). TerminateProcess termina sin esa descarga.
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentProcess.restype = ctypes.c_void_p
+        k32.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        k32.TerminateProcess(k32.GetCurrentProcess(), 0)
     os._exit(0)
 
 

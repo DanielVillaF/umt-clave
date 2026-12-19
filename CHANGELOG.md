@@ -12,6 +12,9 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     La llave apunta, y el corchete se cierra, hacia donde se arrastra. Salen igual en el PDF exportado.
   - Vista previa junto al cursor: el lápiz, el rotulador y la goma muestran su tamaño y su color antes de trazar; las
     formas y el texto, una muestra en el color elegido. El punto del botón de grosor lleva el color elegido.
+### Corregido
+- Windows: la app acababa con un código de error al cerrarse (lo detectó la prueba del instalador de la 1.2.0, que por
+  eso no se publicó). Ahora termina sin pasar por la descarga de las bibliotecas de Qt.
 
 ## [1.2.0] - 2026-12-19
 ### Añadido
