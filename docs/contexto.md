@@ -301,6 +301,13 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   ventana (Daniel tenía dos así el 19-12-2026). Arreglo: `app._finish()` tras `webview.start()` (espera los trabajos de
   fondo y `os._exit(0)`). Para ver si una copia se ha quedado colgada: `pgrep -af "python -m partituras"`; el hilo
   atascado sale como `Thread-N (_call` en `/proc/<pid>/task/*/comm`.
+- Formatos de la vista (Ver > Páginas, ajuste `view`: vertical, horizontal, una, dos), hechos el 19-12-2026 a petición de
+  Daniel: solo CSS sobre las mismas páginas (`:root[data-vista]`), sin volver a maquetar, así que anotaciones y notas
+  no cambian. `vista.measure` pone `--vista-h`/`--vista-w` (hueco libre del atril, con un `ResizeObserver`) y cada
+  página lleva `--ar` (su proporción); «una» y «dos» usan `scroll-snap`. `app.currentPage` busca la página más cercana
+  al centro (en «dos», la primera de la pareja) y `app.goPage` la trae; `player.follow` pasa la página entera en «una» y
+  «dos» y centra el compás en horizontal. Una vista continua de verdad (un solo sistema, como en los editores) haría
+  falta maquetarla aparte (`breaks: none`) y las anotaciones, que van por página, no tendrían dónde ir: no está hecha.
 - Verovio, por defecto (`condense: auto`), oculta en cada sistema (salvo en la primera página) los pentagramas que solo
   tienen silencios, a partir de unas cuantas partes. En una obra nueva, toda silencio, dejaba los sistemas sin
   pentagramas (solo las marcas `//`), y en un editor impide pulsar la parte que calla. Ahora `condense: none`, salvo con

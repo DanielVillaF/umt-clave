@@ -62,6 +62,14 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     (Clarinete en Si♭ 1, 2, 3) y las familias llevan su corchete.
   - La partitura se abre lista para escribir y sin guardar: Ctrl+S pregunta dónde guardarla y, hasta entonces, no se
     escribe nada en el disco (tampoco las anotaciones ni la miniatura).
+- Ver > Páginas: cuatro formatos para ver la partitura (o el PDF), que se recuerdan al volver a abrir la app:
+  - Vertical: una página debajo de otra, como hasta ahora.
+  - Horizontal: una al lado de otra, ajustadas al alto de la ventana; la rueda del ratón las mueve de lado.
+  - Página a página: cada página ajustada a la ventana, y se pasa de una en una.
+  - Dos páginas: dos páginas a la vez, como un libro abierto, y se pasa de dos en dos.
+  El zoom (Ctrl+ y Ctrl−) sigue valiendo en todos; al cambiar de formato se sigue en la misma página, y al reproducir
+  la partitura avanza sola (en página a página y dos páginas, pasando la página entera). Anotar y escribir notas
+  funcionan igual en todos.
 - Ver > Ocultar pentagramas en silencio: en cada sistema solo salen las partes que tocan, como en una partitura general
   condensada. Para leer; por defecto se ven todos los pentagramas.
 

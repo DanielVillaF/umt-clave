@@ -8,7 +8,8 @@
 const theme = {
   NAMES: { sistema: "Según el sistema", claro: "Claro", oscuro: "Oscuro", sepia: "Sepia", contraste: "Alto contraste" },
   STYLES: { cristal: "Cristal", redondo: "Redondo", clasico: "Clásico" },
-  name: "claro", darkScore: false, style: "cristal", translucent: true, palette: true,
+  name: "claro", darkScore: false, style: "cristal", translucent: true, palette: true, view: "vertical",
+  VIEWS: { vertical: "Vertical", horizontal: "Horizontal", una: "Página a página", dos: "Dos páginas" },
   canSeeThrough: false,   // la ventana se ha creado con fondo transparente (Linux)
   media: matchMedia("(prefers-color-scheme: dark)"),
   system: null,   // lo que dice el escritorio (Python); null = no se sabe y decide el motor web
@@ -22,7 +23,9 @@ const theme = {
     if (typeof s.translucent === "boolean") this.translucent = s.translucent;
     if (typeof s.palette === "boolean") this.palette = s.palette;
     if (typeof s.condense === "boolean") this.condense = s.condense;
+    if (this.VIEWS[s.view]) this.view = s.view;
     const d = document.documentElement.dataset;
+    d.vista = this.view;
     d.tema = this.shown;
     d.papel = this.darkScore && this.isDark ? "oscuro" : "normal";
     d.estilo = this.style;
@@ -153,6 +156,16 @@ body:not(.has-doc) .tools, body:not(.has-doc) #btnExport { visibility: hidden; }
 /* ── Atril ──────────────────────────────────────── */
 .atril { overflow: auto; scrollbar-color: var(--borde) transparent; padding: 28px 24px 40px; position: relative; scroll-behavior: smooth; will-change: scroll-position, transform; /* capa propia: sin ella se repinta la hoja en cada paso (47 fps en vez de 60) */ }
 @media (prefers-reduced-motion: reduce) { .atril { scroll-behavior: auto; } }
+/* Formatos de la vista (Ver > Páginas). Las páginas son las mismas: solo cambia cómo se colocan. --vista-h y --vista-w
+   son el hueco libre del atril (los pone vista.measure); --ar, la proporción de cada página; --zoom, el de Ctrl+/−. */
+:root:not([data-forma="redonda"]) .atril { scroll-padding: 20px 24px; }
+:root[data-vista="horizontal"] body.has-doc .atril { display: flex; flex-direction: row; align-items: flex-start; gap: 28px; }
+:root[data-vista="horizontal"] body.has-doc .page { flex: none; margin: 0; width: calc(var(--vista-h, 800px) * var(--ar, .7071) * var(--zoom, 1)); }
+:root[data-vista="una"] body.has-doc .atril { scroll-snap-type: y mandatory; }
+:root[data-vista="una"] body.has-doc .page { width: calc(min(var(--vista-h, 800px) * var(--ar, .7071), var(--vista-w, 100%)) * var(--zoom, 1)); scroll-snap-align: start; }
+:root[data-vista="dos"] body.has-doc .atril { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 28px 24px; scroll-snap-type: y mandatory; }
+:root[data-vista="dos"] body.has-doc .page { flex: none; margin: 0; width: calc(min(var(--vista-h, 800px) * var(--ar, .7071), (var(--vista-w, 1000px) - 24px) / 2) * var(--zoom, 1)); }
+:root[data-vista="dos"] body.has-doc .page:nth-child(odd of .page) { scroll-snap-align: start; }
 .page { position: relative; width: min(100%, calc(820px * var(--zoom, 1))); margin: 0 auto 28px; background: var(--papel); border-radius: 2px; box-shadow: 0 0 0 1px var(--linea), var(--sombra-s); }
 .page > .content, .page > .content > svg, .page > .content > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .page { isolation: isolate; }
@@ -1109,7 +1122,9 @@ const bars = {
   },
   edge(e) {      // cerca del borde, la partitura se desplaza sola
     const a = $("#atril").getBoundingClientRect(), z = 70, v = e.clientY < a.top + z ? -14 : e.clientY > a.bottom - z ? 14 : 0;
-    if (!v) { clearInterval(this.roll); this.roll = null; } else if (!this.roll) this.roll = setInterval(() => $("#atril").scrollBy(0, v), 16);
+    const h = theme.view === "horizontal" ? (e.clientX < a.left + z ? -14 : e.clientX > a.right - z ? 14 : 0) : 0;
+    clearInterval(this.roll); this.roll = null;
+    if (v || h) this.roll = setInterval(() => $("#atril").scrollBy(h, v), 16);
   },
   name(s) {
     const n = i => this.grid.measures[i] || i + 1, p = i => this.grid.parts[i].name || `Parte ${i + 1}`;
@@ -2178,7 +2193,13 @@ const player = {
     const el = document.getElementById(m.id); if (!el) return;
     const r = el.getBoundingClientRect(), a = $("#atril").getBoundingClientRect();
     const bars = parseFloat(getComputedStyle($("#atril")).scrollPaddingTop) || 0;   // en los estilos redondos la hoja pasa bajo las barras
-    if (force || r.top < a.top + bars + 40 || r.bottom > a.bottom - bars - 40) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", v = theme.view;
+    if (v === "horizontal") {
+      if (force || r.left < a.left + 60 || r.right > a.right - 60) el.scrollIntoView({ inline: "center", block: "nearest", behavior });
+    } else if (v === "una" || v === "dos") {   // se pasa la página entera, como en un atril
+      const pg = el.closest(".page"), fits = pg.getBoundingClientRect().height <= a.height - 2 * bars;
+      if (force || r.top < a.top + bars || r.bottom > a.bottom - bars) (fits ? pg : el).scrollIntoView({ block: fits ? "start" : "center", behavior });
+    } else if (force || r.top < a.top + bars + 40 || r.bottom > a.bottom - bars - 40) el.scrollIntoView({ block: "center", behavior });
   },
   button() {
     const b = $("#btnPlay"); if (!b) return;   // un PDF no tiene reproductor
@@ -2327,6 +2348,7 @@ const bar = {
 /* Definición de los menús (funciones: se evalúan al abrirse, con el estado del momento) */
 const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc || (id === "bars" || id === "notes") && app.doc.kind !== "score" });
 const S = (shape, kbd) => ({ label: SHAPES[shape], kbd, checked: app.tool === "shape" && ink.shape === shape, action: () => app.setShape(shape), disabled: !app.doc });
+const VIEW_HINTS = { vertical: "una debajo de otra", horizontal: "una al lado de otra", una: "ajustada a la ventana", dos: "como un libro abierto" };
 const themeItems = () => Object.entries(theme.NAMES).map(([id, label]) => ({ label, checked: theme.name === id, action: () => theme.set({ theme: id }) }));
 const menus = {
   archivo: () => [
@@ -2378,8 +2400,9 @@ const menus = {
     { label: "Alejar", kbd: "Ctrl+−", action: () => app.zoom(-0.15), disabled: !app.doc },
     { label: "Tamaño normal", kbd: "Ctrl+0", action: () => app.zoom(0), disabled: !app.doc },
     { sep: true },
+    { label: "Páginas", sub: () => Object.entries(theme.VIEWS).map(([id, label]) => ({ label, hint: VIEW_HINTS[id], checked: theme.view === id, action: () => app.setView(id) })) },
     { label: "Paleta", hint: "al escribir notas y elegir compases", checked: theme.palette !== false, action: () => theme.set({ palette: theme.palette === false }) },
-    { label: "Ocultar pentagramas en silencio", hint: "para leer partituras generales", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
+    { label: "Ocultar pentagramas en silencio", hint: "partitura condensada", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
     { label: "Estilo", sub: () => Object.entries(theme.STYLES).map(([id, label]) => ({ label, checked: theme.style === id, action: () => theme.set({ style: id }) })) },
     { label: "Tema", sub: themeItems },
     ...(theme.canSeeThrough ? [{ label: "Ventana translúcida", hint: theme.style === "cristal" ? "" : "con el estilo Cristal", checked: theme.seeThrough, action: () => theme.set({ translucent: !theme.translucent }), disabled: theme.style !== "cristal" || theme.shown === "contraste" }] : []),
@@ -3344,7 +3367,7 @@ const app = {
     if (meta.audio) return trUI.open(meta);   // se eligió un audio en «Abrir…»
     if (meta.error) return toast("No se pudo abrir el archivo", { err: true, detail: meta.error });
     $("#toast").classList.remove("show");
-    const scrollTop = $("#atril").scrollTop;
+    const scrollTop = $("#atril").scrollTop, scrollLeft = $("#atril").scrollLeft;
     this.doc = meta; player.stop(true); bars.reset(); nt.stale = false;   // toda respuesta con meta viene maquetada de nuevo
     if (!keepView) { player.muted.clear(); toggleMixer(false); ink.reset(meta.annotations); nt.reset(); if (this.tool === "notes") this.setTool("read"); }
     document.body.classList.add("has-doc");
@@ -3354,7 +3377,8 @@ const app = {
     if ((this.tool === "bars" || this.tool === "notes") && meta.kind !== "score") this.setTool("read");
     $("#btnExport").disabled = false;
     this.buildPages();
-    $("#atril").scrollTo({ top: keepView ? scrollTop : 0, behavior: "instant" });   // otra obra se abre por el principio
+    vista.measure();
+    $("#atril").scrollTo({ top: keepView ? scrollTop : 0, left: keepView ? scrollLeft : 0, behavior: "instant" });   // otra obra se abre por el principio
     const tr = $("#transport"); tr.hidden = false;
     if (meta.kind === "score") {
       tr.innerHTML = tr.dataset.full || tr.innerHTML; tr.dataset.full = tr.innerHTML; this.bindTransport();
@@ -3372,10 +3396,10 @@ const app = {
   buildPages() {
     const atril = $("#atril"); atril.replaceChildren(); this.loaded.clear();
     this.io?.disconnect();
-    this.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) this.ensurePage(+e.target.dataset.n); }), { root: atril, rootMargin: "1200px 0px" });
+    this.io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) this.ensurePage(+e.target.dataset.n); }), { root: atril, rootMargin: "1200px" });
     this.doc.pages.forEach((p, i) => {
       const n = i + 1, el = document.createElement("div");
-      el.className = "page loading"; el.dataset.n = n; el.style.aspectRatio = `${p.w} / ${p.h}`;
+      el.className = "page loading"; el.dataset.n = n; el.style.aspectRatio = `${p.w} / ${p.h}`; el.style.setProperty("--ar", p.w / p.h);
       el.innerHTML = `<div class="content"></div><svg class="ink" viewBox="0 0 ${p.w} ${p.h}" preserveAspectRatio="none" xmlns="${NS}"></svg>`;
       if (this.doc.kind === "score") {
         const b = document.createElement("div"); b.className = "bars"; el.querySelector(".ink").before(b); bars.attach(el, b);
@@ -3396,10 +3420,24 @@ const app = {
     });
     this.loaded.set(n, job); return job;
   },
-  currentPage() {   // la página que ocupa el centro del atril
-    const a = $("#atril").getBoundingClientRect(), mid = a.top + a.height / 2;
-    const pages = [...document.querySelectorAll(".page")];
-    return +(pages.find(p => { const r = p.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || pages[0])?.dataset.n || 1;
+  currentPage() {   // la página que ocupa el centro del atril (o la más cercana, en cualquier formato de la vista)
+    const a = $("#atril").getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2;
+    let best = null, far = Infinity;
+    for (const p of document.querySelectorAll(".page")) {
+      const r = p.getBoundingClientRect(), dy = Math.max(r.top - cy, 0, cy - r.bottom);
+      const dx = theme.view === "dos" ? 0 : Math.max(r.left - cx, 0, cx - r.right);   // en dos páginas, la primera de la pareja
+      if (dx * dx + dy * dy < far) { far = dx * dx + dy * dy; best = p; }
+      if (!far) break;
+    }
+    return +best?.dataset.n || 1;
+  },
+  goPage(n) {
+    document.querySelector(`.page[data-n="${n}"]`)?.scrollIntoView({ block: "start", inline: theme.view === "horizontal" ? "center" : "start", behavior: "instant" });
+  },
+  async setView(v) {   // Ver > Páginas: se sigue en la misma página
+    const n = this.doc ? this.currentPage() : 1;
+    await theme.set({ view: v }); vista.measure();
+    if (this.doc) requestAnimationFrame(() => this.goPage(n));
   },
   setTool(t) {
     if (!this.doc && t !== "read" || (t === "bars" || t === "notes") && this.doc.kind !== "score") return;
@@ -3614,6 +3652,22 @@ document.querySelectorAll(".swatch").forEach(b => b.onclick = () => {
 });
 $("#btnUndo").onclick = () => ink.doUndo();
 $("#btnRedo").onclick = () => ink.doRedo();
+/* Formatos de la vista: el hueco libre del atril, para ajustar las páginas a la ventana */
+const vista = {
+  measure() {
+    const a = $("#atril"); if (!a) return;
+    const cs = getComputedStyle(a), px = k => parseFloat(cs[k]) || 0;
+    a.style.setProperty("--vista-h", `${Math.max(240, a.clientHeight - px("paddingTop") - px("paddingBottom"))}px`);
+    a.style.setProperty("--vista-w", `${Math.max(240, a.clientWidth - px("paddingLeft") - px("paddingRight"))}px`);
+  },
+};
+new ResizeObserver(() => vista.measure()).observe($("#atril"));
+// En horizontal, la rueda del ratón mueve la partitura de lado (con Mayús ya lo hacía el motor web)
+$("#atril").addEventListener("wheel", e => {
+  if (theme.view !== "horizontal" || !app.doc || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  $("#atril").scrollBy({ left: e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? $("#atril").clientWidth : 1), behavior: "instant" });
+}, { passive: false });
 $("#atril").addEventListener("contextmenu", e => { if (app.doc && e.target.closest(".page")) { e.preventDefault(); app.pageMenu(e); } });
 
 addEventListener("keydown", e => {
