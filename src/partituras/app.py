@@ -1118,10 +1118,24 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
             window.evaluate_js(f"app.openPath({str(Path(initial).resolve())!r})")
 
     window.events.loaded += on_ready
-    import atexit
-    atexit.register(wait_background)
     # PARTITURAS_GUI=gtk permite forzar WebKitGTK si Qt da problemas en tu escritorio
     webview.start(gui=_pick_gui(), debug=debug)
+    _finish()
+
+
+def _finish() -> None:
+    """La ventana se ha cerrado: se termina el proceso aquí. pywebview responde a cada llamada de la interfaz desde
+    un hilo normal (no de fondo) que espera, sin límite, a que la página recoja el resultado; la llamada que cierra la
+    ventana («Salir») nunca lo recibe, y Python esperaría a ese hilo para siempre: el proceso se quedaba vivo, sin
+    ventana. Antes de salir, los trabajos de fondo (miniaturas, reconocimiento) acaban como siempre."""
+    wait_background()
+    logging.shutdown()
+    for f in (sys.stdout, sys.stderr):
+        try:
+            f.flush()
+        except (AttributeError, OSError, ValueError):   # sin consola (el .exe de Windows)
+            pass
+    os._exit(0)
 
 
 def _pick_gui() -> str:

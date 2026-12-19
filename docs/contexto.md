@@ -295,6 +295,12 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - Una obra hecha desde cero tiene `divisions=1` (lo mínimo para sus silencios): cualquier operación que parta una
   figura debe subir antes las divisiones de la parte (`structure._unify_divisions(part, extra)`), o salen duraciones 0
   sin error. Escribir notas ya lo hacía; la anacrusa no.
+- pywebview (6.2.1, Qt) responde a cada llamada de la interfaz desde un hilo **normal** que espera sin límite
+  (`evaluate_js` → `result_semaphore.acquire()`) a que la página recoja el resultado. La llamada que cierra la ventana
+  (`Api.quit`) nunca lo recibe y Python, al apagarse, esperaba a ese hilo para siempre: el proceso seguía vivo sin
+  ventana (Daniel tenía dos así el 19-12-2026). Arreglo: `app._finish()` tras `webview.start()` (espera los trabajos de
+  fondo y `os._exit(0)`). Para ver si una copia se ha quedado colgada: `pgrep -af "python -m partituras"`; el hilo
+  atascado sale como `Thread-N (_call` en `/proc/<pid>/task/*/comm`.
 - Verovio no enseña `<identification><creator type="composer">`: el compositor tiene que ir también como `<credit>`.
   Sí respeta `<part-name print-object="no">`.
 - Desde el entorno de Claude en la nube no se llega a Hugging Face ni a la GPU: lo de MuScriptor real se prueba en el PC

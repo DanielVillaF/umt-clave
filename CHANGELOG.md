@@ -62,8 +62,12 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     (Clarinete en Si♭ 1, 2, 3) y las familias llevan su corchete.
   - La partitura se abre lista para escribir y sin guardar: Ctrl+S pregunta dónde guardarla y, hasta entonces, no se
     escribe nada en el disco (tampoco las anotaciones ni la miniatura).
-- Al poner una anacrusa más corta que la figura más pequeña de la obra (una corchea en una obra sin corcheas), las
-  duraciones se ajustan solas.
+
+### Corregido
+- Al salir con Archivo > Salir (o Ctrl+Q, o tras «¿Guardar los cambios?»), la ventana se cerraba pero el proceso se
+  quedaba abierto en segundo plano, sin ventana, ocupando memoria. Ahora termina del todo.
+- Una anacrusa más corta que la figura más pequeña de la obra (una corchea en una obra sin corcheas) dejaba ese compás
+  con duración cero. Ahora las duraciones se ajustan solas.
 
 ## [1.1.0] - 2026-12-19
 ### Añadido
