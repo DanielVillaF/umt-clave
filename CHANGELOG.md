@@ -70,6 +70,9 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   El zoom (Ctrl+ y Ctrl−) sigue valiendo en todos; al cambiar de formato se sigue en la misma página, y al reproducir
   la partitura avanza sola (en página a página y dos páginas, pasando la página entera). Anotar y escribir notas
   funcionan igual en todos.
+- Transcribir solo la batería: en «Instrumento», «Solo la batería y la percusión» escribe solo eso aunque en el audio
+  suenen más instrumentos (bombo, caja, charles, platos, toms y pequeña percusión, en su pentagrama de percusión). Con
+  el motor estándar no pasa por el modelo de notas, así que tarda poco; con MuScriptor se le pide solo la batería.
 - Ver > Ocultar pentagramas en silencio: en cada sistema solo salen las partes que tocan, como en una partitura general
   condensada. Para leer; por defecto se ven todos los pentagramas.
 

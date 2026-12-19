@@ -957,7 +957,7 @@ class Api:
                 self._tr = {"state": "done", "result": str(mxl), "midi": str(mid), "src": str(src),
                             "notes": res.notes, "tempo": res.tempo, "key": res.key, "polyphony": res.polyphony,
                             "instrument": res.instrument, "warnings": res.warnings, "frac": 1.0,
-                            "parts": res.parts}
+                            "parts": res.parts, "drumsOnly": res.instrument == tr.INSTRUMENTS["bateria"].label}
             except tr.TranscribeError as e:
                 self._tr = {"state": "cancelled" if str(e) == "Cancelado" else "error", "src": str(src),
                             "error": str(e)}

@@ -3176,7 +3176,8 @@ const trUI = {
     d.innerHTML = `<h2>Transcribir «${esc(meta.file)}»</h2>
       <p>${this.fmtDur(meta.duration)} de audio. Se crea una partitura (MusicXML) y un MIDI al lado del archivo.
         Con «Todos los instrumentos» se intenta reconocer cada instrumento (y la percusión) y darle su parte;
-        si sabes que es un solo instrumento, elígelo: el resultado es más fiable.</p>
+        si sabes que es un solo instrumento, elígelo: el resultado es más fiable. Con «Solo la batería y la percusión»
+        se escribe solo eso, aunque suenen más instrumentos.</p>
       <div class="form">
         <label for="trEngine">Motor</label>
         <div class="lineup"><div class="row"><select id="trEngine">${opt("estandar", "Estándar (incluido, rápido)", p.engine)}${opt("muscriptor", "Alta calidad · MuScriptor", p.engine)}</select>
@@ -3206,8 +3207,9 @@ const trUI = {
     const syncEngine = async () => {
       const on = $("#trEngine", d).value === "muscriptor", h = $("#trEngineHint", d);
       $("#trHqModel", d).hidden = !on;
-      ["#trInst", "#trSens"].forEach(q => { $(q, d).disabled = on; });
-      if (on) $("#trInst", d).value = "todos";
+      $("#trSens", d).disabled = on;   // con MuScriptor: o todo, o solo la batería
+      [...$("#trInst", d).options].forEach(o => { o.disabled = on && o.value !== "todos" && o.value !== "bateria"; });
+      if (on && $("#trInst", d).selectedOptions[0]?.disabled) $("#trInst", d).value = "todos";
       syncEns();
       if (!on) { h.textContent = ""; h.parentElement.classList.remove("bad"); $("#trHelp", d).textContent = "Cómo funciona"; return; }
       hq = hq || await app.api.hq_status();
@@ -3278,7 +3280,7 @@ const trUI = {
     const warn = p.warnings?.length ? ` Atención: ${p.warnings.join("; ")}.` : "";
     const c = await dialogs.ask({
       title: "Transcripción lista",
-      text: `${p.notes} notas · tempo ${Math.round(p.tempo)} · ${p.key}.` +
+      text: (p.drumsOnly ? `${p.notes} golpes · tempo ${Math.round(p.tempo)}.` : `${p.notes} notas · tempo ${Math.round(p.tempo)} · ${p.key}.`) +
             (p.parts?.length > 1 ? ` Partes: ${p.parts.join(", ")}.` : "") +
             ` Guardado como «${baseName(p.result)}» y «${baseName(p.midi)}».${warn} ` +
             `Es una transcripción automática: revisa el ritmo y las notas sueltas, sobre todo en pasajes rápidos o con mucho eco.`,

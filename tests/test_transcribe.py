@@ -342,3 +342,61 @@ def test_solo_outside_the_range_of_its_timbre_keeps_its_notes():
     assert tr._solo_class(line, P, classes, None) == "flauta"
     low = [tr.Note(n.start, n.end, n.pitch - 24, n.velocity) for n in line]
     assert tr._solo_class(low, P, classes, None) == "bajo"
+
+
+def _groove(seconds: float, bpm: float = 120):
+    """Golpes de un ritmo de rock: charles en corcheas, bombo en 1 y 3, caja en 2 y 4."""
+    from partituras.core import drums as dr
+    q, hits = 60 / bpm, []
+    for i in range(int(seconds / q * 2)):
+        t = 0.25 + i * q / 2
+        hits.append(dr.Hit(t, "charles", 0.9))
+        if i % 4 == 0:
+            hits.append(dr.Hit(t, "bombo" if i % 8 == 0 else "caja", 0.9))
+        if i % 8 == 4:
+            hits[-1] = dr.Hit(t, "caja", 0.9)
+    return hits
+
+
+def test_only_the_drums_of_a_mix(tmp_path, monkeypatch):
+    """«Solo la batería»: no se pasa el modelo de notas, sale una sola parte de percusión (canal 10) aunque en el
+    audio suenen más instrumentos; sin golpes, un error claro. El detector se sustituye por golpes conocidos."""
+    import io
+
+    import mido
+    import soundfile as sf
+
+    from partituras.core import drums as dr
+    wav = tmp_path / "grupo.wav"
+    sf.write(wav, render([(i * 0.5, 0.5, [60, 64, 67]) for i in range(16)], 8.5), SR)   # acordes que no se escriben
+    monkeypatch.setattr(tr, "run_model", lambda *a, **k: pytest.fail("no hace falta el modelo de notas"))
+    monkeypatch.setattr(dr, "available", lambda: True)
+    monkeypatch.setattr(dr, "transcribe_drums", lambda audio: _groove(8))
+    r = tr.transcribe(wav, tr.Options(instrument="bateria", time_signature="4/4", tempo=120))
+    assert r.parts == ["Batería"] and "<pitch>" not in r.musicxml and "<unpitched>" in r.musicxml
+    assert abs(r.tempo - 120) < 2
+    chans = {m.channel for m in mido.MidiFile(file=io.BytesIO(r.midi)) if m.type == "note_on"}
+    assert chans == {9}
+    from partituras.core.renderer_check import renders
+    assert renders(r.musicxml)
+    monkeypatch.setattr(dr, "transcribe_drums", lambda audio: [])
+    with pytest.raises(tr.TranscribeError, match="batería"):
+        tr.transcribe(wav, tr.Options(instrument="bateria"))
+
+
+def test_only_the_drums_with_muscriptor(tmp_path, monkeypatch):
+    """Con MuScriptor se le pide solo la batería, aunque haya plantilla."""
+    import soundfile as sf
+
+    from partituras.core import muscriptor as ms
+    wav = tmp_path / "grupo.wav"
+    sf.write(wav, np.zeros(22050 * 9, np.float32), 22050)
+    asked = []
+
+    def fake_run(audio, model="medium", instruments=None, **k):
+        asked.append(instruments)
+        ev = [(h.time, h.time + 0.1, {"bombo": 36, "caja": 38, "charles": 42}[h.kind], "drums") for h in _groove(8)]
+        return ev, "cpu", model
+    monkeypatch.setattr(ms, "run", fake_run)
+    r = tr.transcribe(wav, tr.Options(engine="muscriptor", instrument="bateria", lineup="2 clarinetes, tuba"))
+    assert asked == [["drums"]] and r.parts == ["Batería"] and "<pitch>" not in r.musicxml

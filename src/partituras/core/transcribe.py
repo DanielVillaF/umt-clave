@@ -68,6 +68,8 @@ class Instrument:
 INSTRUMENTS: dict[str, Instrument] = {i.key: i for i in [
     Instrument("todos", "Todos los instrumentos (partitura completa)", 0, 21, 108, part_name=""),
     Instrument("auto", "Un solo instrumento (automático)", 0, 21, 108, part_name=""),
+    # solo la percusión de la mezcla, aunque suenen más instrumentos (la separa del resto antes de escuchar)
+    Instrument("bateria", "Solo la batería y la percusión", 0, 35, 81, part_name="Batería"),
     Instrument("piano", "Piano", 0, 21, 108, staves="grand", part_name="Piano"),
     Instrument("melodia", "Melodía (voz, flauta, violín…)", 73, 36, 100, mono=True, part_name="Melodía"),
     Instrument("voz", "Voz", 52, 40, 84, mono=True, part_name="Voz"),
@@ -785,7 +787,8 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
         raise TranscribeError("La transcripción de audio no está instalada (faltan soundfile/soxr/onnxruntime)")
     report = progress or (lambda *_: None)
     hq = opts.engine == "muscriptor"
-    inst = INSTRUMENTS["todos"] if hq else INSTRUMENTS.get(opts.instrument, INSTRUMENTS["auto"])
+    drums_only = opts.instrument == "bateria"
+    inst = INSTRUMENTS["todos"] if hq and not drums_only else INSTRUMENTS.get(opts.instrument, INSTRUMENTS["auto"])
     seats = None
     if inst.key == "todos" and (opts.lineup or "").strip():
         from . import lineup as lu
@@ -801,6 +804,17 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
         notes, poly, groups, hits, seats, warnings = _transcribe_hq(src, audio, opts, seats, dur, report, cancel)
         parts = None
         dropped = 0
+    elif drums_only:      # sin el modelo de notas: solo el detector de percusión, que separa antes lo percusivo
+        from . import drums as dr
+        if not dr.available():
+            raise TranscribeError("Falta el modelo de percusión en esta copia de la app")
+        report("Escuchando la percusión…", 0.3)
+        hits = dr.transcribe_drums(audio)
+        if cancel is not None and cancel.is_set():
+            raise TranscribeError("Cancelado")
+        notes, poly, groups, parts, dropped, warnings = [], [], {}, None, 0, []
+        if not hits:
+            raise TranscribeError("No se ha oído batería ni percusión en este audio")
     else:
         out = run_model(audio, report, cancel, base=0.05, span=0.75)
         if cancel is not None and cancel.is_set():
@@ -926,7 +940,7 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
         notes = merge_trills(notes, tempo)
     elif inst.key == "auto" and simultaneity(notes) < 0.4:
         notes = merge_trills(_monophonize(notes), tempo)
-    if inst.key == "todos":
+    if inst.key in ("todos", "bateria"):
         parts = _ensemble_parts(groups, hits, tempo, seats)
     # tiempo fuerte: en un solista, con las notas del modelo polifónico (conservan la fuerza de cada ataque;
     # el seguimiento de la melodía la aplana)
@@ -1005,7 +1019,9 @@ def _transcribe_hq(src, audio, opts: Options, seats, dur: float, report, cancel)
     from . import muscriptor as ms
     from .instrument_classes import BY_KEY as _BK
     groups_req = None
-    if seats or (opts.lineup or "").strip():
+    if opts.instrument == "bateria":          # solo la batería (MuScriptor no oye nada más)
+        groups_req, seats = ["drums"], None
+    elif seats or (opts.lineup or "").strip():
         groups_req = ms.lineup_groups(seats or [], lu.mentions_percussion(opts.lineup))
     else:
         from .instrument_classes import ENSEMBLES
@@ -1042,6 +1058,8 @@ def _transcribe_hq(src, audio, opts: Options, seats, dur: float, report, cancel)
             groups[k] = _monophonize(groups[k])
             warnings.append("Un solo instrumento melódico")
     notes = [n for g in groups.values() for n in g]
+    if opts.instrument == "bateria" and not hits:
+        raise TranscribeError("MuScriptor no ha oído batería en este audio")
     if not notes and not hits:
         raise TranscribeError("MuScriptor no ha encontrado ninguna nota")
     if notes:          # MuScriptor no da intensidades: se miden en el audio (ataque de cada nota)

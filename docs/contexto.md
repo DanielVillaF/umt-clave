@@ -301,6 +301,10 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   ventana (Daniel tenía dos así el 19-12-2026). Arreglo: `app._finish()` tras `webview.start()` (espera los trabajos de
   fondo y `os._exit(0)`). Para ver si una copia se ha quedado colgada: `pgrep -af "python -m partituras"`; el hilo
   atascado sale como `Thread-N (_call` en `/proc/<pid>/task/*/comm`.
+- Transcribir solo la batería (19-12-2026, lo pidió Daniel): `Options.instrument = "bateria"`. Motor estándar: solo
+  `drums.transcribe_drums` (sin `run_model`) y `_ensemble_parts({}, hits)`; MuScriptor: `groups_req = ["drums"]` (la
+  plantilla se ignora). Medido a mano con FluidR3: bombo y caja casi perfectos, charles 28/96 al coincidir con ataques
+  de notas afinadas (detalle en `docs/transcripcion-audio.md`). Mejorarlo es reentrenar el modelo de percusión.
 - Formatos de la vista (Ver > Páginas, ajuste `view`: vertical, horizontal, una, dos), hechos el 19-12-2026 a petición de
   Daniel: solo CSS sobre las mismas páginas (`:root[data-vista]`), sin volver a maquetar, así que anotaciones y notas
   no cambian. `vista.measure` pone `--vista-h`/`--vista-w` (hueco libre del atril, con un `ResizeObserver`) y cada

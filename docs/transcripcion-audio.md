@@ -253,7 +253,12 @@ Las 210 duplicadas se han contado una a una: todas conservan su gemela. Sigue ha
 en Trompa 4. Sin partitura de referencia, esto no mide cuántas notas son correctas, y no se ha escuchado.
 
 ## Límites
-* **Batería**: sí desde v0.8 (15 sonidos); timbales afinados y láminas como percusión sin altura exacta.
+* **Batería**: sí desde v0.8 (15 sonidos); timbales afinados y láminas como percusión sin altura exacta. Desde el
+  19-12-2026, «Solo la batería y la percusión» la saca sola de una mezcla. Prueba a mano (FluidR3, batería de rock con
+  piano, bajo y flauta en corcheas, 12 compases a 110): bombo 24/24, caja 22/24, charles **28/96** y plato 0/3, sin
+  golpes inventados; tempo 110. Los charles que faltan sí son candidatos (69/96), pero la red les da una probabilidad
+  mediana de 0,08 (umbral 0,20) cuando caen junto al ataque de una nota afinada: hace falta reentrenarla con más
+  mezclas así (`tools/instrument-training/gen_drums.py`, `train_drums.py`).
 * **Nombres de instrumento**: fiables en grupos pequeños; en banda u orquesta completa, aproximados
   (instrumentos de timbre parecido y que tocan al unísono se confunden).
 * **Órgano y sintetizadores** con muchos armónicos: inventa notas a la octava y la 12.ª.
