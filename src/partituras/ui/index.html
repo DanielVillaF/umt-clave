@@ -357,6 +357,25 @@ body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index:
 .pop label.check input { accent-color: var(--bronce); width: 16px; height: 16px; }
 .pop .val { color: var(--bronce); font-size: 12.5px; float: right; }
 body[data-tool="shape"] .ink { pointer-events: all; cursor: crosshair; }
+.pop.shapes { width: 340px; }
+.shape-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.shape-tile { position: relative; display: grid; justify-items: center; gap: 2px; padding: 6px 2px 5px; min-height: 66px; border: 1px solid var(--borde); border-radius: var(--r-s); background: transparent; color: var(--tinta); cursor: pointer; font: inherit; }
+.shape-tile:hover { background: var(--paso); }
+.shape-tile:focus-visible { outline: 2px solid var(--bronce); outline-offset: 1px; }
+.shape-tile[aria-pressed="true"] { border-color: var(--bronce); box-shadow: inset 0 0 0 1px var(--bronce); }
+.shape-tile .shape-sample { width: 56px; height: 36px; overflow: visible; }
+.shape-tile .shape-name { font-size: 11.5px; line-height: 1.15; }
+.shape-tile kbd { position: absolute; top: 3px; right: 4px; font-size: 10px; color: var(--bronce); background: none; border: 0; padding: 0; }
+.shape-hint { min-height: 2.6em; margin: 8px 0 0; font-size: 12.5px; color: var(--bronce); }
+#inkCursor { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
+#inkCursor[hidden] { display: none; }
+.ic-ring { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); border-radius: 50%; }
+.ic-ring.solid { background: color-mix(in srgb, var(--c) 40%, transparent); box-shadow: 0 0 0 1px rgba(255,255,255,.85), 0 0 0 2px rgba(0,0,0,.28); }
+.ic-ring.marker { background: color-mix(in srgb, var(--c) 45%, transparent); border-radius: 30%; }
+.ic-ring.dashed { border: 1.5px dashed var(--tinta); background: color-mix(in srgb, var(--fondo-panel) 30%, transparent); }
+.ic-badge { position: absolute; left: 14px; top: 14px; display: grid; place-items: center; min-width: 42px; height: 30px; padding: 0 4px; border-radius: 9px; background: var(--fondo-panel); border: 1px solid var(--linea); box-shadow: var(--sombra-m); color: var(--tinta); }
+.ic-badge .shape-sample { width: 38px; height: 25px; overflow: visible; }
+.ic-badge.text { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; font-style: italic; line-height: 1; }
 
 /* ── Diálogos ───────────────────────────────────── */
 dialog.dlg { width: min(520px, calc(100vw - 40px)); padding: 22px 24px 18px; color: var(--tinta); background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-l); box-shadow: var(--sombra-m); }
@@ -665,6 +684,10 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
   <symbol id="i-muted" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4v-5ZM16 9.5l5 5M21 9.5l-5 5"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19 19 5"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19 18 6M10 5.5h8.5V14"/></symbol>
+  <symbol id="i-arrow2" viewBox="0 0 24 24"><path d="M6 18 18 6M6 11.5V18h6.5M11.5 6H18v6.5"/></symbol>
+  <symbol id="i-brace" viewBox="0 0 24 24"><path d="M15 4c-2.5 0-3.5 1-3.5 3v2.5c0 1.6-1 2.5-3 2.5 2 0 3 .9 3 2.5V17c0 2 1 3 3.5 3"/></symbol>
+  <symbol id="i-bracket" viewBox="0 0 24 24"><path d="M15 4H9.5v16H15"/></symbol>
+  <symbol id="i-highlight" viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="10" rx="2" fill="currentColor" fill-opacity=".3" stroke="none"/><path d="M7 12h10"/></symbol>
   <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></symbol>
   <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -697,7 +720,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
     <button class="tool" data-tool="marker" aria-pressed="false" title="Rotulador (M)" aria-label="Rotulador" disabled><svg class="i"><use href="#i-marker"/></svg></button>
     <span class="split">
       <button class="tool" data-tool="shape" id="btnShape" aria-pressed="false" title="Línea (L). Mayús: ángulos de 45°" aria-label="Línea" disabled><svg class="i"><use href="#i-line"/></svg></button>
-      <button class="tool caret" id="btnShapeMenu" title="Elegir forma: línea, flecha, rectángulo o elipse" aria-label="Elegir forma" aria-haspopup="menu" disabled><svg class="i"><use href="#i-chevron"/></svg></button>
+      <button class="tool caret" id="btnShapeMenu" title="Galería de formas: líneas, flechas, recuadros, llaves, corchetes y resaltado" aria-label="Galería de formas" aria-haspopup="dialog" aria-expanded="false" disabled><svg class="i"><use href="#i-chevron"/></svg></button>
     </span>
     <button class="tool" data-tool="text" aria-pressed="false" title="Texto (T)" aria-label="Texto" disabled><svg class="i"><use href="#i-text"/></svg></button>
     <button class="tool" data-tool="eraser" aria-pressed="false" title="Goma: pasa por encima de una anotación para borrarla (E)" aria-label="Goma" disabled><svg class="i"><use href="#i-eraser"/></svg></button>
@@ -822,7 +845,32 @@ function shorten(x1, y1, x2, y2, by) {
   const d = Math.hypot(x2 - x1, y2 - y1);
   return d <= by ? [x1, y1] : [x2 - (x2 - x1) / d * by, y2 - (y2 - y1) / d * by];
 }
-const SHAPES = { line: "Línea", arrow: "Flecha", rect: "Rectángulo", ellipse: "Elipse" };
+const SHAPES = { line: "Línea", arrow: "Flecha", arrow2: "Flecha doble", rect: "Rectángulo", ellipse: "Elipse", brace: "Llave", bracket: "Corchete", highlight: "Resaltado" };
+const SHAPE_KEYS = { line: "L", arrow: "A", arrow2: "D", rect: "R", ellipse: "O", brace: "K", bracket: "C", highlight: "H" };
+const SHAPE_HINTS = {
+  line: "Mayús: ángulos de 45°", arrow: "Mayús: ángulos de 45°", arrow2: "Punta en los dos extremos. Mayús: ángulos de 45°",
+  rect: "Mayús: cuadrado", ellipse: "Mayús: círculo", brace: "La punta sale hacia donde arrastras",
+  bracket: "El lado cerrado queda hacia donde arrastras", highlight: "Recuadro translúcido del color elegido. Mayús: cuadrado",
+};
+const LINE_SHAPES = ["line", "arrow", "arrow2"];
+/* Llave y corchete: puntos en un marco propio (a, a lo largo; b, hacia el lomo) que luego se llevan a la página.
+   Mismo cálculo que core/annotations.py, para que el PDF exportado salga igual. */
+function quadPts(p0, c, p1) {
+  return Array.from({ length: 10 }, (_, i) => { const t = (i + 1) / 10, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; });
+}
+function bracketPts(it) {
+  const v = it.dir === "l" || it.dir === "r", L = v ? it.height : it.width, D = v ? it.width : it.height;
+  let pts;
+  if (it.t === "bracket") pts = [[0, 0], [0, D], [L, D], [L, 0]];
+  else {
+    const m = D / 2, q = Math.min(L / 4, D), h = L / 2;
+    pts = [[0, 0], ...quadPts([0, 0], [0, m], [q, m]), [h - q, m], ...quadPts([h - q, m], [h, m], [h, D]),
+           ...quadPts([h, D], [h, m], [h + q, m]), [L - q, m], ...quadPts([L - q, m], [L, m], [L, 0])];
+  }
+  const map = { l: ([a, b]) => [it.x + it.width - b, it.y + a], d: ([a, b]) => [it.x + a, it.y + b], u: ([a, b]) => [it.x + a, it.y + it.height - b] }[it.dir]
+    || (([a, b]) => [it.x + b, it.y + a]);
+  return pts.map(pt => map(pt).map(c => Math.round(c * 10) / 10));
+}
 const THICK = [{ v: 3, l: "Fino" }, { v: 6, l: "Medio" }, { v: 10, l: "Grueso" }, { v: 16, l: "Muy grueso" }];
 const TEXT_SIZES = [{ v: 32, l: "Pequeño" }, { v: 46, l: "Normal" }, { v: 64, l: "Grande" }, { v: 90, l: "Muy grande" }];
 
@@ -840,14 +888,23 @@ const ink = {
         return this.el("path", { d: this.pathD(it.pts), style: `fill:none;stroke:${c};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round;stroke-opacity:${it.tool === "marker" ? .35 : 1}` });
       case "line": {
         const g = this.el("g", {});
-        const [ex, ey] = it.arrow ? shorten(it.x1, it.y1, it.x2, it.y2, (w * 4 + 6) * .7) : [it.x2, it.y2];
-        g.append(this.el("line", { x1: it.x1, y1: it.y1, x2: ex, y2: ey, style: `fill:none;stroke:${c};stroke-width:${w};stroke-linecap:round` }));
-        if (it.arrow) g.append(this.el("polygon", { points: arrowHead(it.x1, it.y1, it.x2, it.y2, w).map(p => p.join(",")).join(" "), style: `fill:${c};stroke:${c};stroke-width:${w / 2};stroke-linejoin:round` }));
+        const cut = (w * 4 + 6) * .7;
+        const [ex, ey] = it.arrow ? shorten(it.x1, it.y1, it.x2, it.y2, cut) : [it.x2, it.y2];
+        const [sx, sy] = it.arrow2 ? shorten(it.x2, it.y2, it.x1, it.y1, cut) : [it.x1, it.y1];
+        g.append(this.el("line", { x1: sx, y1: sy, x2: ex, y2: ey, style: `fill:none;stroke:${c};stroke-width:${w};stroke-linecap:round` }));
+        const head = pts => g.append(this.el("polygon", { points: pts.map(p => p.join(",")).join(" "), style: `fill:${c};stroke:${c};stroke-width:${w / 2};stroke-linejoin:round` }));
+        if (it.arrow) head(arrowHead(it.x1, it.y1, it.x2, it.y2, w));
+        if (it.arrow2) head(arrowHead(it.x2, it.y2, it.x1, it.y1, w));
         return g;
       }
-      case "rect": return this.el("rect", { x: it.x, y: it.y, width: it.width, height: it.height, rx: w, style: outline });
+      case "rect":
+        if (it.hl) return this.el("rect", { x: it.x, y: it.y, width: it.width, height: it.height, rx: w, style: `fill:${c};fill-opacity:.3;stroke:none` });
+        return this.el("rect", { x: it.x, y: it.y, width: it.width, height: it.height, rx: w, style: outline });
+      case "brace": case "bracket":
+        return this.el("path", { d: this.pathD(bracketPts(it)), style: `fill:none;stroke:${c};stroke-width:${w};stroke-linecap:round;stroke-linejoin:round` });
       case "ellipse": return this.el("ellipse", { cx: it.cx, cy: it.cy, rx: it.rx, ry: it.ry, style: outline });
     }
+    if (it.t !== "text" || typeof it.text !== "string") return this.el("g", {});   // tipo desconocido (de una versión más nueva)
     const t = this.el("text", { x: it.x, y: it.y, "font-size": it.size, style: `font-family:Liberation Sans,DejaVu Sans,sans-serif;font-style:italic;fill:${c};stroke:none` });
     it.text.split("\n").forEach((line, i) => { const s = this.el("tspan", { x: it.x, dy: i ? it.size * 1.2 : 0 }); s.textContent = line; t.append(s); });
     return t;
@@ -905,23 +962,32 @@ const ink = {
   shapeItem([ax, ay], [bx, by], shift, n) {
     const base = { color: this.color, w: this.thick * this.scale(n), fill: this.fill };
     let dx = bx - ax, dy = by - ay;
-    if (this.shape === "line" || this.shape === "arrow") {
+    if (LINE_SHAPES.includes(this.shape)) {
       if (shift) {   // Mayús: ángulos de 45°
         const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4), d = Math.hypot(dx, dy);
         dx = Math.round(d * Math.cos(a) * 10) / 10; dy = Math.round(d * Math.sin(a) * 10) / 10;
       }
-      return { t: "line", ...base, fill: false, x1: ax, y1: ay, x2: ax + dx, y2: ay + dy, arrow: this.shape === "arrow" };
+      return { t: "line", ...base, fill: false, x1: ax, y1: ay, x2: ax + dx, y2: ay + dy, arrow: this.shape !== "line", ...(this.shape === "arrow2" ? { arrow2: true } : {}) };
+    }
+    if (this.shape === "brace" || this.shape === "bracket") {
+      // A lo largo, lo arrastrado; de fondo, lo que se separa hacia un lado (con un mínimo para que se vea la forma)
+      const vert = Math.abs(dy) >= Math.abs(dx), L = Math.abs(vert ? dy : dx);
+      const depth = Math.max(Math.abs(vert ? dx : dy), L * 0.08, 6 * this.scale(n)), side = Math.sign(vert ? dx : dy) || 1;
+      const it = { t: this.shape, ...base, fill: false };
+      if (vert) return { ...it, dir: side > 0 ? "r" : "l", x: side > 0 ? ax : ax - depth, y: Math.min(ay, by), width: depth, height: L };
+      return { ...it, dir: side > 0 ? "d" : "u", x: Math.min(ax, bx), y: side > 0 ? ay : ay - depth, width: L, height: depth };
     }
     if (shift) { const s = Math.max(Math.abs(dx), Math.abs(dy)); dx = Math.sign(dx || 1) * s; dy = Math.sign(dy || 1) * s; }   // cuadrado / círculo
-    if (this.shape === "rect") return { t: "rect", ...base, x: Math.min(ax, ax + dx), y: Math.min(ay, ay + dy), width: Math.abs(dx), height: Math.abs(dy) };
+    if (this.shape === "rect" || this.shape === "highlight") return { t: "rect", ...base, ...(this.shape === "highlight" ? { fill: true, hl: true } : {}), x: Math.min(ax, ax + dx), y: Math.min(ay, ay + dy), width: Math.abs(dx), height: Math.abs(dy) };
     return { t: "ellipse", ...base, cx: ax + dx / 2, cy: ay + dy / 2, rx: Math.abs(dx) / 2, ry: Math.abs(dy) / 2 };
   },
-  extent(it) { return it.t === "line" ? Math.hypot(it.x2 - it.x1, it.y2 - it.y1) : it.t === "rect" ? Math.max(it.width, it.height) : Math.max(it.rx, it.ry) * 2; },
+  extent(it) { return it.t === "line" ? Math.hypot(it.x2 - it.x1, it.y2 - it.y1) : it.t === "ellipse" ? Math.max(it.rx, it.ry) * 2 : Math.max(it.width, it.height); },
   // Distancia de un punto a una anotación (0 si cae dentro de una forma rellena)
   dist(it, x, y, svgChild) {
     switch (it.t) {
       case "stroke": return segDist(it.pts, x, y) - it.w / 2;
       case "line": return segDist([[it.x1, it.y1], [it.x2, it.y2]], x, y) - it.w / 2;
+      case "brace": case "bracket": return segDist(bracketPts(it), x, y) - it.w / 2;
       case "rect": {
         const inside = x >= it.x && x <= it.x + it.width && y >= it.y && y <= it.y + it.height;
         if (it.fill && inside) return 0;
@@ -964,6 +1030,8 @@ const ink = {
         svg.setPointerCapture(e.pointerId); live = { erasing: true }; this.eraseAt(n, pt);
       }
     });
+    svg.addEventListener("pointermove", e => curs.show(e, svg, n));
+    svg.addEventListener("pointerleave", () => curs.hide());
     svg.addEventListener("pointermove", e => {
       if (!live) return;
       const pt = this.point(svg, e);
@@ -2347,6 +2415,7 @@ const bar = {
 
 /* Definición de los menús (funciones: se evalúan al abrirse, con el estado del momento) */
 const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc || (id === "bars" || id === "notes") && app.doc.kind !== "score" });
+const SHAPE_ITEMS = () => Object.keys(SHAPES).map(s => S(s, SHAPE_KEYS[s]));
 const S = (shape, kbd) => ({ label: SHAPES[shape], kbd, checked: app.tool === "shape" && ink.shape === shape, action: () => app.setShape(shape), disabled: !app.doc });
 const VIEW_HINTS = { vertical: "una debajo de otra", horizontal: "una al lado de otra", una: "ajustada a la ventana", dos: "como un libro abierto" };
 const themeItems = () => Object.entries(theme.NAMES).map(([id, label]) => ({ label, checked: theme.name === id, action: () => theme.set({ theme: id }) }));
@@ -2370,7 +2439,7 @@ const menus = {
     { label: "Rehacer", kbd: "Ctrl+Mayús+Z", action: () => ink.doRedo(), disabled: !ink.redo.length },
     { sep: true },
     T("read", "Leer y desplazar", "V"), T("pen", "Lápiz", "P"), T("marker", "Rotulador", "M"),
-    { label: "Formas", sub: () => [S("line", "L"), S("arrow", "A"), S("rect", "R"), S("ellipse", "O")], disabled: !app.doc },
+    { label: "Formas", sub: () => [...SHAPE_ITEMS()], disabled: !app.doc },
     T("text", "Texto", "T"), T("eraser", "Goma", "E"),
     { sep: true },
     { label: "Grosor", sub: () => THICK.map(t => ({ label: t.l, checked: ink.thick === t.v, action: () => sizes.setThick(t.v) })) },
@@ -2461,7 +2530,8 @@ const sizes = {
   step(d) { const i = THICK.findIndex(t => t.v === ink.thick); this.setThick(THICK[Math.max(0, Math.min(THICK.length - 1, (i < 0 ? 1 : i) + d))].v); toast(`Grosor: ${THICK.find(t => t.v === ink.thick).l}`, { ms: 1200 }); },
   sync() {
     const dot = $("#btnSize .size-dot"), px = Math.max(4, Math.min(16, ink.thick * 0.9 + 2));
-    dot.style.width = dot.style.height = px + "px";
+    dot.style.width = dot.style.height = px + "px"; dot.style.background = ink.color;
+    gallery.sync(); curs.key = null;
     if (!this.pop) return;
     this.pop.querySelectorAll("[data-thick]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.thick === ink.thick));
     this.pop.querySelectorAll("[data-text]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.text === ink.textSize));
@@ -2470,6 +2540,7 @@ const sizes = {
   },
   toggle() {
     if (this.pop) return this.close();
+    gallery.close();
     const p = document.createElement("div"); p.className = "pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Grosor y tamaño");
     p.innerHTML = `
       <h3>Grosor del trazo <span class="val" id="valThick"></span></h3>
@@ -2489,6 +2560,99 @@ const sizes = {
     p.querySelector("[aria-pressed=true]")?.focus();
   },
   close() { this.pop?.remove(); this.pop = null; $("#btnSize")?.setAttribute("aria-expanded", "false"); },
+};
+
+/* ── Galería de formas ───────────────────────────── */
+const gallery = {
+  pop: null,
+  // Una muestra de cada forma, con el color, el grosor y el relleno de ahora: lo que saldrá al trazar
+  sample(s) {
+    const base = { color: ink.color, w: Math.max(1.2, Math.min(3.2, ink.thick * 0.4)), fill: ink.fill };
+    switch (s) {
+      case "line": case "arrow": case "arrow2": return { t: "line", ...base, fill: false, x1: 12, y1: 33, x2: 52, y2: 9, arrow: s !== "line", arrow2: s === "arrow2" };
+      case "rect": return { t: "rect", ...base, x: 11, y: 8, width: 42, height: 26 };
+      case "ellipse": return { t: "ellipse", ...base, cx: 32, cy: 21, rx: 21, ry: 13 };
+      case "brace": return { t: "brace", ...base, fill: false, dir: "d", x: 8, y: 12, width: 48, height: 16 };
+      case "bracket": return { t: "bracket", ...base, fill: false, dir: "d", x: 10, y: 13, width: 44, height: 14 };
+      default: return { t: "rect", ...base, fill: true, hl: true, x: 7, y: 12, width: 50, height: 18 };
+    }
+  },
+  svg(s) {
+    const svg = ink.el("svg", { viewBox: "0 0 64 42", "aria-hidden": "true", class: "shape-sample" });
+    if (s === "highlight") for (const y of [15, 21, 27]) svg.append(ink.el("line", { x1: 4, y1: y, x2: 60, y2: y, style: "stroke:currentColor;stroke-opacity:.35;stroke-width:1" }));
+    svg.append(ink.elFor(this.sample(s)));
+    return svg;
+  },
+  toggle() { this.pop ? this.close() : this.open(); },
+  open() {
+    sizes.close(); menu.closeAll();
+    const p = document.createElement("div"); p.className = "pop shapes"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Formas");
+    p.innerHTML = `<h3>Formas</h3><div class="shape-grid"></div>
+      <p class="shape-hint" aria-live="polite"></p>
+      <label class="check"><input type="checkbox" id="chkFillShapes"> Rellenar rectángulos y elipses</label>`;
+    const grid = p.querySelector(".shape-grid");
+    for (const s of Object.keys(SHAPES)) {
+      const b = document.createElement("button"); b.className = "shape-tile"; b.dataset.shape = s;
+      b.title = `${SHAPES[s]} (${SHAPE_KEYS[s]}). ${SHAPE_HINTS[s]}`; b.setAttribute("aria-label", `${SHAPES[s]}, tecla ${SHAPE_KEYS[s]}`);
+      b.innerHTML = `<span class="shape-name">${SHAPES[s]}</span><kbd>${SHAPE_KEYS[s]}</kbd>`;
+      grid.append(b);
+    }
+    grid.addEventListener("click", e => { const b = e.target.closest("[data-shape]"); if (!b) return; app.setShape(b.dataset.shape); this.close(); });
+    const hint = s => p.querySelector(".shape-hint").textContent = SHAPE_HINTS[s] || "";
+    grid.addEventListener("pointerover", e => { const b = e.target.closest("[data-shape]"); if (b) hint(b.dataset.shape); });
+    grid.addEventListener("focusin", e => { const b = e.target.closest("[data-shape]"); if (b) hint(b.dataset.shape); });
+    p.querySelector("#chkFillShapes").onchange = e => sizes.setFill(e.target.checked);
+    p.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.stopPropagation(); this.close(); $("#btnShapeMenu").focus(); return; }
+      const tiles = [...grid.children], i = tiles.indexOf(document.activeElement), step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 }[e.key];
+      if (i < 0 || !step) return;
+      e.preventDefault(); e.stopPropagation(); tiles[Math.max(0, Math.min(tiles.length - 1, i + step))].focus();
+    });
+    document.body.append(p);
+    const a = $("#btnShapeMenu").getBoundingClientRect();
+    p.style.left = Math.max(8, Math.min(a.left - 150, innerWidth - 348)) + "px"; p.style.top = $(".top").getBoundingClientRect().bottom + 6 + "px";
+    this.pop = p; $("#btnShapeMenu").setAttribute("aria-expanded", "true"); this.sync();
+    (grid.querySelector("[aria-pressed=true]") || grid.firstChild).focus();
+  },
+  sync() {
+    if (!this.pop) return;
+    const current = app.tool === "shape" ? ink.shape : null;
+    this.pop.querySelectorAll("[data-shape]").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.shape === current);
+      b.querySelector(".shape-sample")?.remove(); b.prepend(this.svg(b.dataset.shape));
+    });
+    this.pop.querySelector("#chkFillShapes").checked = ink.fill;
+    this.pop.querySelector(".shape-hint").textContent = SHAPE_HINTS[current || ink.shape];
+  },
+  close() { this.pop?.remove(); this.pop = null; $("#btnShapeMenu")?.setAttribute("aria-expanded", "false"); },
+};
+
+/* ── Vista previa junto al cursor: tamaño real del trazo, color y forma antes de dibujar ── */
+const curs = {
+  el: null, key: null,
+  show(e, svg, n) {
+    const t = app.tool;
+    if (!["pen", "marker", "eraser", "shape", "text"].includes(t) || !app.doc) return this.hide();
+    if (!this.el) { this.el = document.createElement("div"); this.el.id = "inkCursor"; this.el.setAttribute("aria-hidden", "true"); document.body.append(this.el); }
+    const px = svg.getBoundingClientRect().width / app.doc.pages[n - 1].w, f = ink.scale(n);
+    const key = [t, ink.color, ink.thick, ink.shape, ink.fill, ink.textSize, px.toFixed(4)].join("|");
+    if (key !== this.key) {
+      this.key = key; this.el.replaceChildren();
+      const ring = (d, cls, color) => { const r = document.createElement("span"); r.className = "ic-ring " + cls; r.style.width = r.style.height = Math.max(4, d) + "px"; if (color) r.style.setProperty("--c", color); this.el.append(r); };
+      // Tamaño real del trazo, con un mínimo para que se vea con la página entera en pantalla
+      if (t === "pen") ring(Math.max(8, ink.thick * f * px), "solid", ink.color);
+      else if (t === "marker") ring(ink.thick * 5.5 * f * px, "solid marker", "#F5D90A");
+      else if (t === "eraser") ring(Math.max(10, 28 * f * px), "dashed");
+      else {
+        const b = document.createElement("span"); b.className = "ic-badge";
+        if (t === "shape") b.append(gallery.svg(ink.shape));
+        else { b.textContent = "Aa"; b.classList.add("text"); b.style.color = ink.color; b.style.fontSize = Math.max(11, Math.min(26, ink.textSize * f * px)) + "px"; }
+        this.el.append(b);
+      }
+    }
+    this.el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; this.el.hidden = false;
+  },
+  hide() { if (this.el) this.el.hidden = true; },
 };
 
 /* ── Diálogos ───────────────────────────────────── */
@@ -2834,7 +2998,7 @@ const dialogs = {
       ["Ctrl+N", "Partitura nueva"], ["Ctrl+O", "Abrir"], ["Ctrl+S", "Guardar"], ["Ctrl+Mayús+S", "Guardar como"], ["Ctrl+W", "Cerrar"], ["Ctrl+Q", "Salir"],
       ["Ctrl+Z", "Deshacer"], ["Ctrl+Mayús+Z", "Rehacer"], ["Ctrl++ Ctrl+− Ctrl+0", "Zoom"], ["F10", "Ir a la barra de menús"],
       ["Mayús+F10", "Menú contextual"]])}${rows([
-      ["V", "Leer y desplazar"], ["S", "Seleccionar compases"], ["P M", "Lápiz · rotulador"], ["L A", "Línea · flecha"], ["R O", "Rectángulo · elipse"],
+      ["V", "Leer y desplazar"], ["S", "Seleccionar compases"], ["P M", "Lápiz · rotulador"], ["L A D", "Línea · flecha · flecha doble"], ["R O H", "Rectángulo · elipse · resaltado"], ["K C", "Llave · corchete"],
       ["Mayús", "Al dibujar: 45°, cuadrado, círculo"], ["T E", "Texto · goma"], ["[ ]", "Menos · más grosor"],
       ["Espacio", "Reproducir / pausa"], ["← →", "Compás anterior / siguiente"]])}</div>
       <h3>Escribir notas (N): pulsa una nota o un silencio</h3><div class="cols">${rows([
@@ -3444,7 +3608,8 @@ const app = {
   setTool(t) {
     if (!this.doc && t !== "read" || (t === "bars" || t === "notes") && this.doc.kind !== "score") return;
     const was = this.tool;
-    this.tool = t; document.body.dataset.tool = t;
+    this.tool = t; document.body.dataset.tool = t; curs.key = null;
+    if (!["pen", "marker", "eraser", "shape", "text"].includes(t)) curs.hide();
     document.querySelectorAll(".tool[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t));
     if (t === "bars") bars.load().then(() => bars.paintAll()); else { bars.over = null; bars.paintAll(); }
     if (t === "notes" && was !== "notes") nt.begin(); else if (was === "notes" && t !== "notes") nt.end();
@@ -3472,9 +3637,9 @@ const app = {
   },
   setShape(s) {
     ink.shape = s;
-    const b = $("#btnShape"); b.innerHTML = ICON(s === "rect" ? "rect" : s); b.title = `${SHAPES[s]} (${{ line: "L", arrow: "A", rect: "R", ellipse: "O" }[s]}). Mayús: ${s === "rect" ? "cuadrado" : s === "ellipse" ? "círculo" : "ángulos de 45°"}`;
+    const b = $("#btnShape"); b.innerHTML = ICON(s); b.title = `${SHAPES[s]} (${SHAPE_KEYS[s]}). ${SHAPE_HINTS[s]}`;
     b.setAttribute("aria-label", SHAPES[s]);
-    this.setTool("shape");
+    this.setTool("shape"); gallery.sync(); curs.key = null;
   },
   clearPage(n) {
     if (ink.clearPage(n)) toast(`Anotaciones de la página ${n} borradas`, { detail: "Ctrl+Z para recuperarlas." });
@@ -3574,7 +3739,7 @@ const app = {
       items.push({ label: "Reconocer las notas de este documento…", action: () => omrUI.start() }, { sep: true });
     items.push(
       T("read", "Leer y desplazar", "V"), T("pen", "Lápiz", "P"), T("marker", "Rotulador", "M"),
-      { label: "Formas", sub: () => [S("line", "L"), S("arrow", "A"), S("rect", "R"), S("ellipse", "O")] },
+      { label: "Formas", sub: () => [...SHAPE_ITEMS()] },
       T("text", "Texto", "T"), T("eraser", "Goma", "E"),
       { sep: true },
       { label: "Deshacer", kbd: "Ctrl+Z", action: () => ink.doUndo(), disabled: !ink.undo.length },
@@ -3624,6 +3789,7 @@ document.addEventListener("pointerdown", e => {
   if (!e.target.closest("#mixer, #btnMixer")) toggleMixer(false);
   if (!e.target.closest(".pmenu, .menubar")) menu.closeAll();
   if (!e.target.closest(".pop, #btnSize")) sizes.close();
+  if (!e.target.closest(".pop.shapes, #btnShapeMenu")) gallery.close();
 });
 window.addEventListener("pywebviewready", () => app.init());
 
@@ -3642,14 +3808,12 @@ $("#btnExport").onclick = e => {
   menu.open((app.doc?.outputs || []).map(o => ({ label: o.label, hint: o.ext, title: `Se pierde: ${o.losses}`, action: () => app.export(o.id) })), { anchor: $("#btnExport"), align: "right", label: "Exportar" });
 };
 document.querySelectorAll(".tool[data-tool]").forEach(b => b.onclick = () => app.setTool(b.dataset.tool));
-$("#btnShapeMenu").onclick = e => {
-  e.stopPropagation(); menu.closeAll(); menu.opener = $("#btnShape");
-  menu.open([S("line", "L"), S("arrow", "A"), S("rect", "R"), S("ellipse", "O")], { anchor: $("#btnShapeMenu"), label: "Formas" });
-};
+$("#btnShapeMenu").onclick = e => { e.stopPropagation(); gallery.toggle(); };
 $("#btnSize").onclick = e => { e.stopPropagation(); sizes.toggle(); };
 document.querySelectorAll(".swatch").forEach(b => b.onclick = () => {
   ink.color = b.dataset.color;
   document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", s === b));
+  sizes.sync();
   if (["read", "eraser", "marker"].includes(app.tool)) app.setTool("pen");
 });
 $("#btnUndo").onclick = () => ink.doUndo();
@@ -3698,7 +3862,7 @@ addEventListener("keydown", e => {
   else if (k === " " && app.doc?.kind === "score") { e.preventDefault(); player.toggle(); }
   else if (!ctrl && !e.altKey && app.doc) {
     const tools = { v: "read", n: "notes", s: "bars", p: "pen", m: "marker", t: "text", e: "eraser", escape: "read" };
-    const shapes = { l: "line", a: "arrow", r: "rect", o: "ellipse" };
+    const shapes = Object.fromEntries(Object.entries(SHAPE_KEYS).map(([s, key]) => [key.toLowerCase(), s]));
     if (tools[k]) app.setTool(tools[k]);
     else if (shapes[k]) app.setShape(shapes[k]);
     else if (e.key === "[") sizes.step(-1);
@@ -3707,7 +3871,7 @@ addEventListener("keydown", e => {
 });
 ["dragenter", "dragover"].forEach(t => addEventListener(t, e => { e.preventDefault(); document.body.classList.add("dragging"); }));
 ["dragleave", "drop"].forEach(t => addEventListener(t, e => { e.preventDefault(); document.body.classList.remove("dragging"); }));
-addEventListener("resize", () => { if (player.ev) player.layout(); menu.closeAll(); sizes.close(); });
+addEventListener("resize", () => { if (player.ev) player.layout(); menu.closeAll(); sizes.close(); gallery.close(); });
 </script>
 </body>
 </html>

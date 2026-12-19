@@ -89,8 +89,49 @@ def test_arrow_head_geometry():
     assert pts[0] == (100, 0) and pts[1][0] < 100 and pts[1][1] == -pts[2][1]
 
 
+NEW_SHAPES = [
+    {"t": "line", "color": "#2f6db5", "w": 6, "x1": 100, "y1": 100, "x2": 500, "y2": 100, "arrow": True, "arrow2": True},
+    {"t": "rect", "color": "#c8323c", "w": 6, "x": 100, "y": 300, "width": 400, "height": 120, "fill": True, "hl": True},
+    {"t": "brace", "color": "#3b3b3b", "w": 6, "x": 600, "y": 200, "width": 60, "height": 400, "dir": "r"},
+    {"t": "bracket", "color": "#3b3b3b", "w": 6, "x": 100, "y": 700, "width": 400, "height": 50, "dir": "u"},
+]
+
+
+def test_new_shapes_svg():
+    svg = ann.svg_elements(NEW_SHAPES)
+    assert svg.count("<polygon") == 2  # flecha doble: una punta en cada extremo
+    line = svg.split("<line")[1].split("/>")[0]
+    assert 'x1="100.0"' not in line and 'x2="500.0"' not in line  # la línea se acorta por los dos lados
+    hl = svg.split("<rect")[1].split("/>")[0]
+    assert "fill-opacity:0.3" in hl and "stroke:none" in hl  # resaltado: sin borde
+    assert svg.count("<path") == 2
+    # Una forma de una versión más nueva no rompe la exportación
+    assert ann.svg_elements([{"t": "nube", "x": 1}]) == ""
+
+
+@pytest.mark.parametrize("d, axis, back", [("r", 0, 660), ("l", 0, 600), ("d", 1, 600), ("u", 1, 200)])
+def test_brace_points_back_side(d, axis, back):
+    """El lomo (la punta de la llave) queda en el lado que dice «dir», y la forma no se sale de su caja."""
+    box = {"t": "brace", "x": 600, "y": 200, "width": 60 if d in "rl" else 400, "height": 400 if d in "rl" else 400, "dir": d}
+    if d in "ud":
+        box.update(x=100, height=400, width=400)
+    pts = ann.bracket_points(box)
+    vals = [p[axis] for p in pts]
+    far = max(vals, key=lambda v: abs(v - (vals[0])))
+    assert abs(far - back) < 1e-6
+    assert pts[0][axis] == pts[-1][axis]  # los dos extremos, en el lado abierto
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    assert min(xs) >= box["x"] - 1e-6 and max(xs) <= box["x"] + box["width"] + 1e-6
+    assert min(ys) >= box["y"] - 1e-6 and max(ys) <= box["y"] + box["height"] + 1e-6
+
+
+def test_bracket_points():
+    pts = ann.bracket_points({"t": "bracket", "x": 0, "y": 0, "width": 20, "height": 100, "dir": "l"})
+    assert pts == [(20, 0), (0, 0), (0, 100), (20, 100)]  # «[»: el lado cerrado a la izquierda
+
+
 def test_shapes_in_exported_pdf(tmp_path):
-    out = export(open_document(DATA / "bach.mxl"), "pdf", tmp_path / "s.pdf", notes={"pages": {"1": SHAPES}})
+    out = export(open_document(DATA / "bach.mxl"), "pdf", tmp_path / "s.pdf", notes={"pages": {"1": SHAPES + NEW_SHAPES}})
     assert PdfReader(out).pages[0].mediabox.width > 590
 
 

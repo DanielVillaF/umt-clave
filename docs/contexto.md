@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **19 de diciembre de
-2026, versión 1.2.0** (etapas 1 a 4 de la 2.0 y las mejoras que pidió Daniel). Quedan la 5 (dibujo) y la 6 (batería).
+2026, versión 1.2.0** (etapas 1 a 4 de la 2.0 y las mejoras que pidió Daniel). Etapa 5 (dibujo) hecha después, sin publicar; queda la 6 (batería).
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -237,7 +237,13 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      herramienta de notas. `set_pickup` ahora sube las divisiones si la anacrusa no cabe (antes, en una obra recién hecha
      con `divisions=1`, una anacrusa de corchea salía con duración 0). Probado: 34 tests, todas las plantillas las leen
      music21 y Verovio, y en la interfaz (Ctrl+N, charanga en Mi♭ con anacrusa y tempo, escribir notas, Ctrl+S).
-   - Siguiente etapa de la 2.0 (ver el mapa): la 5 (dibujo: galería de formas, previsualización, más formas). Si Daniel
+   - **Etapa 5 (dibujo), hecha el 19-12-2026, en `[Sin publicar]`**: formas nuevas `arrow2` (en `line`), `hl` (en
+     `rect`), `brace` y `bracket` (caja `x, y, width, height` y `dir` = lado del lomo; puntos con `bracketPts` en la
+     interfaz y `annotations.bracket_points` en el PDF, mismo cálculo, comprobado a 0,03 unidades). Una forma
+     desconocida no rompe nada (grupo vacío en pantalla, nada en el PDF). `gallery` (panel `.pop.shapes`, muestras
+     dibujadas con `ink.elFor`) y `curs` (`#inkCursor`, vista previa junto al cursor; mínimo visible de 8-10 px).
+     Probado con el ratón de verdad: cada forma, la goma sobre una llave, deshacer, tema oscuro y el PDF exportado.
+   - Siguiente etapa de la 2.0 (ver el mapa): la 6 (reentrenar la batería, abajo). Si Daniel
      tiene más mejoras apuntadas, se hacen cuando las diga.
    - **Etapa 6, la última de la 2.0 (la pidió Daniel el 19-12-2026): reentrenar el modelo de percusión del motor
      estándar.** Con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra

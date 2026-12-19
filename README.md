@@ -81,8 +81,8 @@ Ayuda → Guía de transcripción.
   Batería, Drum Set…). «Bajo/Bass» es voz si hay coro y bajo eléctrico si no. En **Instrumentos** se puede
   cambiar el sonido de cada parte (se aplica también al MIDI/MusicXML exportado) y silenciarla.
 - ♩ **Tempo editable**: cambia la reproducción y lo exportado; escala también los cambios de tempo escritos.
-- ✏️ **Anotaciones**: lápiz, rotulador, **línea, flecha, rectángulo y elipse** (Mayús: 45°, cuadrado, círculo; relleno
-  opcional), texto en 4 tamaños, 4 grosores (más ajuste fino) y goma; 4 colores, deshacer/rehacer. Se guardan solas en
+- ✏️ **Anotaciones**: lápiz, rotulador y una **galería de formas**: línea, flecha, flecha doble, rectángulo, elipse, llave,
+  corchete y resaltado (Mayús: 45°, cuadrado, círculo; relleno opcional), con vista previa junto al cursor; texto en 4 tamaños, 4 grosores (más ajuste fino) y goma; 4 colores, deshacer/rehacer. Se guardan solas en
   `obra.mxl.anotaciones.json` junto al archivo y salen en el PDF exportado.
 - 🗂️ **Menús** Archivo · Editar · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
@@ -101,9 +101,9 @@ Ayuda → Guía de transcripción.
 |---|---|---|---|
 | `Ctrl+N` / `Ctrl+O` | Nueva / abrir | `Espacio` | Reproducir / pausa |
 | `Ctrl+S` / `Ctrl+Mayús+S` | Guardar / guardar como | `Ctrl+W` / `Ctrl+Q` | Cerrar / salir |
-| `L` `A` `R` `O` | Línea, flecha, rectángulo, elipse | `[` `]` | Menos / más grosor |
+| `L` `A` `D` `R` `O` | Línea, flecha, flecha doble, rectángulo, elipse | `[` `]` | Menos / más grosor |
 | `F10` | Barra de menús | `Mayús+F10` | Menú contextual |
-| `F1` | Atajos de teclado | | |
+| `F1` | Atajos de teclado | `K` `C` `H` | Llave, corchete, resaltado |
 | `V` | Leer (desplazar) | `←` `→` (en la regla) | Compás anterior / siguiente |
 | `P` / `M` | Lápiz / rotulador | `Ctrl+Z` / `Ctrl+Mayús+Z` | Deshacer / rehacer |
 | `T` / `E` | Texto / goma | `Ctrl` `+` `-` `0` | Zoom |

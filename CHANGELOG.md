@@ -3,6 +3,16 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Añadido
+- Dibujo (etapa 5 de la 2.0):
+  - Galería de formas: el botón junto a la forma abre un panel con cada forma dibujada en el color, el grosor y el
+    relleno elegidos, su tecla y una explicación breve. Se maneja también con las flechas del teclado.
+  - Formas nuevas: flecha doble (D), llave (K), corchete (C) y resaltado (H), un recuadro translúcido del color elegido.
+    La llave apunta, y el corchete se cierra, hacia donde se arrastra. Salen igual en el PDF exportado.
+  - Vista previa junto al cursor: el lápiz, el rotulador y la goma muestran su tamaño y su color antes de trazar; las
+    formas y el texto, una muestra en el color elegido. El punto del botón de grosor lleva el color elegido.
+
 ## [1.2.0] - 2026-12-19
 ### Añadido
 - Estructura de la partitura (etapa 2 de la 2.0), en el menú Editar y en el de la selección de compases:
