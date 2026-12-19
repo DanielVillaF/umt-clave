@@ -38,7 +38,7 @@ html{scroll-padding-top:72px}
 <header class="band hero">
  <div class="in">
   <h1>Mapa de UMT - Clave</h1>
-  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 19 de diciembre de 2026, versión <b id="ver">1.1.0</b>.</p>
+  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 19 de diciembre de 2026, versión <b id="ver">1.2.0</b>.</p>
   <div class="figs" id="figs"></div>
   <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#dos">La 2.0</a><a href="#interfaz">Interfaz nueva</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
  </div>
@@ -172,7 +172,7 @@ cd /run/media/daniel/HDD/PROYECTOS/repo
 git clone https://github.com/DanielVillaF/umt-clave.git
 cd umt-clave
 bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 1.1.0 (Ayuda → Acerca de).</p>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 1.2.0 (Ayuda → Acerca de).</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
@@ -188,12 +188,12 @@ claude</pre><button type="button" data-c="c2">Copiar</button></div>
 
 <script>
 {
-const F=[['18','versiones'],['311','pruebas'],['16.200','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const F=[['19','versiones'],['418','pruebas'],['16.300','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
 const B=[
  {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Cifra de compás en imagen y PDF','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
- {t:'Escuchar',x:40,y:280,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
- {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Escribir y cambiar notas','ok'],['Transportar','ok'],['Compases, claves y partes','ok'],['Signos y textos','ok']]},
- {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','ok'],['Cambios de compás y 5/4, 7/8…','par']]},
+ {t:'Escuchar',x:40,y:250,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
+ {t:'Editar y anotar',x:40,y:410,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Escribir y cambiar notas','ok'],['Transportar','ok'],['Compases, claves y partes','ok'],['Signos y textos','ok'],['Partituras nuevas y plantillas','ok'],['Páginas en 4 formatos','ok']]},
+ {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','par'],['Solo la batería de una mezcla','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','ok'],['Cambios de compás y 5/4, 7/8…','par']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
  {t:'App y plataformas',x:470,y:560,side:'c',h:[['Linux, lanzador del menú','ok'],['Windows, instalador','ok'],['Linux, AppImage','ok'],['Repo y Claude Code','ok'],['Interfaz con los colores de la UMT','ok']]}
@@ -209,17 +209,17 @@ const M=[
  ['Compás del audio, canciones con batería',81,'81 %','exacto; 92 % por familia. Irregulares, 76 %; valses, 89 %',1]
 ];
 const L=[
- {t:'1.1 · Publicada',c:'',s:[['Escribir notas con el teclado','tecla N: letras, figuras, alteraciones, acordes, copiar y pegar, con deshacer'],['Dibujo inmediato','0,1 s por tecla en un cuarteto; 0,3-0,5 s en una banda de 28 partes'],['Transportar','toda la obra o unas partes y compases, con armadura y cifrado'],['Reproducción rápida','prepararla en una banda, 3 s en vez de minutos'],['Compás del audio, modelo nuevo','habituales 59 %, valses 89 %, irregulares 76 %']]},
- {t:'Ahora',c:'now',s:[['Etapa 5 de la 2.0','dibujo: galería de formas, previsualización y más formas'],['Sacar la 1.2.0','etapas 2, 3 y 4 y lo pedido por Daniel, hecho el 19-dic, sin publicar aún'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
- {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes'],['Mejoras de Daniel a la escritura de notas','al final de la 2.0']]}
+ {t:'1.2 · Publicada',c:'',s:[['Estructura','compases, anacrusa, barras, repeticiones, compás, armadura, clave y partes'],['Signos con paleta','articulaciones, matices que suenan, ligaduras, tresillos, letra, cifrados y saltos'],['Ratón','arrastrar notas, extremos de ligaduras, matices y textos'],['Partituras nuevas','14 plantillas y asistente'],['Páginas','vertical, horizontal, página a página y dos páginas'],['Solo la batería','al transcribir una mezcla']]},
+ {t:'Ahora',c:'now',s:[['Etapa 5 de la 2.0','dibujo: galería de formas, previsualización y más formas'],['Probar la 1.2.0','Daniel · partituras nuevas, paleta, páginas y solo la batería'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
+ {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes'],['Mejoras que vaya viendo Daniel','se hacen según las cuenta, sin esperar al final']]}
 ];
 const R=[
  {t:'Etapa 1 · Notas · publicada en la 1.1',c:'',s:[['Escribir con ratón y teclado','figuras, silencios, puntillo, alteraciones y acordes; lo que no cabe pasa ligado'],['Cambiar lo escrito','altura, duración, enarmonía, transportar, cortar y pegar por notas'],['Dibujo inmediato','solo se redibuja la página tocada, también en una banda entera']]},
- {t:'Etapa 2 · Estructura · hecha, sin publicar',c:'now',s:[['Compases','insertar, borrar, anacrusa, barras, repeticiones y casillas'],['Clave, armadura y compás','en cualquier punto, con los irregulares y las amalgamas'],['Partes','añadir, quitar, ordenar y cambiar instrumentos, con su transporte']]},
- {t:'Etapa 3 · Signos · hecha, sin publicar',c:'now',s:[['Expresión','ligaduras, articulaciones, matices que suenan, reguladores, trinos y adornos'],['Grupos y textos','tresillos, tempo, letras de ensayo, letra de canción y acordes cifrados'],['Saltos','segno, coda, D.C. y D.S., que el reproductor respeta']]},
- {t:'Etapa 4 · Desde cero · hecha, sin publicar',c:'now',s:[['Plantillas','banda, piano, coro, cuarteto, charanga, melodía con acordes…'],['En blanco','una página de pentagramas vacíos o un solo pentagrama'],['Asistente','título, instrumentos, tonalidad, compás y número de compases']]},
- {t:'Pedido por Daniel · hecho, sin publicar',c:'now',s:[['Paleta y ratón','paleta a la izquierda; arrastrar notas, ligaduras, reguladores, matices y textos'],['Formatos de la vista','vertical, horizontal, página a página y dos páginas'],['Solo la batería','transcribir solo la percusión de una mezcla, con los dos motores'],['Arreglos','todos los pentagramas a la vista, sistemas que caben en la página y la app que se cierra del todo']]},
- {t:'Etapa 5 · Dibujo (1-2 h)',s:[['Galería de formas','cada herramienta con su dibujo, no con una letra'],['Previsualización','la forma, el color y el grosor se ven antes de trazar, y junto al cursor'],['Más formas','relleno, flechas dobles, llaves, corchetes y resaltado']]},
+ {t:'Etapa 2 · Estructura · publicada en la 1.2',c:'',s:[['Compases','insertar, borrar, anacrusa, barras, repeticiones y casillas'],['Clave, armadura y compás','en cualquier punto, con los irregulares y las amalgamas'],['Partes','añadir, quitar, ordenar y cambiar instrumentos, con su transporte']]},
+ {t:'Etapa 3 · Signos · publicada en la 1.2',c:'',s:[['Expresión','ligaduras, articulaciones, matices que suenan, reguladores, trinos y adornos'],['Grupos y textos','tresillos, tempo, letras de ensayo, letra de canción y acordes cifrados'],['Saltos','segno, coda, D.C. y D.S., que el reproductor respeta']]},
+ {t:'Etapa 4 · Desde cero · publicada en la 1.2',c:'',s:[['Plantillas','banda, piano, coro, cuarteto, charanga, melodía con acordes…'],['En blanco','una página de pentagramas vacíos o un solo pentagrama'],['Asistente','título, instrumentos, tonalidad, compás y número de compases']]},
+ {t:'Pedido por Daniel · publicado en la 1.2',c:'',s:[['Paleta y ratón','paleta a la izquierda; arrastrar notas, ligaduras, reguladores, matices y textos'],['Formatos de la vista','vertical, horizontal, página a página y dos páginas'],['Solo la batería','transcribir solo la percusión de una mezcla, con los dos motores'],['Arreglos','todos los pentagramas a la vista, sistemas que caben en la página y la app que se cierra del todo']]},
+ {t:'Etapa 5 · Dibujo (1-2 h) · ahora',c:'now',s:[['Galería de formas','cada herramienta con su dibujo, no con una letra'],['Previsualización','la forma, el color y el grosor se ven antes de trazar, y junto al cursor'],['Más formas','relleno, flechas dobles, llaves, corchetes y resaltado']]},
  {t:'Etapa 6 · Batería del motor estándar (3-4 h)',s:[['Reentrenar el modelo de percusión','mezclas sintéticas más densas: el charles junto a ataques de otros instrumentos (hoy oye el 5 % de los de MuScriptor)'],['Menos percusión inventada','güiro, cencerro y maracas solo si tocan con constancia'],['Medirlo','con la canción de prueba de Daniel, en /tmp, contra MuScriptor']]},
  {t:'Cuando lo pida Daniel',s:[['Nueva mejora visual','con la skill de diseño, sobre la interfaz ya ampliada (2-3 h)'],['Paquetes y pruebas','Windows y Linux, como siempre (1-2 h)']]}
 ];
@@ -238,6 +238,7 @@ const N=[
  ['ok','Visto bueno','Daniel, 14 de diciembre']
 ];
 const H=[
+ ['1.2.0','19-dic','Estructura y signos (etapas 2 y 3 de la 2.0) con paleta y ratón, partituras nuevas con plantillas (etapa 4), páginas en cuatro formatos, transcribir solo la batería, y bandas que caben en la página.'],
  ['1.1.0','19-dic','Escribir notas con el teclado (etapa 1 de la 2.0), transportar, reproducción rápida en partituras grandes y modelo de compás del audio mejorado.'],
  ['1.0.0','18-dic','Primera versión estable: la 0.17.0, probada por Daniel en el uso real.'],
  ['0.17.0','18-dic','Seleccionar y mover compases con el ratón, deshacer de verdad y compás detectado en audio, imagen y PDF: habituales, irregulares, aditivos y cambios. Reúne lo previsto para la 0.16 y la 0.17.'],

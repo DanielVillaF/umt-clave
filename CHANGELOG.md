@@ -3,7 +3,7 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [1.2.0] - 2026-12-19
 ### Añadido
 - Estructura de la partitura (etapa 2 de la 2.0), en el menú Editar y en el de la selección de compases:
   - Insertar y borrar compases en todas las partes (Insert, Ctrl+Insert y Ctrl+Supr con la selección). Lo que cambiaba

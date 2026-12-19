@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **19 de diciembre de
-2026, versión 1.1.0** (etapa 1 de la 2.0); etapas 2, 3 y 4 y lo que pidió Daniel, hecho, sin publicar (será la 1.2.0).
+2026, versión 1.2.0** (etapas 1 a 4 de la 2.0 y las mejoras que pidió Daniel). Quedan la 5 (dibujo) y la 6 (batería).
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -167,8 +167,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      que no cabe da aviso (antes, pasa ligada al siguiente); la percusión no se escribe aún. Cada operación tiene que
      apuntar en el `Patch` todo compás que toque, también los vecinos que revisan las ligaduras (`_touch_ties`): lo
      vigila `test_every_operation_undoes_and_redoes_exactly`.
-   - **Etapa 2 (estructura), hecha el 19-12-2026, en `[Sin publicar]`** (será la 1.2.0; no se sacó porque ese día ya
-     salió la 1.1.0): `core/structure.py` y `Api.structure(op, args)` (deshacer con la partitura entera, como `_edit`).
+   - **Etapa 2 (estructura), hecha el 19-12-2026, publicada en la 1.2.0** (el mismo día que la 1.1.0, pero
+     en una sesión aparte): `core/structure.py` y `Api.structure(op, args)` (deshacer con la partitura entera, como `_edit`).
      Insertar y borrar compases en todas las partes (lo que cambiaba dentro de lo borrado sigue rigiendo), anacrusa (se
      queda con el final del primer compás; si delante hay notas, avisa), barras, repeticiones y casillas (la 1.ª acaba
      en repetición; el MIDI de Verovio las respeta: probado), clave, armadura (en sonido real; cada parte transpositora
@@ -188,7 +188,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      nota ligada al compás siguiente y hay que completar con silencios, esa ligadura se pierde; los cambios son al
      principio del compás (no a mitad); no se cambia entre instrumentos de uno y dos pentagramas; la percusión nueva
      sale con silencios (escribir percusión sigue pendiente); «repetir N veces» no está en la interfaz.
-   - **Etapa 3 (signos), hecha el 19-12-2026, en `[Sin publicar]`** junto con la 2: `core/signs.py`, por
+   - **Etapa 3 (signos), hecha el 19-12-2026, publicada en la 1.2.0** junto con la 2: `core/signs.py`, por
      `Api.note_edit` (las operaciones de `signs.OPS`; `span` y `measure_signs` solo leen). Lo que va con una nota
      (matiz, texto, cifrado, regulador) se escribe en el documento justo antes de ella; lo de toda la obra (tempo,
      ensayo, saltos), en la primera parte; Fine, D.C., D.S. y «To Coda», al final del compás. Matices que suenan:
@@ -205,7 +205,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      Límites: tras un D.C. o D.S., Verovio vuelve a tocar las repeticiones (lo normal es no repetirlas); no hay
      tresillos anidados ni signos en notas de adorno; el regulador sin matiz al final sube o baja dos escalones; los
      cifrados desconocidos se guardan como «other» con su texto.
-   - **Paleta y ratón, hechos el 19-12-2026, en `[Sin publicar]`**: Daniel adelantó sus mejoras tras probar la etapa 3 (el
+   - **Paleta y ratón, hechos el 19-12-2026, publicados en la 1.2.0**: Daniel adelantó sus mejoras tras probar la etapa 3 (el
      espacio de la izquierda sin usar, la barra de abajo demasiado cargada, y más manejo con el ratón). **Paleta** (`pal`
      en `index.html`): panel a la izquierda con la herramienta de notas (signos) o la de compases (estructura); un clic
      aplica a lo elegido y lo de notas también se arrastra a una nota (HTML5 `dragstart`/`drop` sobre `.nlayer`, tipo
@@ -222,7 +222,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      verdad (`Input.dispatchMouseEvent`) y con 1.200 operaciones al azar más con estirar y mover.
      Límites: la nota arrastrada no se oye mientras se arrastra (suena al soltar); un extremo no pasa a otra parte;
      los saltos y letras de ensayo no se arrastran (se cambian desde el compás).
-   - **Etapa 4 (partituras desde cero), hecha el 19-12-2026, en `[Sin publicar]`**: `core/newscore.py`. `create(spec)`
+   - **Etapa 4 (partituras desde cero), hecha el 19-12-2026, publicada en la 1.2.0**: `core/newscore.py`. `create(spec)`
      monta una parte «semilla» (compás, armadura en sonido real, compases con silencio de compás y barra final), añade
      cada instrumento con `structure.add_part` (así cada uno sale con su clave, transporte y armadura, la percusión sin
      ella) y quita la semilla; luego nombres (repetidos numerados, nombre propio de la plantilla: «Caja», «Violín I»;

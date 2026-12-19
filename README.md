@@ -5,7 +5,7 @@
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
 
-![Versión](https://img.shields.io/badge/versión-1.1.0-b81d24?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-1.2.0-b81d24?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-CachyOS-1793d1?style=flat-square&logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?style=flat-square)
@@ -27,10 +27,12 @@ App de escritorio autocontenida para Linux y Windows: sin servidor ni programas 
 | **Abre casi todo** | MusicXML/MXL, MIDI, ABC, MEI, Humdrum, PDF, imágenes y audio (MP3, WAV, FLAC, OGG, AIFF). |
 | **Lee PDF de verdad** | Los PDF exportados de un editor (MuseScore, Dorico, Finale…) se leen exactos, símbolo a símbolo: 0,98 de F1 nota a nota en 21 obras. Los escaneados y las fotos, con reconocimiento óptico (homr) y correcciones propias; la cifra de compás, también irregular o cambiante, se lee de la propia imagen. |
 | **Escucha** | Reproductor con el sonido de cada instrumento (SoundFont General MIDI), notas resaltadas, regla de compases y mezclador por partes. |
-| **Transcribe audio** | Grabación → partitura completa: una parte por instrumento, batería y percusión, compás, anacrusa, tonalidad, dinámicas y escritura de copista (*Behind Bars*). |
+| **Transcribe audio** | Grabación → partitura completa: una parte por instrumento, batería y percusión, compás, anacrusa, tonalidad, dinámicas y escritura de copista (*Behind Bars*). También solo la batería de una mezcla. |
 | **Dos motores** | Estándar (incluido, rápido) y **Alta calidad · MuScriptor** (aparte, con GPU), que nombra bien clarinetes, saxos, trompas, bombardino o timbales. |
 | **Plantilla** | Escribes «2 flautas, 3 clarinetes, bombardino, tuba, percusión» y la partitura sale con esas partes. |
-| **Escribe notas** | Se pulsa una nota y se escribe con el teclado, como en los editores de partituras: letras A-G, figuras, puntillo, alteraciones, acordes, copiar y pegar, y transportar. Suena al escribirla y se redibuja al momento, también en una banda entera. |
+| **Escribe notas** | Se pulsa una nota y se escribe con el teclado, como en los editores de partituras: letras A-G, figuras, puntillo, alteraciones, acordes, copiar y pegar, y transportar. Suena al escribirla y se redibuja al momento, también en una banda entera. Con el ratón, las notas se arrastran a otra altura y los signos a otra nota. |
+| **Edita la obra** | Compases (insertar, borrar, anacrusa, barras, repeticiones y casillas), compás, armadura y clave en cualquier punto, y partes e instrumentos con su transporte. Signos desde una paleta: articulaciones, matices que suenan, ligaduras, reguladores, tresillos, letra, acordes cifrados, tempo y saltos. |
+| **Partituras nuevas** | Desde plantillas (banda, charanga, coro, cuarteto, piano, pop…) o con un asistente: título, instrumentos, tonalidad, compás, anacrusa y tempo. |
 | **Corrige** | Anotaciones a mano alzada y texto, tempo editable, instrumento por parte, y compases que se seleccionan con el ratón para moverlos, copiarlos o vaciarlos, con deshacer. |
 | **Exporta** | PDF A4 con anotaciones, MusicXML/MXL, MIDI, MEI, SVG y MusicXML para Sibelius. |
 
@@ -84,6 +86,7 @@ Ayuda → Guía de transcripción.
   `obra.mxl.anotaciones.json` junto al archivo y salen en el PDF exportado.
 - 🗂️ **Menús** Archivo · Editar · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
+- 📖 **Páginas** (Ver → Páginas): una debajo de otra, una al lado de otra, página a página o dos a la vez como un libro.
 - 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Redondo (sin transparencias) o Clásico (recto).
 - 🎨 **Temas** (Ver → Tema): claro, oscuro, sepia, alto contraste o según el sistema, y la opción de oscurecer también la
   partitura. Solo cambian la pantalla, no lo que se exporta.
@@ -96,7 +99,7 @@ Ayuda → Guía de transcripción.
 ### ⌨️ Atajos
 | Tecla | Acción | Tecla | Acción |
 |---|---|---|---|
-| `Ctrl+O` | Abrir | `Espacio` | Reproducir / pausa |
+| `Ctrl+N` / `Ctrl+O` | Nueva / abrir | `Espacio` | Reproducir / pausa |
 | `Ctrl+S` / `Ctrl+Mayús+S` | Guardar / guardar como | `Ctrl+W` / `Ctrl+Q` | Cerrar / salir |
 | `L` `A` `R` `O` | Línea, flecha, rectángulo, elipse | `[` `]` | Menos / más grosor |
 | `F10` | Barra de menús | `Mayús+F10` | Menú contextual |
