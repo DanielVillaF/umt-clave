@@ -62,8 +62,16 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     (Clarinete en Si♭ 1, 2, 3) y las familias llevan su corchete.
   - La partitura se abre lista para escribir y sin guardar: Ctrl+S pregunta dónde guardarla y, hasta entonces, no se
     escribe nada en el disco (tampoco las anotaciones ni la miniatura).
+- Ver > Ocultar pentagramas en silencio: en cada sistema solo salen las partes que tocan, como en una partitura general
+  condensada. Para leer; por defecto se ven todos los pentagramas.
 
 ### Corregido
+- En las partituras de muchas partes, el sistema no cabía en la página (una banda de 27 partes medía casi dos páginas):
+  se salía por abajo y las páginas siguientes quedaban en blanco. Ahora se juntan los pentagramas y, si no basta, se
+  hacen más pequeños hasta que quepa.
+- Los pentagramas que solo tenían silencios se ocultaban a partir del segundo sistema: en una partitura nueva, toda en
+  silencio, desde la página 2 no se veía ninguno, y en las demás no se podía escribir en una parte mientras callaba.
+  Ahora se ven siempre (ocultarlos es una opción del menú Ver).
 - Al salir con Archivo > Salir (o Ctrl+Q, o tras «¿Guardar los cambios?»), la ventana se cerraba pero el proceso se
   quedaba abierto en segundo plano, sin ventana, ocupando memoria. Ahora termina del todo.
 - Una anacrusa más corta que la figura más pequeña de la obra (una corchea en una obra sin corcheas) dejaba ese compás

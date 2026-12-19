@@ -301,6 +301,14 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   ventana (Daniel tenía dos así el 19-12-2026). Arreglo: `app._finish()` tras `webview.start()` (espera los trabajos de
   fondo y `os._exit(0)`). Para ver si una copia se ha quedado colgada: `pgrep -af "python -m partituras"`; el hilo
   atascado sale como `Thread-N (_call` en `/proc/<pid>/task/*/comm`.
+- Verovio, por defecto (`condense: auto`), oculta en cada sistema (salvo en la primera página) los pentagramas que solo
+  tienen silencios, a partir de unas cuantas partes. En una obra nueva, toda silencio, dejaba los sistemas sin
+  pentagramas (solo las marcas `//`), y en un editor impide pulsar la parte que calla. Ahora `condense: none`, salvo con
+  Ver > Ocultar pentagramas en silencio (ajuste `condense`, `render.CONDENSE`). Daniel lo vio el 19-12-2026.
+- Un sistema no se parte entre páginas: si no cabe, Verovio lo dibuja fuera de la hoja. `scale` no sirve para
+  encajarlo (con `svgViewBox` solo cambia el tamaño de salida, la maquetación es la misma); lo que cambia el tamaño es
+  `unit` (mínimo 4,5) y la separación `spacingStaff`. `Renderer._fit` mide la línea de pentagrama más baja de la página 1
+  y aprieta hasta que quepa (banda de 27 partes: `spacingStaff` 6 y `unit` 7).
 - Verovio no enseña `<identification><creator type="composer">`: el compositor tiene que ir también como `<credit>`.
   Sí respeta `<part-name print-object="no">`.
 - Desde el entorno de Claude en la nube no se llega a Hugging Face ni a la GPU: lo de MuScriptor real se prueba en el PC
