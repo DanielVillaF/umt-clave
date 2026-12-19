@@ -18,6 +18,25 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     ordenar y cambiar de instrumento. Al cambiar, lo que suena no cambia: si el nuevo se escribe en otro tono
     (clarinete en Si♭, saxo alto en Mi♭, trompa en Fa…), se transportan las notas y la armadura.
   - Todo se deshace con Ctrl+Z.
+- Signos (etapa 3 de la 2.0), con la herramienta de escribir notas: botón Signos de su barra, menú contextual y teclado.
+  Con Mayús+clic (o Mayús+← →) se eligen varias notas seguidas.
+  - Articulaciones (picado, picado seco, tenuto, picado ligado, acento, marcato, calderón, respiración, cesura) y
+    adornos (trino, mordentes, grupetos), y notas de adorno (acciaccatura y apoyatura) delante de la nota elegida.
+  - Ligaduras de expresión (S) y reguladores de crescendo y diminuendo (< y >).
+  - Matices (de ppp a fff, sfz, fp…) que se oyen al reproducir: las notas que rige un matiz suenan con su intensidad,
+    y los reguladores suben o bajan hasta el matiz siguiente. Lo que hay antes del primer matiz no se toca (en una
+    transcripción, la intensidad medida en el audio se conserva).
+  - Tresillos y otros grupos (Ctrl+3; dosillo, cuatrillo, cinquillo, seisillo y septillo): la figura elegida se divide y
+    sus notas se escriben con las letras, como las demás. También se pueden quitar.
+  - Letra de canción (Ctrl+L) y acordes cifrados (Ctrl+K), escritos en un recuadro junto a la nota: Espacio pasa a la
+    siguiente y, en la letra, el guion parte la palabra. Los cifrados valen con nombres en castellano (Lam7, Sib/Re) o
+    en letras (Am7, Bb/D) y se escriben como se teclean.
+  - Textos (dolce, pizz., rit.…), tempo con su indicación (Allegro, ♩ = 120) que cambia la velocidad de la reproducción
+    desde ese punto, y letras de ensayo, que se ponen en orden solas (A, B, C…).
+  - Saltos: segno, coda, «To Coda», Fine, D.C. y D.S. (al Fine, al Coda), también desde el menú de la selección de
+    compases. La reproducción los respeta.
+  - Todo se deshace con Ctrl+Z y solo se redibuja la página tocada.
+- La tecla Supr borra también las notas de adorno.
 
 ## [1.1.0] - 2026-12-19
 ### Añadido

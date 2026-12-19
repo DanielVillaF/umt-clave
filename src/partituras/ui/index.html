@@ -172,6 +172,10 @@ body[data-tool="notes"] .page > .nlayer { pointer-events: all; cursor: pointer; 
 .nlayer i { position: absolute; border-radius: 3px; }
 .nlayer i.sel { background: color-mix(in srgb, var(--oro) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--oro); }
 .nlayer i.cur { outline: 1.5px dashed var(--bronce-papel); outline-offset: -1px; }
+.nlayer i.rng { background: color-mix(in srgb, var(--oro) 16%, transparent); }
+.sign-input { position: absolute; z-index: 6; width: 8em; padding: 3px 7px; font: 500 15px/1.2 system-ui, sans-serif;
+  color: #2A1A0C; background: #FFFFFF; border: 1.5px solid var(--oro); border-radius: 6px; box-shadow: 0 3px 10px rgba(42, 26, 12, .25); }
+.sign-input:focus { outline: 2px solid var(--bronce-papel); outline-offset: 1px; }
 .notebar { gap: 4px; }
 .notebar b { min-width: 0; }
 .notebar .tool svg.i { width: 20px; height: 20px; }
@@ -670,6 +674,8 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <button class="tool acc" data-acc="1" title="Sostenido (+)" aria-label="Sostenido">♯</button>
   <span class="sep"></span>
   <button class="tool" id="noteRest" title="Escribir un silencio (0)" aria-label="Escribir un silencio"><svg class="i"><use href="#i-f-rest"/></svg></button>
+  <span class="sep"></span>
+  <button class="btn" id="noteSigns" aria-haspopup="menu" title="Articulaciones, matices, ligaduras, tresillos, textos y saltos. Mayús+clic: elegir varias notas">Signos</button>
 </div>
 
 <section class="mixer" id="mixer" role="dialog" aria-label="Instrumentos" hidden>
@@ -1081,7 +1087,11 @@ const bars = {
         { sep: true }, { label: "Quitar la casilla", action: () => st.run("ending_remove", { measure: this.sel.m0 }, "Casilla quitada") }] },
       { label: "Cambiar el compás desde aquí…", action: () => dialogs.time() },
       { label: "Cambiar la armadura desde aquí…", action: () => dialogs.keySig() },
-      { label: "Cambiar la clave desde aquí…", action: () => dialogs.clef() }];
+      { label: "Cambiar la clave desde aquí…", action: () => dialogs.clef() },
+      { sep: true },
+      { label: "Saltos", sub: () => sg.jumpItems(this.sel.m0, this.sel.m1) },
+      { label: "Letra de ensayo", hint: "al principio", action: () => sg.rehearsal(this.sel.m0) },
+      { label: "Tempo aquí…", action: () => dialogs.tempo(this.sel.m0) }];
   },
   async pick(c) { if (await this.load()) { app.setTool("bars"); this.sel = this.span(c, c); this.paintAll(); } },
   step(dm, dp, extend) {
@@ -1169,8 +1179,9 @@ const measureSelect = (id, nums, cur, extra = "") => `<select id="${id}">${nums.
 const FIGS = { 1: "64th", 2: "32nd", 3: "16th", 4: "eighth", 5: "quarter", 6: "half", 7: "whole", 8: "breve" };
 const nt = {
   sel: null, cur: null, info: null, fig: "quarter", dots: 0, stale: false, queue: Promise.resolve(), pending: 0, clip: null,
+  to: null, range: [],   // con Mayús: la última nota elegida y las de en medio (para ligaduras, reguladores y signos)
   on() { return app.tool === "notes" && app.doc?.kind === "score"; },
-  reset() { this.sel = this.cur = this.info = null; this.stale = false; this.bar(); },
+  reset() { this.sel = this.cur = this.info = this.to = null; this.range = []; this.stale = false; sg.endInline(); this.bar(); },
   async begin() {
     const r = await app.api.notes_begin();
     if (r.error) { toast(r.error, { err: true }); app.setTool("read"); return; }
@@ -1178,7 +1189,7 @@ const nt = {
     this.bar(); this.paintAll();
     if (!this.sel) toast("Pulsa una nota o un silencio para empezar", { detail: "Letras A-G: escribir (C = Do, D = Re… A = La, B = Si). Números 3 a 7: figura. Flechas: altura y moverse. F1: todos los atajos.", ms: 7000 });
   },
-  async end() { this.sel = this.cur = this.info = null; this.paintAll(); this.bar(); await app.relayout(); },
+  async end() { sg.endInline(); this.sel = this.cur = this.info = this.to = null; this.range = []; this.paintAll(); this.bar(); await app.relayout(); },
   q(fn) {   // en orden: cada tecla espera a la anterior, porque el cursor depende de ella
     if (this.pending > 12) return this.queue;
     this.pending++;
@@ -1212,7 +1223,22 @@ const nt = {
   },
   find(id) { return id ? $("#atril").querySelector(`.content [id="${CSS.escape(id)}"]`) : null; },
   head(g) { return g.classList.contains("note") ? g.querySelector(".notehead") || g : g; },
-  select(sel, cur = sel, info = null) { this.sel = sel; this.cur = cur; this.info = info; this.paintAll(); this.bar(); },
+  select(sel, cur = sel, info = null) {
+    if (sel !== this.sel) { this.to = null; this.range = []; }
+    this.sel = sel; this.cur = cur; this.info = info; this.paintAll(); this.bar();
+  },
+  async extendTo(id) {   // Mayús+clic o Mayús+← →: de la nota elegida hasta esta
+    if (!this.sel || !id) return;
+    if (id === this.sel) { this.to = null; this.range = []; this.paintAll(); this.bar(); return; }
+    const r = await app.api.note_edit("span", { id: this.sel, to: id });
+    if (r.error) return toast(r.error, { err: true });
+    this.to = id; this.range = r.ids || []; this.paintAll(); this.bar(); this.reveal(id);
+  },
+  async extend(step) {
+    const from = this.to || this.sel; if (!from) return;
+    const r = await app.api.note_edit(step > 0 ? "next" : "prev", { id: from });
+    if (r.select) await this.extendTo(r.select);
+  },
   async pick(id, quiet = false) {
     const r = await app.api.note_edit("info", { id });
     if (r.error) { if (quiet) this.select(null); else toast(r.error, { err: true }); return; }
@@ -1224,7 +1250,7 @@ const nt = {
     let html = "";
     if (this.on()) {
       const P = page.getBoundingClientRect(), pad = 3;
-      for (const [id, k] of [[this.cur, "cur"], [this.sel, "sel"]]) {
+      for (const [id, k] of [...this.range.filter(x => x !== this.sel && x !== this.to).map(x => [x, "rng"]), [this.to, "sel"], [this.cur, "cur"], [this.sel, "sel"]]) {
         if (!id || k === "cur" && id === this.sel) continue;
         const g = page.querySelector(`.content [id="${CSS.escape(id)}"]`); if (!g) continue;
         const b = this.head(g).getBoundingClientRect(); if (!b.width && !b.height) continue;
@@ -1248,6 +1274,8 @@ const nt = {
       if (e.button !== 0 || !this.on()) return;
       e.preventDefault(); menu.closeAll();
       const id = this.hit(pageEl, e);
+      sg.endInline(true);
+      if (e.shiftKey && this.sel && id) return this.q(() => this.extendTo(id));
       if (!id) return this.select(null);
       this.q(() => this.pick(id));
     });
@@ -1269,8 +1297,9 @@ const nt = {
   bar() {
     const on = this.on(); $("#notebar").hidden = !on; if (!on) return;
     const i = this.info;
-    $("#noteInfo").textContent = !this.sel ? "Pulsa una nota o un silencio" : !i ? "" :
-      `${i.rest ? "Silencio" : i.pitch || "Nota"}${i.figure ? " · " + i.figure : ""} · ${i.partName || "Parte " + (i.part + 1)}, compás ${i.number}`;
+    $("#noteInfo").textContent = !this.sel ? "Pulsa una nota o un silencio" : !i ? "" : this.range.length > 1 ?
+      `${this.range.length} notas elegidas · ${i.partName || "Parte " + (i.part + 1)}` :
+      `${i.rest ? "Silencio" : i.pitch || "Nota"}${i.figure ? " · " + i.figure : ""}${i.tuplet ? " de tresillo" : ""} · ${i.partName || "Parte " + (i.part + 1)}, compás ${i.number}`;
     document.querySelectorAll("#notebar [data-fig]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fig === this.fig));
     $("#noteDot").setAttribute("aria-pressed", !!this.dots);
   },
@@ -1327,12 +1356,24 @@ const nt = {
     if (!this.on()) return false;
     const up = k === "arrowup", down = k === "arrowdown";
     if (ctrl) {
+      if (this.sel && !e.shiftKey) {
+        if (/^Digit[2-79]$/.test(e.code)) { this.q(() => sg.tuplet(+e.code.slice(-1))); return true; }
+        if (k === "l") { sg.startInline("lyric"); return true; }
+        if (k === "k") { sg.startInline("chord"); return true; }
+        if (k === "t") { dialogs.staffText(); return true; }
+        if (k === "m") { sg.rehearsal(this.info?.measure); return true; }
+      }
       if (k === "c" || k === "x") { this.q(() => this.copy(k === "x")); return true; }
       if (k === "v") { this.q(() => this.paste()); return true; }
       if (!up && !down) return false;
       this.q(() => this.pitch("octave", up ? 1 : -1)); return true;
     }
-    if (k === "escape") { if (!this.sel) return false; this.select(null); return true; }
+    if (k === "escape") { if (!this.sel) return false; if (this.to) { this.to = null; this.range = []; this.paintAll(); this.bar(); return true; } this.select(null); return true; }
+    if (this.sel && e.altKey && k === "t") { dialogs.tempo(); return true; }
+    if (this.sel && e.shiftKey && !e.altKey && SHIFT_ARTS[k]) { this.q(() => sg.art(SHIFT_ARTS[k])); return true; }
+    if (this.sel && k === "s" && !e.shiftKey && !e.altKey) { this.q(() => sg.run("slur")); return true; }
+    if (this.sel && (e.key === "<" || e.key === ">")) { this.q(() => sg.run("hairpin", { kind: e.key === "<" ? "crescendo" : "diminuendo" })); return true; }
+    if (e.shiftKey && !e.altKey && (k === "arrowleft" || k === "arrowright")) { this.q(() => this.extend(k === "arrowright" ? 1 : -1)); return true; }
     const digit = /^[0-9]$/.test(e.key) ? +e.key : e.altKey && /^(Digit|Numpad)[0-9]$/.test(e.code) ? +e.code.slice(-1) : null;
     if (/^[a-g]$/.test(k) && !e.altKey) this.q(() => e.shiftKey ? this.chord({ step: k }) : this.write(k.toUpperCase()));
     else if (digit !== null && e.altKey) { if (digit >= 2) this.q(() => this.chord({ interval: digit })); }
@@ -1350,6 +1391,149 @@ const nt = {
     return true;
   },
 };
+/* ── Signos (etapa 3 de la 2.0) ─────────────────────
+   Sobre la nota elegida o, con Mayús+clic, sobre varias: articulaciones, adornos, matices (que suenan),
+   reguladores, ligaduras de expresión, tresillos y demás grupos, letra, cifrados, textos, tempo, letras de ensayo y
+   saltos (que la reproducción respeta). Lo hace core/signs.py; cada cambio se deshace con Ctrl+Z. */
+const ARTS = [["staccato", "Picado", "Mayús+S"], ["staccatissimo", "Picado seco"], ["tenuto", "Tenuto", "Mayús+N"], ["detached-legato", "Picado ligado"],
+  ["accent", "Acento", "Mayús+V"], ["strong-accent", "Marcato", "Mayús+O"], ["fermata", "Calderón"], ["breath-mark", "Respiración"], ["caesura", "Cesura"]];
+const ORNS = [["trill-mark", "Trino"], ["mordent", "Mordente inferior"], ["inverted-mordent", "Mordente superior"], ["turn", "Grupeto"], ["inverted-turn", "Grupeto invertido"]];
+const SHIFT_ARTS = { s: "staccato", n: "tenuto", v: "accent", o: "strong-accent" };
+const DYNS = ["ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"], ACCS = ["sfz", "sf", "fz", "fp", "sfp"];
+const TUPS = [[3, "Tresillo"], [2, "Dosillo"], [4, "Cuatrillo"], [5, "Cinquillo"], [6, "Seisillo"], [7, "Septillo"]];
+const JUMPS = [["segno", "Segno", "al principio del compás"], ["coda", "Coda", "al principio del compás"], ["tocoda", "To Coda", "al final"], ["fine", "Fine", "al final"],
+  ["dc", "D.C.", "da capo"], ["dc_fine", "D.C. al Fine"], ["dc_coda", "D.C. al Coda"], ["ds", "D.S.", "dal segno"], ["ds_fine", "D.S. al Fine"], ["ds_coda", "D.S. al Coda"]];
+const JUMP_TIPS = { dc_fine: "Pon también «Fine» donde acaba la obra.", ds_fine: "Pon también «Segno» y «Fine».", dc_coda: "Pon también «To Coda» y «Coda».",
+  ds_coda: "Pon también «Segno», «To Coda» y «Coda».", ds: "Pon también «Segno» donde se vuelve.", tocoda: "Al pasar por aquí la segunda vez, salta a la «Coda»." };
+const sg = {
+  inline: null,
+  has(k) { return !!nt.info?.marks?.includes(k); },
+  async run(op, args = {}, msg = "", detail = "Ctrl+Z para deshacerlo.") {
+    if (!nt.sel) { toast("Elige antes una nota con el ratón", { detail: "Con Mayús+clic eliges varias seguidas.", ms: 3000 }); return null; }
+    const r = await nt.edit(op, nt.to ? { ...args, to: nt.to } : args);
+    if (!r) return null;
+    nt.select(r.select || nt.sel, r.cursor || nt.cur, r.info);
+    if (msg) toast(msg, { detail, ms: 3500 });
+    return r;
+  },
+  art(kind) { return this.run("articulation", { kind }); },
+  dyn(kind) { return this.run("dynamic", { kind }); },
+  tuplet(n) {
+    const name = (TUPS.find(t => t[0] === n) || [, "Grupo"])[1];
+    return this.run("tuplet", { n }, `${name} hecho`, "Escribe sus notas con las letras A-G: la figura la pone el grupo.");
+  },
+  async measureOp(op, args, msg, detail = "Ctrl+Z para deshacerlo.") {   // lo que va en un compás (también desde la herramienta de compases)
+    if (app.doc?.kind !== "score") return null;
+    await nt.queue;
+    if (app.tool !== "notes") { const b = await app.api.notes_begin(); if (b.error) { toast(b.error, { err: true }); return null; } if (b.meta) await app.show(b.meta, true); }
+    const r = await app.api.note_edit(op, { id: "", ...args });
+    if (r.error) { toast(r.error, { err: true }); return null; }
+    await nt.apply(r); ink.scoreChanged();
+    if (msg) toast(msg, { detail, ms: 4000 });
+    return r;
+  },
+  jump(kind, measure) {
+    if (measure == null) return toast("Elige antes una nota o un compás", { ms: 2500 });
+    const j = JUMPS.find(x => x[0] === kind);
+    return this.measureOp("jump", { measure, kind }, `${j[1]}`, `${JUMP_TIPS[kind] || ""} Si ya estaba, se quita. Ctrl+Z para deshacerlo.`.trim());
+  },
+  rehearsal(measure) {
+    if (measure == null) return toast("Elige antes una nota o un compás", { ms: 2500 });
+    return this.measureOp("rehearsal", { measure }, "Letra de ensayo", "Las letras van en orden (A, B, C…). En un compás que ya la tiene, se quita.");
+  },
+  jumpItems(m0, m1 = m0) {
+    return JUMPS.map(([k, label, hint]) => ({ label, hint, action: () => this.jump(k, ["segno", "coda"].includes(k) ? m0 : m1) }));
+  },
+  items() {   // el menú de signos de la nota (o las notas) elegida
+    const i = nt.info || {}, rest = !!i.rest, many = nt.range.length > 1, m = i.measure;
+    const A = ([k, label, kbd]) => ({ label, kbd, checked: this.has(k), action: () => nt.q(() => this.art(k)), disabled: rest && !["fermata", "breath-mark", "caesura"].includes(k) });
+    return [
+      { label: "Articulación", sub: () => ARTS.map(A) },
+      { label: "Adorno", sub: () => [...ORNS.map(A), { sep: true },
+        { label: "Acciaccatura", hint: "nota de adorno tachada", action: () => nt.q(() => this.run("grace", { slash: true }, "Nota de adorno", "Cámbiala de altura con las flechas; Supr la quita.")), disabled: rest },
+        { label: "Apoyatura", hint: "nota de adorno", action: () => nt.q(() => this.run("grace", { slash: false }, "Nota de adorno", "Cámbiala de altura con las flechas; Supr la quita.")), disabled: rest }] },
+      { label: "Matiz", sub: () => [...DYNS.map(d => ({ label: d, checked: i.dynamic === d, action: () => nt.q(() => this.dyn(d)) })), { sep: true },
+        ...ACCS.map(d => ({ label: d, checked: i.dynamic === d, action: () => nt.q(() => this.dyn(d)) })), { sep: true },
+        { label: "Quitar el matiz", action: () => nt.q(() => this.dyn(null)), disabled: !i.dynamic }] },
+      { label: "Regulador", sub: () => [
+        { label: "Crescendo", kbd: "<", checked: i.wedge === "crescendo", action: () => nt.q(() => this.run("hairpin", { kind: "crescendo" })) },
+        { label: "Diminuendo", kbd: ">", checked: i.wedge === "diminuendo", action: () => nt.q(() => this.run("hairpin", { kind: "diminuendo" })) }] },
+      { label: "Ligadura de expresión", kbd: "S", checked: !!i.slur, action: () => nt.q(() => this.run("slur")) },
+      { label: "Tresillo y otros grupos", sub: () => [...TUPS.map(([n, label]) => ({ label, kbd: `Ctrl+${n}`, action: () => nt.q(() => this.tuplet(n)), disabled: i.tuplet || many })),
+        { sep: true }, { label: "Quitar el grupo", action: () => nt.q(() => this.run("tuplet_remove")), disabled: !i.tuplet }] },
+      { sep: true },
+      { label: "Letra de canción", kbd: "Ctrl+L", sub: () => [1, 2, 3].map(v => ({ label: `${v}.ª estrofa`, hint: i.lyrics?.[v] || "", action: () => this.startInline("lyric", v) })) },
+      { label: "Acorde cifrado", kbd: "Ctrl+K", hint: i.harmony || "", action: () => this.startInline("chord") },
+      { label: "Texto…", kbd: "Ctrl+T", hint: i.text || "", action: () => dialogs.staffText() },
+      { label: "Tempo…", kbd: "Alt+T", action: () => dialogs.tempo() },
+      { label: "Letra de ensayo", kbd: "Ctrl+M", action: () => this.rehearsal(m) },
+      { label: "Saltos", sub: () => this.jumpItems(m) },
+    ];
+  },
+  open(anchor) {
+    if (!nt.sel) return toast("Elige antes una nota con el ratón", { detail: "Con Mayús+clic eliges varias seguidas.", ms: 3000 });
+    menu.closeAll(); menu.opener = anchor; menu.open(this.items(), { anchor, label: "Signos" });
+  },
+  // --- letra y cifrados: se escriben en un recuadro junto a la nota y se pasa a la siguiente con Espacio ---
+  startInline(kind, verse = 1) {
+    if (!nt.sel) return toast("Elige antes una nota con el ratón", { ms: 2500 });
+    if (kind === "lyric" && nt.info?.rest) return toast("La letra va en las notas, no en los silencios", { err: true });
+    this.endInline();
+    const el = document.createElement("input");
+    el.className = "sign-input"; el.type = "text"; el.spellcheck = false; el.autocomplete = "off";
+    el.setAttribute("aria-label", kind === "lyric" ? "Sílaba de la letra" : "Acorde cifrado");
+    this.inline = { kind, verse, el, id: nt.sel, initial: "" };
+    el.addEventListener("keydown", e => this.key(e));
+    el.addEventListener("blur", () => setTimeout(() => { if (this.inline?.el === el && document.activeElement !== el && !this.inline.busy) this.endInline(true); }, 200));
+    this.place(nt.info);
+    toast(kind === "lyric" ? "Escribe la sílaba" : "Escribe el acorde", { ms: 6000, detail: kind === "lyric"
+      ? "Espacio: nota siguiente. Guion: la palabra sigue en la nota siguiente. Intro: terminar. Esc: dejarlo."
+      : "Espacio: siguiente nota o silencio. Intro: terminar. Vale C, Am7, F#/A, Bb7 o Do, Lam7, Sib/Re." });
+  },
+  place(info) {
+    const st = this.inline; if (!st) return;
+    const g = nt.find(st.id); if (!g) return this.endInline();
+    const page = g.closest(".page"); if (st.el.parentNode !== page) page.append(st.el);
+    const P = page.getBoundingClientRect(), b = nt.head(g).getBoundingClientRect();
+    const staff = g.closest("g.staff")?.getBoundingClientRect() || b;
+    const top = st.kind === "lyric" ? Math.max(b.bottom, staff.bottom) + 6 : Math.min(b.top, staff.top) - 34;
+    st.el.style.left = `${(b.left - P.left - 6) / P.width * 100}%`;
+    st.el.style.top = `${(top - P.top) / P.height * 100}%`;
+    st.initial = (info && info.id === st.id ? (st.kind === "lyric" ? info.lyrics?.[st.verse] : info.harmony) : "") || "";
+    st.el.value = st.initial;
+    st.el.focus(); st.el.select();
+    st.el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  },
+  key(e) {
+    e.stopPropagation();
+    const st = this.inline; if (!st) return;
+    if (e.key === "Escape") { e.preventDefault(); this.endInline(); return; }
+    if (e.key === "Enter") { e.preventDefault(); nt.q(() => this.commit(false, true)); return; }
+    if (st.kind === "lyric" && e.key === "-") { e.preventDefault(); nt.q(() => this.commit(true)); return; }
+    if (e.key === " " || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); nt.q(() => this.commit(false)); }
+  },
+  async commit(hyphen, close = false) {
+    const st = this.inline; if (!st || st.busy) return;
+    const text = st.el.value.trim();
+    if (close && text === st.initial) { this.endInline(); return; }
+    st.busy = true;
+    const r = await nt.edit(st.kind === "lyric" ? "lyric" : "harmony", st.kind === "lyric" ? { text, hyphen, verse: st.verse } : { text }, st.id);
+    st.busy = false;
+    if (this.inline !== st) return;
+    if (!r) { st.el.focus(); st.el.select(); return; }   // el aviso ya lo ha dado nt.edit: se corrige en el sitio
+    const next = close ? st.id : r.cursor || st.id;
+    if (close || next === st.id && !close && text === "") { nt.select(st.id, nt.cur, r.info); this.endInline(); return; }
+    const i = next === st.id ? { info: r.info } : await app.api.note_edit("info", { id: next });
+    st.id = next; nt.select(next, next, i.info);
+    this.place(i.info);
+  },
+  endInline(keep = false) {
+    const st = this.inline; if (!st) return;
+    this.inline = null; st.el.remove();
+    if (!keep) document.activeElement?.blur?.();
+  },
+};
+$("#noteSigns").onclick = e => { e.stopPropagation(); sg.open($("#noteSigns")); };
 document.querySelectorAll("#notebar [data-fig]").forEach(b => b.onclick = () => nt.q(() => nt.figure(b.dataset.fig)));
 document.querySelectorAll("#notebar [data-acc]").forEach(b => b.onclick = () => nt.q(() => nt.alter(+b.dataset.acc)));
 $("#noteDot").onclick = () => nt.q(() => nt.dot());
@@ -1699,6 +1883,7 @@ const menus = {
     { sep: true },
     T("notes", "Escribir notas", "N"), T("bars", "Seleccionar compases", "S"),
     ...(app.tool === "bars" && bars.sel ? bars.items() : []),
+    ...(app.tool === "notes" && nt.sel ? [{ label: "Signos", sub: () => sg.items() }] : []),
     { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: app.doc?.kind !== "score" },
     { label: "Transportar…", action: () => dialogs.transpose(), disabled: app.doc?.kind !== "score" },
     { sep: true },
@@ -1947,6 +2132,38 @@ const dialogs = {
     const r = await st.run("time", v);
     if (r) toast(`Compás ${v.beats.includes("/") ? v.beats : v.beats + "/" + v.beatType} desde el compás ${i.measures[v.measure]}`, { detail: "Las notas se han repartido de nuevo. Ctrl+Z para deshacerlo." });
   },
+  async tempo(measure = null) {   // en la nota elegida o, desde la herramienta de compases, al principio del compás
+    const fromBars = measure != null;
+    if (!fromBars && !nt.sel) return toast("Elige antes una nota con el ratón", { ms: 2500 });
+    const cur = fromBars ? null : nt.info?.tempo;
+    const units = [["quarter,0", "Negra"], ["quarter,1", "Negra con puntillo"], ["half,0", "Blanca"], ["half,1", "Blanca con puntillo"], ["eighth,0", "Corchea"]];
+    const bpm = cur ? cur.bpm : Math.round(player.ev?.tempo || +$("#tempo").value || 120);
+    const words = ["Largo", "Lento", "Adagio", "Andante", "Andantino", "Moderato", "Allegretto", "Allegro", "Vivace", "Presto", "a tempo", "Tempo I"];
+    const v = await this.form({ title: "Tempo", ok: "Poner",
+      text: "Desde aquí, la reproducción va a esta velocidad, hasta el siguiente tempo. Vale para toda la obra.",
+      body: `<label for="tpW">Texto</label><input id="tpW" type="text" list="tpWords" value="${esc(cur?.words || "")}" placeholder="Allegro, Andante, a tempo…"><datalist id="tpWords">${words.map(w => `<option value="${w}">`).join("")}</datalist>
+        <label for="tpU">Figura</label><select id="tpU">${units.map(([k, l]) => opt(k, cur ? `${cur.unit},${cur.dots}` : "quarter,0", l)).join("")}</select>
+        <label for="tpN">Por minuto</label><input id="tpN" type="number" min="10" max="400" step="1" value="${esc(String(bpm))}">`,
+      note: "Sin número, solo se escribe el texto. Con el texto y el número vacíos, se quita. Ctrl+Z lo deshace.",
+      read: d => { const [unit, dots] = $("#tpU", d).value.split(","); const n = $("#tpN", d).value; return { text: $("#tpW", d).value.trim(), unit, dots: +dots, bpm: n ? +n : null }; } });
+    if (!v) return;
+    const msg = v.bpm ? `Tempo: ${v.text ? v.text + ", " : ""}${v.bpm} por minuto` : v.text ? `Tempo: ${v.text}` : "Tempo quitado";
+    const detail = v.bpm ? "Al reproducir, cambia la velocidad desde aquí. Ctrl+Z para deshacerlo." : "Ctrl+Z para deshacerlo.";
+    if (fromBars) return sg.measureOp("tempo", { measure, ...v }, msg, detail);
+    return nt.q(() => sg.run("tempo", v, msg, detail));
+  },
+  async staffText() {
+    if (!nt.sel) return toast("Elige antes una nota con el ratón", { ms: 2500 });
+    const words = ["dolce", "cantabile", "espressivo", "legato", "pizz.", "arco", "con sord.", "senza sord.", "solo", "tutti", "rit.", "rall.", "accel.", "cresc.", "dim.", "a tempo"];
+    const v = await this.form({ title: "Texto", ok: "Poner",
+      text: "Un texto junto a la nota elegida: dolce, pizz., arco, rit., solo…",
+      body: `<label for="txW">Texto</label><input id="txW" type="text" list="txWords" value="${esc(nt.info?.text || "")}"><datalist id="txWords">${words.map(w => `<option value="${w}">`).join("")}</datalist>
+        <label for="txP">Dónde</label><select id="txP">${opt("below", "below", "Debajo del pentagrama")}${opt("above", "below", "Encima del pentagrama")}</select>
+        <label for="txI">Letra</label><select id="txI">${opt("1", "1", "Cursiva (expresión)")}${opt("0", "1", "Normal (técnica)")}</select>`,
+      note: "Vacío, se quita el texto que hubiera. Para el tempo, mejor Tempo (Alt+T): así también suena.",
+      read: d => ({ text: $("#txW", d).value.trim(), placement: $("#txP", d).value, italic: $("#txI", d).value === "1" }) });
+    if (v) nt.q(() => sg.run("text", v));
+  },
   async keySig() {
     const w = st.where(), i = await st.info(w.part, w.measure); if (!i) return;
     const cur = `${i.fifths},${i.mode === "minor" ? "minor" : "major"}`;
@@ -2045,6 +2262,11 @@ const dialogs = {
       ["↑ ↓", "Medio tono arriba / abajo"], ["Mayús+↑ ↓", "Un grado de la escala"], ["Ctrl+↑ ↓", "Una octava"],
       ["+ − =", "Sostenido · bemol · becuadro"], ["J", "La misma nota con otro nombre (Do♯ / Re♭)"],
       ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ ↓", "Moverse por el acorde"]])}</div>
+      <h3>Signos, con la nota elegida (Mayús+clic o Mayús+← →: varias)</h3><div class="cols">${rows([
+      ["S", "Ligadura de expresión"], ["< >", "Crescendo · diminuendo"], ["Mayús+S Mayús+N", "Picado · tenuto"], ["Mayús+V Mayús+O", "Acento · marcato"],
+      ["Ctrl+3", "Tresillo (Ctrl+2, 4, 5, 6, 7: otros grupos)"]])}${rows([
+      ["Ctrl+L", "Letra: Espacio pasa a la nota siguiente, guion parte la palabra"], ["Ctrl+K", "Acorde cifrado (Cm7, F#/A, Lam7…)"],
+      ["Ctrl+T", "Texto"], ["Alt+T", "Tempo"], ["Ctrl+M", "Letra de ensayo"], ["Mayús+F10", "Más: matices, adornos, saltos…"]])}</div>
       <h3>Seleccionar compases (S)</h3><div class="cols">${rows([
       ["Supr", "Vaciar (quedan silencios)"], ["Ctrl+Supr", "Borrar los compases en todas las partes"],
       ["Insert", "Insertar un compás detrás"], ["Ctrl+Insert", "Insertar un compás delante"]])}${rows([
@@ -2729,6 +2951,7 @@ const app = {
       const c = bars.grid && bars.hit({ clientX: x, clientY: y });
       if (this.tool === "bars" && c && !bars.has(bars.sel, c)) { bars.sel = bars.span(c, c); bars.paintAll(); }
       if (this.tool === "bars" && bars.sel) items.push(...bars.items(), { sep: true });
+      else if (this.tool === "notes" && nt.sel) items.push(...sg.items(), { sep: true });
       else items.push({ label: "Seleccionar este compás", action: async () => { await bars.load(); const h = bars.hit({ clientX: x, clientY: y }); h ? bars.pick(h) : app.setTool("bars"); } }, { sep: true });
     }
     if (this.doc.kind === "pages" && this.doc.omr?.available && !omrUI.running)

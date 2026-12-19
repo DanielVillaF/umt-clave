@@ -35,6 +35,7 @@ from .core import (
 from .core import annotations as ann
 from .core import instruments as inst
 from .core import notes as notes_engine
+from .core import signs as signs_engine
 from .core import settings
 from .core.system_theme import system_dark
 from .core.export import to_mxl
@@ -487,7 +488,12 @@ class Api:
                     sel = (nid if op == "info" else
                            N.neighbor(root, nid, 1 if op == "next" else -1) if op in ("next", "prev") else
                            N.chord_step(root, nid, 1 if op == "up" else -1))
-                    return {"select": sel, "info": N.info(root, sel) if sel else None}
+                    return {"select": sel, "info": self._note_info(root, sel)}
+                if op == "span":                                           # las notas entre dos elegidas
+                    return {"ids": signs_engine.span_ids(root, nid, str(a.get("to") or "") or None)}
+                if op == "measure_signs":                                  # saltos y ensayo de un compás
+                    m = int(a.get("measure", 0))
+                    return {"jumps": signs_engine.jumps_in(root, m), "rehearsal": signs_engine.rehearsal_in(root, m)}
                 patch = N.Patch(root)
                 try:
                     res = self._note_op(N, root, op, a, nid, patch)
@@ -496,15 +502,13 @@ class Api:
                         patch.swap()                      # nada a medias
                     raise
                 if not patch:
-                    return {"select": res.select, "cursor": res.cursor,
-                            "info": N.info(root, res.select) if res.select else None}
+                    return {"select": res.select, "cursor": res.cursor, "info": self._note_info(root, res.select)}
                 doc.touched()
                 patch.shown = set(res.changed)
                 self._history.push_patch(patch, self._dirty)
                 self._dirty = True
                 out = self._redraw(res.changed)
-                out.update(select=res.select, cursor=res.cursor,
-                           info=N.info(root, res.select) if res.select else None)
+                out.update(select=res.select, cursor=res.cursor, info=self._note_info(root, res.select))
         except N.NoteError as e:
             return {"error": str(e)}
         except (KeyError, ValueError, TypeError, IndexError) as e:
@@ -514,7 +518,18 @@ class Api:
         return out
 
     @staticmethod
+    def _note_info(root, nid: str | None) -> dict | None:
+        """Lo que la barra de notas y los menús enseñan de la nota elegida, con sus signos."""
+        if not nid:
+            return None
+        info = notes_engine.info(root, nid)
+        info.update(signs_engine.marks(root, nid))
+        return info
+
+    @staticmethod
     def _note_op(N, root, op: str, a: dict, nid: str, patch):
+        if op in signs_engine.OPS:                    # signos (etapa 3): core/signs.py
+            return signs_engine.apply(root, op, a, nid, patch)
         if op == "pitch":
             return N.move_pitch(root, nid, str(a.get("how", "diatonic")), int(a.get("amount", 1)), patch)
         if op == "alter":

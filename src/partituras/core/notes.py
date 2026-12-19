@@ -555,7 +555,7 @@ def _to_rest(el: ET.Element) -> None:
             el.remove(c)
     nt = el.find("notations")
     if nt is not None:
-        nt[:] = [c for c in nt if c.tag == "fermata"]
+        nt[:] = [c for c in nt if c.tag in ("fermata", "tuplet")]      # el silencio sigue en su grupo irregular
         if not len(nt):
             el.remove(nt)
     if el.find("rest") is None:
@@ -910,6 +910,12 @@ def _rest_like(root, template: ET.Element) -> ET.Element:
     for c in el.findall("chord") + el.findall("grace") + el.findall("time-modification"):
         el.remove(c)
     _to_rest(el)
+    nt = el.find("notations")
+    if nt is not None:
+        for c in nt.findall("tuplet"):
+            nt.remove(c)
+        if not len(nt):
+            el.remove(nt)
     return el
 
 
@@ -960,7 +966,7 @@ def _resize(bar: Bar, key, i: int, d: F) -> Ev:
     ev = evs[i]
     end_voice = evs[-1].end
     if ev.tuplet:
-        raise NoteError("Dentro de un tresillo solo se puede cambiar la altura (los tresillos llegan más adelante)")
+        raise NoteError("Dentro de un tresillo la figura la da el grupo: para cambiarla, quita antes el tresillo")
     if ev.start + d > end_voice:
         raise NoteError("Esa figura no cabe en lo que queda de compás")
     stop = ev.start + d
@@ -1024,9 +1030,24 @@ def toggle_dot(root, nid: str, patch: Patch) -> Result:
 
 
 def to_rest(root, nid: str, patch: Patch, whole: bool = False) -> Result:
-    """Borra la nota: si es de un acorde, solo esa (o todo el acorde, con whole); si no, queda un silencio."""
-    pi, mi, _ = locate(root, nid)
+    """Borra la nota: si es de un acorde, solo esa (o todo el acorde, con whole); si no, queda un silencio. Una
+    nota de adorno desaparece."""
+    pi, mi, gel = locate(root, nid)
     patch.measure(pi, mi)
+    if gel.find("grace") is not None:
+        bar = Bar(root, pi, mi)
+        res = Result()
+        try:
+            key, i = bar.find(gel)
+            ev = bar.voices[key][i]
+            ev.grace.remove(gel)
+            res.select = ev.els[0].get("id") if ev.els else None
+        except NoteError:                                # adorno al final del compás, sin nota detrás
+            key = _key(gel)
+            bar.others = [o for o in bar.others if o[2] is not gel]
+        _touch_ties(root, pi, mi, patch, res)
+        _finish(bar, [key], True, res)
+        return res
     _touch_ties(root, pi, mi, patch, Result())
     bar, el, key, i = _bar_for(root, nid)
     ev = bar.voices[key][i]
@@ -1123,6 +1144,8 @@ def enter(root, nid: str, step: str | None, type_: str, dots: int, patch: Patch,
         if ref is None:
             ref = _clef_center(bar.ctx, key[0])
         pitch = [_nearest(step, key_alter(bar.ctx.key(key[0]), step), ref)]
+    if bar.voices[key][i].tuplet:
+        return _enter_tuplet(root, nid, pitch, patch)
     res = Result()
     left, cur, prev = d, nid, None
     while left > 0 and cur is not None:
@@ -1153,6 +1176,44 @@ def enter(root, nid: str, step: str | None, type_: str, dots: int, patch: Patch,
     return res
 
 
+def _enter_tuplet(root, nid: str, pitch, patch: Patch) -> Result:
+    """Escribir en un hueco de un tresillo (o de otro grupo irregular): la nota o el silencio toma la figura del
+    grupo, sea cual sea la elegida, y el cursor pasa al siguiente."""
+    pi, mi, _ = locate(root, nid)
+    patch.measure(pi, mi)
+    res = Result()
+    _touch_ties(root, pi, mi, patch, res)
+    bar, el, key, i = _bar_for(root, nid)
+    ev = bar.voices[key][i]
+    for extra in ev.els[1:]:
+        ev.els.remove(extra)
+    head = ev.els[0]
+    if head.find("chord") is not None:
+        head.remove(head.find("chord"))
+    ev.grace.clear()
+    _to_rest(head)                                       # conserva el corchete del grupo
+    if pitch is not None:
+        head.remove(head.find("rest"))
+        nt = head.find("notations")
+        if nt is not None:
+            nt[:] = [c for c in nt if c.tag == "tuplet"]
+            if not len(nt):
+                head.remove(nt)
+        _put_pitch(head, *pitch[0])
+        for p in pitch[1:]:
+            n = copy.deepcopy(head)
+            n.set("id", new_id(root))
+            n.insert(0, ET.Element("chord"))
+            for x in n.findall("notations"):
+                n.remove(x)
+            _put_pitch(n, *p)
+            ev.els.append(n)
+    _finish(bar, [key], True, res)
+    nev = next(e for e in Bar(root, pi, mi).voices[key] if head in e.els)
+    res.select, res.cursor = head.get("id"), _next_event_id(root, pi, mi, key, nev)
+    return res
+
+
 def _tie(a: ET.Element, b: ET.Element) -> None:
     """Liga dos notas seguidas de la misma altura."""
     for el, kind in ((a, "start"), (b, "stop")):
@@ -1173,7 +1234,7 @@ def _enter_one(root, nid: str, pitch, d: F, patch: Patch, res: Result) -> tuple[
     bar, el, key, i = _bar_for(root, nid)
     ev = bar.voices[key][i]
     if ev.tuplet:
-        raise NoteError("Dentro de un tresillo solo se puede cambiar la altura (los tresillos llegan más adelante)")
+        raise NoteError("Dentro de un tresillo la figura la da el grupo: para cambiarla, quita antes el tresillo")
     for extra in ev.els[1:]:
         ev.els.remove(extra)
     head = ev.els[0]
