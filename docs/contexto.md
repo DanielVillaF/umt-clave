@@ -231,6 +231,11 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 - Los cuelgues del 13 al 15-12-2026 (`Xid 79, GPU has fallen off the bus`) eran del enlace PCIe de la RTX 3060, que iba a
   x8. Desde el 16-12 negocia x16 y no hay más errores en su enlace; quedan errores corregidos (RxErr) en el NVMe, sin
   consecuencias. No correr a la vez generación de audio, banco de imágenes y entrenamiento.
+- GitHub Actions en repo privado con el plan gratuito: 2.000 minutos al mes (los de Windows cuentan doble) y solo
+  **500 MB de artefactos**. Guardar cada instalador como artefacto 14 días llegó a 7 GB y dio el aviso de límite el
+  19-12-2026 (los minutos iban por ~320). Se borraron todos (estaban repetidos en las Releases, que no cuentan) y desde
+  entonces los flujos solo guardan los registros de la prueba (3 días) y, en las pruebas a mano que fallan, el
+  instalador. Cuando se acaban los artefactos, `upload-artifact` falla y la Release puede quedar sin instaladores.
 - Desde el entorno de Claude en la nube no se llega a Hugging Face ni a la GPU: lo de MuScriptor real se prueba en el PC
   de Daniel. Tampoco se pueden crear repositorios, subir etiquetas ni crear Releases: eso, desde Claude Code en el PC.
 
