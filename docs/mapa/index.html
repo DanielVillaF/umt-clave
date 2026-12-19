@@ -87,7 +87,7 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: pulir la escritura de notas y seguir con la 2.0</h2>
+  <h2>Siguiente: la etapa 3 de la 2.0</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
  </div>
@@ -192,7 +192,7 @@ const F=[['18','versiones'],['311','pruebas'],['16.200','líneas de Python'],['2
 const B=[
  {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Cifra de compás en imagen y PDF','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
  {t:'Escuchar',x:40,y:280,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
- {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Escribir y cambiar notas','ok'],['Transportar','ok'],['Compases, claves y partes','pen'],['Signos y textos','pen']]},
+ {t:'Editar y anotar',x:40,y:490,side:'l',h:[['Anotaciones y texto','ok'],['Tempo e instrumento por parte','ok'],['Intercambiar compases','ok'],['Seleccionar con el ratón y deshacer','ok'],['Escribir y cambiar notas','ok'],['Transportar','ok'],['Compases, claves y partes','ok'],['Signos y textos','pen']]},
  {t:'Transcribir audio',x:880,y:20,side:'r',h:[['Motor estándar (Basic Pitch)','ok'],['Timbre propio en banda','par'],['Plantilla en castellano','ok'],['MuScriptor con GPU','par'],['Batería y percusión','ok'],['Dinámicas medidas','ok'],['2/4, 6/8, 9/8… y vals rápido','ok'],['Cambios de compás y 5/4, 7/8…','par']]},
  {t:'Escribir',x:880,y:300,side:'r',h:[['Cuantización por pulso','ok'],['Voces y divisi hasta 4','ok'],['Silencios de copista','ok'],['Tonalidad y ortografía','ok']]},
  {t:'Exportar',x:880,y:500,side:'r',h:[['PDF con anotaciones','ok'],['MusicXML · MIDI · MEI · SVG','ok'],['Para Sibelius','ok']]},
@@ -210,12 +210,12 @@ const M=[
 ];
 const L=[
  {t:'1.1 · Publicada',c:'',s:[['Escribir notas con el teclado','tecla N: letras, figuras, alteraciones, acordes, copiar y pegar, con deshacer'],['Dibujo inmediato','0,1 s por tecla en un cuarteto; 0,3-0,5 s en una banda de 28 partes'],['Transportar','toda la obra o unas partes y compases, con armadura y cifrado'],['Reproducción rápida','prepararla en una banda, 3 s en vez de minutos'],['Compás del audio, modelo nuevo','habituales 59 %, valses 89 %, irregulares 76 %']]},
- {t:'Ahora',c:'now',s:[['Correcciones de la escritura de notas','Daniel · lo que ha visto al probar la 1.1'],['Etapa 2 de la 2.0','compases, claves, armaduras y partes'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
- {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes']]}
+ {t:'Ahora',c:'now',s:[['Etapa 3 de la 2.0','ligaduras, articulaciones, matices, tresillos, textos, segno y coda'],['Sacar la 1.2.0','etapa 2 hecha el 19-dic, sin publicar aún'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
+ {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes'],['Mejoras de Daniel a la escritura de notas','al final de la 2.0']]}
 ];
 const R=[
- {t:'Etapa 1 · Notas · hecha en la 1.1',c:'now',s:[['Escribir con ratón y teclado','figuras, silencios, puntillo, alteraciones y acordes; lo que no cabe pasa ligado'],['Cambiar lo escrito','altura, duración, enarmonía, transportar, cortar y pegar por notas'],['Dibujo inmediato','solo se redibuja la página tocada, también en una banda entera']]},
- {t:'Etapa 2 · Estructura (2-3 h)',s:[['Compases','insertar, borrar, anacrusa, barras, repeticiones y casillas'],['Clave, armadura y compás','en cualquier punto, con los irregulares y las amalgamas'],['Partes','añadir, quitar, ordenar y cambiar instrumentos, con su transporte']]},
+ {t:'Etapa 1 · Notas · publicada en la 1.1',c:'',s:[['Escribir con ratón y teclado','figuras, silencios, puntillo, alteraciones y acordes; lo que no cabe pasa ligado'],['Cambiar lo escrito','altura, duración, enarmonía, transportar, cortar y pegar por notas'],['Dibujo inmediato','solo se redibuja la página tocada, también en una banda entera']]},
+ {t:'Etapa 2 · Estructura · hecha, sin publicar',c:'now',s:[['Compases','insertar, borrar, anacrusa, barras, repeticiones y casillas'],['Clave, armadura y compás','en cualquier punto, con los irregulares y las amalgamas'],['Partes','añadir, quitar, ordenar y cambiar instrumentos, con su transporte']]},
  {t:'Etapa 3 · Signos (3-4 h)',s:[['Expresión','ligaduras, articulaciones, matices, reguladores, trinos y adornos'],['Grupos y textos','tresillos, tempo, letras de ensayo, letra de canción y acordes cifrados'],['Saltos','segno, coda, D.C. y D.S., que el reproductor respeta']]},
  {t:'Etapa 4 · Desde cero (2 h)',s:[['Plantillas','banda, piano, coro, cuarteto, charanga, melodía con acordes…'],['En blanco','una página de pentagramas vacíos o un solo pentagrama'],['Asistente','título, instrumentos, tonalidad, compás y número de compases']]},
  {t:'Etapa 5 · Dibujo (1-2 h)',s:[['Galería de formas','cada herramienta con su dibujo, no con una letra'],['Previsualización','la forma, el color y el grosor se ven antes de trazar, y junto al cursor'],['Más formas','relleno, flechas dobles, llaves, corchetes y resaltado']]},
