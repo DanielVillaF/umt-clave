@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **19 de diciembre de
-2026, versión 1.1.0** (etapa 1 de la 2.0).
+2026, versión 1.1.0** (etapa 1 de la 2.0); etapas 2 y 3 hechas, sin publicar (serán la 1.2.0).
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -62,6 +62,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | `ui/index.html` | Toda la interfaz (menús, visor, reproductor SpessaSynth, mezclador, anotaciones, diálogos, guía de transcripción). |
 | `core/score.py`, `render.py`, `export.py`, `formats.py` | Modelo de partitura (texto y árbol), render con Verovio (también una página suelta con la maquetación de antes, y qué compases cambian entre dos dibujos), exportadores. |
 | `core/notes.py` | Escribir notas (2.0, etapa 1): ids en notas y compases, compás leído por voces, altura, figura, puntillo, silencios, acordes, enarmonía, transportar, pegar; tras cada cambio, alteraciones, barras, plicas y ligaduras; deshacer por compases (`Patch`). |
+| `core/signs.py` | Signos (2.0, etapa 3): articulaciones, adornos, notas de adorno, ligaduras de expresión, matices que suenan (atributo `dynamics` de cada nota) y reguladores, tresillos y demás grupos, letra, cifrados, textos, tempo, letras de ensayo y saltos. Mismo `Patch` que `notes.py`; la app los llama por `note_edit`. |
 | `core/history.py` | Deshacer: copias enteras comprimidas (compases, tempo…) y parches de compases (notas), en un solo historial. |
 | `core/pdf_vector.py` | Lectura exacta de PDF de editores (MuseScore, Dorico, Finale…). |
 | `core/omr.py`, `omr_fix.py` | OMR con homr y sus correcciones (repeticiones, barras, compases que no cuadran marcados en naranja/rojo). |
@@ -187,8 +188,25 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      nota ligada al compás siguiente y hay que completar con silencios, esa ligadura se pierde; los cambios son al
      principio del compás (no a mitad); no se cambia entre instrumentos de uno y dos pentagramas; la percusión nueva
      sale con silencios (escribir percusión sigue pendiente); «repetir N veces» no está en la interfaz.
-   - Siguientes etapas de la 2.0 (ver el mapa): la 3 (signos). Las mejoras que Daniel tiene apuntadas de la etapa 1, al
-     final de la 2.0.
+   - **Etapa 3 (signos), hecha el 19-12-2026, en `[Sin publicar]`** junto con la 2: `core/signs.py`, por
+     `Api.note_edit` (las operaciones de `signs.OPS`; `span` y `measure_signs` solo leen). Lo que va con una nota
+     (matiz, texto, cifrado, regulador) se escribe en el documento justo antes de ella; lo de toda la obra (tempo,
+     ensayo, saltos), en la primera parte; Fine, D.C., D.S. y «To Coda», al final del compás. Matices que suenan:
+     Verovio solo saca la velocidad MIDI del atributo `dynamics` de cada nota, así que al poner o quitar un matiz o un
+     regulador se recalcula ese atributo **solo en el tramo que rige** (hasta el siguiente matiz): lo de antes del primer
+     matiz, que en una transcripción viene medido del audio, no se toca. Tresillos: la figura se divide y el resto
+     queda en silencios dentro del grupo; `notes.enter` escribe en sus huecos con la figura del grupo. Interfaz: botón
+     Signos de la barra de notas (y menú contextual y Editar), Mayús+clic para elegir varias notas, recuadro en línea
+     para letra (Ctrl+L) y cifrado (Ctrl+K), diálogos de tempo (Alt+T) y texto (Ctrl+T); saltos, ensayo y tempo
+     también en el menú de la selección de compases. Medido en el cuarteto de 313 compases: cada signo, de 1 a 75 ms
+     antes de redibujar la página. Probado con 4.000 operaciones al azar (signos mezclados con notas) en 4 obras del
+     corpus: tras cada una, ninguna voz pasa de su compás, cada figura casa con su duración (y su grupo), ids únicos,
+     las que fallan no dejan nada a medias, deshacer y rehacer son exactos, y al final music21 y Verovio la leen.
+     Límites: tras un D.C. o D.S., Verovio vuelve a tocar las repeticiones (lo normal es no repetirlas); no hay
+     tresillos anidados ni signos en notas de adorno; el regulador sin matiz al final sube o baja dos escalones; los
+     cifrados desconocidos se guardan como «other» con su texto.
+   - Siguientes etapas de la 2.0 (ver el mapa): la 4 (partituras desde cero). Las mejoras que Daniel tiene apuntadas de
+     la etapa 1, al final de la 2.0.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).
@@ -202,6 +220,12 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   contar con ello. Al releer un compás con `notes.Bar`, la barra derecha queda donde acababa la música: si luego se
   rellena con silencios, hay que llevarla al final (`pos = L`) o se escribe en medio.
 - Verovio respeta en su MIDI y en `renderToTimemap` las repeticiones y las casillas del MusicXML (ids con `-rendN`).
+  También los saltos escritos en `<sound>` (`segno`, `coda`, `tocoda`, `fine`, `dacapo`, `dalsegno`): basta con ponerlos en
+  la primera parte. Los cambios de tempo (`<sound tempo>`) también suenan. Los matices, no: solo el atributo `dynamics`
+  de cada nota (velocidad = 90 × valor / 100). En un texto en cursiva, Verovio no hace caso de `justify` y sí de
+  `halign`. Dibuja `root-step text="Do"` tal cual («Dom7»).
+- El corpus de music21 trae también, en Beethoven op. 18 n.º 1 (2.º movimiento), un silencio sin figura que desborda el
+  compás 96 del violín I: music21 avisa de que el compás se pasa, pero viene así de origen.
 
 - MuScriptor 0.4 carga los pesos dos veces en la GPU en float32: con el grande no cabe en 12 GB. La app lee los pesos en
   RAM y guarda el modelo en float16 en CUDA.
