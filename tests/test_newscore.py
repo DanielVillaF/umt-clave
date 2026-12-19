@@ -146,3 +146,34 @@ def test_blank_sheet_has_a_hidden_name():
     root = tree(NS.create({"template": "blanco"}))
     pn = root.find("part-list/score-part/part-name")
     assert pn.text == "Pentagrama" and pn.get("print-object") == "no" and len(root.find("part").findall("measure")) == 48
+
+
+@pytest.mark.parametrize("tid,measures", [("banda", 40), ("charanga", 120), ("coro_piano", 60)])
+def test_every_page_has_its_staves_and_nothing_falls_off(tid, measures):
+    """Una obra nueva es toda silencio: con los pentagramas en silencio ocultos (lo que hacía Verovio por defecto) la
+    página 2 salía en blanco, y la banda (27 pentagramas) no cabía en la página y se salía por abajo."""
+    from partituras.core import render
+    from partituras.core.render import Renderer, _staff_bottom
+    from partituras.core.score import Score
+    r = Renderer(Score("x", "nuevo", NS.create({"template": tid, "time": "3/4", "measures": measures}), "musicxml"))
+    n = len(NS.BY_ID[tid]["parts"]) + (1 if any(k == "piano" for k, _, _ in NS.BY_ID[tid]["parts"]) else 0)
+    room = (render.A4["pageHeight"] - render.A4["pageMarginTop"] - render.A4["pageMarginBottom"]) * 10
+    for page in range(1, r.pages + 1):
+        svg = r.svg(page)
+        assert svg.count('class="measure"') and svg.count('class="staff"') == svg.count('class="measure"') * n, page
+        assert _staff_bottom(svg) <= room, page
+
+
+def test_hiding_silent_staves_is_a_setting():
+    from partituras.core import render
+    from partituras.core.render import Renderer
+    from partituras.core.score import Score
+    xml = NS.create({"template": "charanga", "measures": 120})   # Verovio solo condensa a partir de unas cuantas partes
+    staves = lambda r: sum(r.svg(p).count('class="staff"') for p in range(1, r.pages + 1))   # la 1.ª página no se condensa
+    shown = staves(Renderer(Score("x", "nuevo", xml, "musicxml")))
+    render.CONDENSE = True
+    try:
+        hidden = staves(Renderer(Score("x", "nuevo", xml, "musicxml")))
+    finally:
+        render.CONDENSE = False
+    assert hidden < shown

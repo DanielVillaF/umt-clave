@@ -119,7 +119,7 @@ def test_gradients_stay_readable():
 
 def test_settings_roundtrip_and_bad_files():
     assert settings.load() == settings.DEFAULTS          # sin archivo
-    new = {"style": "cristal", "translucent": True, "palette": True}   # ajustes de versiones anteriores: paleta a la vista
+    new = {"style": "cristal", "translucent": True, "palette": True, "condense": False}   # de versiones anteriores: paleta a la vista, todos los pentagramas
     assert settings.save({"theme": "oscuro"}) == {"theme": "oscuro", "darkScore": False, **new}
     assert settings.save({"darkScore": True}) == {"theme": "oscuro", "darkScore": True, **new}
     assert settings.save({"theme": "fucsia", "darkScore": "sí", "otra": 1})["theme"] == "oscuro"
@@ -127,7 +127,7 @@ def test_settings_roundtrip_and_bad_files():
     f.write_text(json.dumps({"version": 9, "theme": ["raro"], "darkScore": True, "futuro": 3}), encoding="utf-8")
     assert settings.load() == {"theme": "claro", "darkScore": True, **new}      # ajustes de antes de los estilos
     assert settings.save({"style": "clasico", "translucent": False})["style"] == "clasico"
-    assert settings.save({"style": "barroco", "translucent": 1}) == {"theme": "claro", "darkScore": True, "style": "clasico", "translucent": False, "palette": True}
+    assert settings.save({"style": "barroco", "translucent": 1}) == {"theme": "claro", "darkScore": True, "style": "clasico", "translucent": False, "palette": True, "condense": False}
     settings.save({"theme": "sepia"})
     assert json.loads(f.read_text(encoding="utf-8"))["futuro"] == 3
     for broken in ("", "{", "[]", "null"):

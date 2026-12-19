@@ -41,6 +41,7 @@ from .core import settings
 from .core import smufl
 from .core.system_theme import system_dark
 from .core.export import to_mxl
+from .core import render as render_mod
 from .core.render import page_delta
 from .core.formats import INPUT
 from .core.history import History
@@ -103,6 +104,21 @@ class Api:
             return settings.save(changes)
         except OSError as e:
             return {"error": f"No se ha podido guardar el ajuste: {e}"}
+
+    def set_condense(self, on: bool) -> dict:
+        """Ver > Ocultar pentagramas en silencio: se guarda y, con una partitura abierta, se maqueta otra vez."""
+        render_mod.CONDENSE = bool(on)
+        try:
+            settings.save({"condense": bool(on)})
+        except OSError as e:
+            log.warning("ajuste condense: %s", e)
+        if not isinstance(self._doc, Score):
+            return {}
+        try:
+            self._renderer = Renderer(self._doc)
+        except RuntimeError as e:
+            return {"error": str(e)}
+        return {"meta": self._meta()}
 
     # --- abrir ---------------------------------------------------------
     def open_dialog(self) -> dict:
@@ -1078,6 +1094,7 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
     os.environ["LC_NUMERIC"] = "C"
     api = Api()
     prefs = settings.load()
+    render_mod.CONDENSE = prefs["condense"]
     shown, query = settings.startup(prefs, system_dark)
     see_through = sys.platform.startswith("linux")   # en Windows, una ventana así es más lenta y no desenfoca
     if see_through:

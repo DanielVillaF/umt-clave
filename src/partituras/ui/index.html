@@ -21,6 +21,7 @@ const theme = {
     if (this.STYLES[s.style]) this.style = s.style;
     if (typeof s.translucent === "boolean") this.translucent = s.translucent;
     if (typeof s.palette === "boolean") this.palette = s.palette;
+    if (typeof s.condense === "boolean") this.condense = s.condense;
     const d = document.documentElement.dataset;
     d.tema = this.shown;
     d.papel = this.darkScore && this.isDark ? "oscuro" : "normal";
@@ -2378,6 +2379,7 @@ const menus = {
     { label: "Tamaño normal", kbd: "Ctrl+0", action: () => app.zoom(0), disabled: !app.doc },
     { sep: true },
     { label: "Paleta", hint: "al escribir notas y elegir compases", checked: theme.palette !== false, action: () => theme.set({ palette: theme.palette === false }) },
+    { label: "Ocultar pentagramas en silencio", hint: "para leer partituras generales", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
     { label: "Estilo", sub: () => Object.entries(theme.STYLES).map(([id, label]) => ({ label, checked: theme.style === id, action: () => theme.set({ style: id }) })) },
     { label: "Tema", sub: themeItems },
     ...(theme.canSeeThrough ? [{ label: "Ventana translúcida", hint: theme.style === "cristal" ? "" : "con el estilo Cristal", checked: theme.seeThrough, action: () => theme.set({ translucent: !theme.translucent }), disabled: theme.style !== "cristal" || theme.shown === "contraste" }] : []),
@@ -3407,6 +3409,15 @@ const app = {
     if (t === "bars") bars.load().then(() => bars.paintAll()); else { bars.over = null; bars.paintAll(); }
     if (t === "notes" && was !== "notes") nt.begin(); else if (was === "notes" && t !== "notes") nt.end();
     nt.bar();
+  },
+  async setCondense(on) {   // Ver > Ocultar pentagramas en silencio: la obra abierta se maqueta otra vez
+    await nt.queue; await ink.flushNow();
+    theme.condense = on;
+    if (this.doc?.kind === "score") this.busy("Colocando la partitura de nuevo…");
+    const r = await this.api.set_condense(on);
+    if (r.error) return toast(r.error, { err: true });
+    if (r.meta) { nt.stale = false; await this.show(r.meta, true); }
+    toast(on ? "Pentagramas en silencio ocultos" : "Se ven todos los pentagramas", { detail: on ? "En cada sistema solo salen las partes que tocan. Para escribir notas, mejor con todos." : "", ms: 3500 });
   },
   /* Tras escribir notas, la obra se maqueta otra vez entera: para que suene lo escrito, o al dejar de escribir */
   async relayout() {

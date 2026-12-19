@@ -5,6 +5,7 @@ import base64
 import contextlib
 import copy
 import locale
+import math
 import re
 import threading
 from pathlib import Path
@@ -141,7 +142,7 @@ _header: dict = {}
 def _with_header(svg: str, n: int, opts: dict) -> str:
     """Una página suelta se dibuja sin cabecera: se baja lo que ocupa la cabecera de las páginas que no son la
     primera (siempre lo mismo) y se le pone su número, para que quede igual que en la obra entera."""
-    key = (opts.get("pageMarginTop"), opts.get("scale"))
+    key = (opts.get("pageMarginTop"), opts.get("scale"), opts.get("unit"), opts.get("spacingStaff"))
     if key not in _header:
         _header[key] = _measure_header(opts)
     shift, head = _header[key]
@@ -216,13 +217,29 @@ def page_delta(old: str, new: str) -> list[tuple[str, str]] | None:
     return out
 
 
+# Ocultar en cada sistema los pentagramas que solo tienen silencios (partitura general condensada). Para leer va bien;
+# para escribir no (no se puede pulsar un pentagrama oculto, y una obra nueva, toda en silencio, se quedaría sin
+# pentagramas a partir del segundo sistema). La app lo fija con el ajuste «condense».
+CONDENSE = False
+MIN_UNIT = 4.5    # el mínimo de Verovio: pentagramas de 3,6 mm, como en una partitura general de orquesta
+TIGHT_STAFF = 6   # separación mínima entre pentagramas al apretar (Verovio la abre donde chocan las notas)
+_STAFF = re.compile(r'class="staff">\s*((?:<path d="M\d+ \d+ L\d+ \d+"[^>]*/>\s*)+)')
+_LINE_Y = re.compile(r'<path d="M\d+ (\d+) L')
+
+
+def _staff_bottom(svg: str) -> int | None:
+    """La línea de pentagrama más baja de la página (unidades internas de Verovio, desde el margen de arriba)."""
+    ys = [int(y) for block in _STAFF.findall(svg) for y in _LINE_Y.findall(block)]
+    return max(ys) if ys else None
+
+
 class Renderer:
     def __init__(self, score: Score, transpose: str = ""):
         self.score = score
         self.tk = verovio.toolkit(False)
         self.tk.setResourcePath(RESOURCES)
         opts = {**A4, "scale": 100, "svgViewBox": True, "adjustPageHeight": False,
-                "breaks": "auto", "footer": "none"}
+                "breaks": "auto", "footer": "none", "condense": "auto" if CONDENSE else "none"}
         omr = score.vrv_fmt == "musicxml" and "<software>Partituras OMR</software>" in score.data[:8000]
         if omr and "new-system=" in score.data:
             # partitura reconocida: mismos sistemas y páginas que el original, repartidos en la página
@@ -239,7 +256,30 @@ class Renderer:
                 raise RuntimeError("Verovio no pudo interpretar la partitura")
             if omr:
                 self._title_size()
+            else:
+                self._fit()
         self.pages = self.tk.getPageCount()
+
+    def _fit(self) -> None:
+        """Un sistema no se parte entre páginas: si es más alto que la página (una banda de 27 partes mide 1,7
+        páginas), Verovio lo dibuja saliéndose por abajo y deja páginas en blanco. Primero se juntan los pentagramas
+        y, si no basta, se hacen más pequeños (`unit`, la mitad de la distancia entre líneas), hasta que quepa. Se
+        mide en la primera página, la que menos sitio tiene por el título."""
+        room = (self.opts["pageHeight"] - self.opts["pageMarginTop"] - self.opts["pageMarginBottom"]) * 10 - 300
+        bottom = _staff_bottom(self.tk.renderToSVG(1))   # 300: lo que cuelga del último pentagrama
+        steps = 0
+        while bottom is not None and bottom > room and steps < 6:
+            steps += 1
+            if self.opts.get("spacingStaff", 12) > TIGHT_STAFF:
+                self.opts["spacingStaff"] = TIGHT_STAFF
+            else:
+                unit = self.opts.get("unit", 9.0)
+                if unit <= MIN_UNIT:
+                    return
+                self.opts["unit"] = max(MIN_UNIT, math.floor(unit * room / bottom * 4) / 4)
+            self.tk.setOptions({k: self.opts[k] for k in ("spacingStaff", "unit") if k in self.opts})
+            self.tk.redoLayout()
+            bottom = _staff_bottom(self.tk.renderToSVG(1))
 
     def _title_size(self) -> None:
         _title_size(self.tk)
