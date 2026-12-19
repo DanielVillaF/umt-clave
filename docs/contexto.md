@@ -199,14 +199,31 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      Signos de la barra de notas (y menú contextual y Editar), Mayús+clic para elegir varias notas, recuadro en línea
      para letra (Ctrl+L) y cifrado (Ctrl+K), diálogos de tempo (Alt+T) y texto (Ctrl+T); saltos, ensayo y tempo
      también en el menú de la selección de compases. Medido en el cuarteto de 313 compases: cada signo, de 1 a 75 ms
-     antes de redibujar la página. Probado con 4.000 operaciones al azar (signos mezclados con notas) en 4 obras del
+     antes de redibujar la página. Probado con unas 5.800 operaciones al azar (signos mezclados con notas) en 4 obras del
      corpus: tras cada una, ninguna voz pasa de su compás, cada figura casa con su duración (y su grupo), ids únicos,
      las que fallan no dejan nada a medias, deshacer y rehacer son exactos, y al final music21 y Verovio la leen.
      Límites: tras un D.C. o D.S., Verovio vuelve a tocar las repeticiones (lo normal es no repetirlas); no hay
      tresillos anidados ni signos en notas de adorno; el regulador sin matiz al final sube o baja dos escalones; los
      cifrados desconocidos se guardan como «other» con su texto.
-   - Siguientes etapas de la 2.0 (ver el mapa): la 4 (partituras desde cero). Las mejoras que Daniel tiene apuntadas de
-     la etapa 1, al final de la 2.0.
+   - **Paleta y ratón, hechos el 19-12-2026, en `[Sin publicar]`**: Daniel adelantó sus mejoras tras probar la etapa 3 (el
+     espacio de la izquierda sin usar, la barra de abajo demasiado cargada, y más manejo con el ratón). **Paleta** (`pal`
+     en `index.html`): panel a la izquierda con la herramienta de notas (signos) o la de compases (estructura); un clic
+     aplica a lo elegido y lo de notas también se arrastra a una nota (HTML5 `dragstart`/`drop` sobre `.nlayer`, tipo
+     `application/x-umt-signo`). Los iconos son los glifos de Leipzig que trae Verovio (`smufl.icons`, `Api.glyphs`:
+     trazado con el eje y invertido, `scale(1,-1)`); se esconde por debajo de 900 px y con el ajuste `palette`
+     (ajustes.json; los de antes la enseñan). **Ratón** (`nt.attach`/`grab`/`startDrag`/`endDrag`): lo que se agarra
+     va por orden (cabeza de nota justo debajo, extremo de ligadura o regulador a 10 px, matiz/texto/cifrado/tempo,
+     nota a 22 px, nada) y el arrastre empieza a los 5 px. Nota arriba/abajo: `pitch` diatónico al soltar, con el paso
+     de medio espacio del pentagrama. Extremos: `signs.span_end` (las ligaduras y reguladores llevan `id`, que Verovio
+     conserva: `ensure_ids` se lo pone también a los de archivos anteriores). Marcas: `signs.move_mark`; Verovio les da
+     ids al azar y no sirven, así que la interfaz manda la nota de debajo del signo **en los dos pentagramas vecinos**
+     (`{below, above}`) y el motor elige por la colocación guardada (`_placement`): un texto bajo la soprano está casi a
+     la misma distancia de la contralto y la geometría sola se equivocaba. Probado en la interfaz con el ratón de
+     verdad (`Input.dispatchMouseEvent`) y con 1.200 operaciones al azar más con estirar y mover.
+     Límites: la nota arrastrada no se oye mientras se arrastra (suena al soltar); un extremo no pasa a otra parte;
+     los saltos y letras de ensayo no se arrastran (se cambian desde el compás).
+   - Siguientes etapas de la 2.0 (ver el mapa): la 4 (partituras desde cero). Si Daniel tiene más mejoras de la etapa 1
+     apuntadas, al final de la 2.0.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).

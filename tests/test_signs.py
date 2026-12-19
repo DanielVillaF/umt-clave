@@ -459,3 +459,111 @@ def test_api_signs_redraw_their_page_undo_and_sound(tmp_path):
     assert api._doc.musicxml() == start
     api.redo_score()
     assert api.save().get("saved") and "<staccato" in f.read_text()
+
+
+# ───────────────────────── con el ratón: estirar y mover ─────────────────────────
+
+def _sid(root, tag, kind):
+    return next(e.get("id") for e in root.iter(tag) if e.get("type") == kind)
+
+
+def test_drag_the_end_of_a_slur_to_another_note_and_across_its_start():
+    root = score(n("C") + n("D") + n("E") + n("F"), n("G", d=8))
+    a, b, c, d = ids(root)
+    S.slur(root, a, P(root), to=b)
+    sid = _sid(root, "slur", "start")
+    S.span_end(root, sid, "stop", ids(root, 1)[0], P(root))         # el final, al compás siguiente
+    assert notes_of(root)[0].find("notations/slur").get("type") == "start"
+    assert notes_of(root, 1)[0].find("notations/slur").get("type") == "stop"
+    assert notes_of(root)[1].find("notations") is None
+    S.span_end(root, sid, "start", c, P(root))                       # el principio, más adelante
+    assert notes_of(root)[2].find("notations/slur").get("id") == sid  # sigue siendo la misma: se puede volver a agarrar
+    assert len(root.findall(".//slur")) == 2
+    S.span_end(root, sid, "stop", a, P(root))                        # el final antes del principio: se dan la vuelta
+    assert notes_of(root)[0].find("notations/slur").get("type") == "start"
+    assert notes_of(root)[2].find("notations/slur").get("type") == "stop"
+    with pytest.raises(N.NoteError):
+        S.span_end(root, sid, "stop", a, P(root))                    # de una nota a ella misma, no
+    vrv(root)
+
+
+def test_drag_the_end_of_a_hairpin_keeps_the_sound_right():
+    root = score(n("C") + n("D") + n("E") + n("F"), n("G") + n("A") + n("B") + n("C", o=5))
+    a, b, c, d = ids(root)
+    S.dynamic(root, a, "p", P(root))
+    S.dynamic(root, ids(root, 1)[3], "f", P(root))
+    S.hairpin(root, a, "crescendo", P(root), to=b)
+    wid = _sid(root, "wedge", "crescendo")
+    S.span_end(root, wid, "stop", ids(root, 1)[2], P(root))
+    assert len(root.findall(".//wedge")) == 2
+    vel, _ = midi_notes(root)
+    assert vel == sorted(vel) and vel[0] < vel[3] < vel[6]          # sube de forma continua hasta el f
+    stop_measure = [m for m in root.find("part").findall("measure") if m.find(".//wedge[@type='stop']") is not None]
+    assert len(stop_measure) == 1 and stop_measure[0] is root.find("part").findall("measure")[1]
+
+
+def test_move_a_dynamic_a_text_and_a_chord_to_another_note():
+    root = score(n("C") + n("D") + n("E") + n("F"), n("G", d=8))
+    a, b, c, d = ids(root)
+    S.dynamic(root, a, "p", P(root))
+    S.text(root, a, "dolce", "above", True, P(root))
+    S.harmony(root, a, "Do7", P(root))
+    S.dynamic(root, c, "f", P(root))
+    S.move_mark(root, a, "dynam", "", ids(root, 1)[0], P(root))     # p, al compás siguiente
+    S.move_mark(root, a, "dir", "dolce", b, P(root))
+    S.move_mark(root, a, "harm", "Do7", d, P(root))
+    assert S.marks(root, ids(root, 1)[0])["dynamic"] == "p" and S.marks(root, a)["dynamic"] is None
+    m0 = root.find("part").findall("measure")[0]
+    kids = list(m0)
+    assert kids.index(next(x for x in m0.findall("direction") if x.find(".//words") is not None)) == kids.index(notes_of(root)[1]) - 1
+    assert kids.index(m0.find("harmony")) < kids.index(notes_of(root)[3])
+    vel, _ = midi_notes(root)
+    assert vel[2] == vel[3] > vel[4]                                 # el f rige hasta el p que ahora va detrás
+    with pytest.raises(N.NoteError):
+        S.move_mark(root, a, "tempo", "", b, P(root))                # en ese compás no hay tempo
+
+
+def test_move_tempo_and_undo_exactly():
+    root = score(n("C") + n("D") + n("E") + n("F"), n("G", d=8))
+    a, b, c, d = ids(root)
+    S.tempo(root, a, 90, "quarter", 0, "Andante", P(root))
+    before = ET.tostring(root)
+    p = P(root)
+    S.move_mark(root, a, "tempo", "Andante ♩ = 90", ids(root, 1)[0], p)
+    after = ET.tostring(root)
+    assert root.find("part").findall("measure")[1].find(".//metronome") is not None
+    assert root.find("part").findall("measure")[0].find(".//metronome") is None
+    p.swap()
+    assert ET.tostring(root) == before
+    p.swap()
+    assert ET.tostring(root) == after
+    _, tempos = midi_notes(root)
+    assert 90 in tempos
+
+
+def _two_parts(*measures):
+    """Dos partes iguales (copia de la primera, con ids nuevos)."""
+    import copy
+    root = score(*measures)
+    pl, p1 = root.find("part-list"), root.find("part")
+    sp = copy.deepcopy(pl.find("score-part")); sp.set("id", "P2"); pl.append(sp)
+    p2 = copy.deepcopy(p1); p2.set("id", "P2")
+    for el in p2.iter():
+        el.attrib.pop("id", None)
+    p2.set("id", "P2"); root.append(p2)
+    N.ensure_ids(root)
+    return root
+
+
+def test_move_a_text_between_two_staves_stays_in_its_part():
+    """En el dibujo, un texto debajo de la 1.ª parte queda entre dos pentagramas: la interfaz manda una nota de cada uno
+    y el archivo decide (va debajo: es de la de encima)."""
+    root = _two_parts(n("C") + n("D") + n("E") + n("F"))
+    up, down = ids(root), [e.get("id") for e in root.findall("part")[1].find("measure").findall("note")]
+    S.text(root, up[0], "dolce", "below", True, P(root))
+    S.harmony(root, down[1], "Sol7", P(root))                         # va encima: es de la de debajo
+    S.move_mark(root, {"below": up[0], "above": down[0]}, "dir", "dolce", {"below": up[2], "above": down[2]}, P(root))
+    assert S.marks(root, up[2])["text"] == "dolce" and not any(S.marks(root, i)["text"] for i in down)
+    S.move_mark(root, {"below": up[1], "above": down[1]}, "harm", "Sol7", {"below": up[3], "above": down[3]}, P(root))
+    assert S.marks(root, down[3])["harmony"] == "Sol7" and not S.marks(root, up[3])["harmony"]
+    vrv(root)

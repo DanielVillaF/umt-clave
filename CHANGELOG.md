@@ -37,6 +37,21 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     compases. La reproducción los respeta.
   - Todo se deshace con Ctrl+Z y solo se redibuja la página tocada.
 - La tecla Supr borra también las notas de adorno.
+- Paleta a la izquierda, al escribir notas y al elegir compases (Ver > Paleta la enseña u oculta; en ventanas
+  estrechas se esconde y vuelve el botón Signos):
+  - Con notas: articulaciones, adornos, matices, ligaduras y reguladores, tresillos, textos y saltos, con su dibujo.
+    Un clic pone el signo en la nota (o las notas) elegida, y también se puede arrastrar hasta una nota. Los que ya tiene
+    la nota se ven marcados.
+  - Con compases: insertar, borrar y vaciar, barras, repeticiones y casillas, compás, armadura y clave, saltos, letra de
+    ensayo y tempo.
+- Más manejo con el ratón en la herramienta de escribir notas:
+  - Arrastrar una nota hacia arriba o hacia abajo la cambia de altura, por grados de la escala; se ve el nombre de la
+    nota mientras se arrastra y suena al soltarla.
+  - Arrastrar de una nota a otra, o un recuadro en un hueco de la hoja, elige varias notas de una vez.
+  - Los extremos de las ligaduras de expresión y de los reguladores se agarran (se ven al acercar el puntero) y se
+    llevan a otra nota.
+  - Los matices, textos, acordes cifrados y tempos se arrastran a otra nota. El matiz suena desde su nuevo sitio.
+  - Esc cancela un arrastre, y todo se deshace con Ctrl+Z.
 
 ## [1.1.0] - 2026-12-19
 ### Añadido

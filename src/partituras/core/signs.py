@@ -358,16 +358,24 @@ def slur(root, nid: str, patch: Patch, to: str | None = None) -> Result:
         if not nxt:
             raise NoteError("No hay otra nota detrás para terminar la ligadura")
         notes = [start, nxt[0]]
-    (m0, a), (m1, b) = notes[0], notes[-1]
+    _make_slur(root, pi, notes[0], notes[-1], patch, res)
+    return res
+
+
+def _make_slur(root, pi: int, start: tuple[int, Ev], end: tuple[int, Ev], patch: Patch, res: Result,
+               sid: str | None = None) -> None:
+    (m0, a), (m1, b) = start, end
     number = _free_number(_busy_numbers(root, pi, m1, a.els[0], b.els[-1], "slur", ("start",)))
     patch.measure(pi, m0)
     patch.measure(pi, m1)
     for el, kind in ((a.els[0], "start"), (b.els[0], "stop")):
         nt = _sub(el, "notations")
-        nt.append(ET.Element("slur", {"type": kind, "number": number}))
+        attrs = {"type": kind, "number": number}
+        if kind == "start":
+            attrs["id"] = sid or N.new_id(root)
+        nt.append(ET.Element("slur", attrs))
         N._reorder(el)
     res.changed |= {(pi, m0), (pi, m1)}
-    return res
 
 
 # ───────────────────────────── matices y reguladores ─────────────────────────────
@@ -555,21 +563,29 @@ def hairpin(root, nid: str, kind: str, patch: Patch, to: str | None = None) -> R
     if len(evs) < 2:
         nxt = _next_events(root, pi, m0, key, a, pitched=False)
         evs = evs + nxt
-    m1, b = evs[-1]
+    _make_wedge(root, pi, key, evs[0], evs[-1], kind, patch, res)
+    return res
+
+
+def _make_wedge(root, pi: int, key, start: tuple[int, Ev], end: tuple[int, Ev], kind: str, patch: Patch,
+                res: Result, wid: str | None = None) -> None:
+    (m0, a), (m1, b) = start, end
+    measures = _parts(root)[pi].findall("measure")
     number = _free_number(_busy_numbers(root, pi, m1, _head(a), b.els[-1], "wedge", ("crescendo", "diminuendo")))
     staff = _staff_el(_parts(root)[pi], key[0])
+    patch.measure(pi, m0)
     patch.measure(pi, m1)
-    start = _direction([ET.Element("wedge", {"type": kind, "number": number})], "below", staff)
-    _insert_before(measures[m0], _head(a), start)
+    w = ET.Element("wedge", {"type": kind, "number": number, "id": wid or N.new_id(root)})
+    _insert_before(measures[m0], _head(a), _direction([w], "below", staff))
     stop = _direction([ET.Element("wedge", {"type": "stop", "number": number})], "below",
                       copy.deepcopy(staff) if staff is not None else None)
     mm = measures[m1]
     last = b.els[-1]
     mm.insert(list(mm).index(last) + 1, stop)              # detrás de la última nota: acaba cuando ella acaba
     res.changed |= {(pi, m0), (pi, m1)}
+    t_a = _abs_start(root, pi, m0) + a.start
     t_b = _abs_start(root, pi, m1) + b.end
     velocities(root, pi, t_a, max(t_b, _next_mark_after(root, pi, t_a) or t_b), patch)
-    return res
 
 
 # ───────────────────────────── tresillos y demás grupos ─────────────────────────────
@@ -1146,6 +1162,238 @@ def jump(root, measure: int, kind: str, patch: Patch) -> Result:
     return res
 
 
+# ───────────────────────────── con el ratón: estirar ligaduras y mover marcas ─────────────────────────────
+
+def _find_id(root, sid: str, tags) -> tuple[int, int, ET.Element]:
+    for pi, part in enumerate(_parts(root)):
+        for mi, m in enumerate(part.findall("measure")):
+            for el in m.iter():
+                if el.get("id") == sid and el.tag in tags:
+                    return pi, mi, el
+    raise NoteError("Eso ya no está en la partitura")
+
+
+def _ev_at(root, pi: int, mi: int, note: ET.Element) -> tuple[int, Ev, tuple]:
+    bar = Bar(root, pi, mi)
+    key, i = bar.find(note)
+    return mi, bar.voices[key][i], key
+
+
+def _note_near(root, pi: int, mi: int, el: ET.Element, step: int, key=None) -> tuple[int, Ev, tuple]:
+    """La nota escrita justo después (step 1) o antes (step -1) de una indicación; si no hay en el compás, la
+    primera (o la última) del compás vecino, en la voz `key`."""
+    m = _parts(root)[pi].findall("measure")[mi]
+    kids = list(m)
+    k = kids.index(el) + step
+    while 0 <= k < len(kids):
+        c = kids[k]
+        if c.tag == "note" and c.find("chord") is None and (step < 0 or c.find("grace") is None):
+            return _ev_at(root, pi, mi, c)
+        k += step
+    nm = mi + step
+    if not 0 <= nm < len(_parts(root)[pi].findall("measure")):
+        raise NoteError("No encuentro la nota de ese extremo")
+    bar = Bar(root, pi, nm)
+    evs = [e for e in (bar.voices.get(key) or next(iter(bar.voices.values()), [])) if e.els]
+    if not evs:
+        raise NoteError("No encuentro la nota de ese extremo")
+    e = evs[0] if step > 0 else evs[-1]
+    return nm, e, bar.find(e.els[0])[0]
+
+
+def span_end(root, sid: str, end: str, to: str, patch: Patch) -> Result:
+    """Lleva un extremo (end = 'start' o 'stop') de una ligadura de expresión o de un regulador a otra nota de la
+    misma parte. Si los extremos se cruzan, se dan la vuelta."""
+    pi, mi, el = _find_id(root, sid, ("slur", "wedge"))
+    measures = _parts(root)[pi].findall("measure")
+    hit = _find_stop(root, pi, mi, el, el.tag, el.get("number", "1"))
+    if hit is None:
+        raise NoteError("No encuentro dónde acaba")
+    if el.tag == "slur":
+        own = lambda m, x: next(n for n in measures[m].iter("note") if any(y is x for y in n.iter()))  # noqa: E731
+        a = _ev_at(root, pi, mi, own(mi, el))
+        b = _ev_at(root, pi, hit[0], own(hit[0], hit[1]))
+    else:
+        d_start = next(d for d in measures[mi].findall("direction") if any(w is el for w in d.iter("wedge")))
+        d_stop = next(d for d in measures[hit[0]].findall("direction") if any(w is hit[1] for w in d.iter("wedge")))
+        a = _note_near(root, pi, mi, d_start, 1)
+        b = _note_near(root, pi, hit[0], d_stop, -1, a[2])
+    pj, mj, tel = N.locate(root, to)
+    if pj != pi:
+        raise NoteError("Los dos extremos tienen que estar en la misma parte")
+    t = _ev_at(root, pj, mj, tel)
+    if end == "start":
+        a = t
+    else:
+        b = t
+    if (b[0], b[1].start) < (a[0], a[1].start):
+        a, b = b, a
+    same = a[0] == b[0] and a[1].els[0] is b[1].els[0]
+    if el.tag == "slur" and same:
+        raise NoteError("La ligadura de expresión va de una nota a otra")
+    if el.tag == "slur" and not (a[1].pitched and b[1].pitched):
+        raise NoteError("La ligadura de expresión empieza y acaba en una nota, no en un silencio")
+    res = Result(select=to)
+    patch.measure(pi, mi)
+    patch.measure(pi, hit[0])
+    kind = el.get("type")
+    if el.tag == "slur":
+        _drop_from(measures[hit[0]], hit[1])
+        _drop_from(measures[mi], el)
+    else:
+        for m, x in ((hit[0], d_stop), (mi, d_start)):
+            if x in list(measures[m]):
+                measures[m].remove(x)
+    res.changed |= {(pi, mi), (pi, hit[0])}
+    # los eventos se vuelven a leer: quitar los extremos ha cambiado el compás
+    a = _ev_at(root, pi, a[0], a[1].els[0])
+    b = _ev_at(root, pi, b[0], b[1].els[0])
+    if el.tag == "slur":
+        _make_slur(root, pi, a[:2], b[:2], patch, res, sid)
+    else:
+        _make_wedge(root, pi, a[2], a[:2], b[:2], kind, patch, res, sid)
+        # hasta el final: lo que rigen los matices sale solo de ellos, y lo de antes del primero no se toca
+        velocities(root, pi, _abs_start(root, pi, min(mi, a[0])), None, patch)
+    return res
+
+
+_MARK = {   # clase del dibujo de Verovio → qué indicaciones del MusicXML son
+    "dynam": lambda d: d.tag == "direction" and _dyn_kind(d) is not None,
+    "harm": lambda d: d.tag == "harmony",
+    "tempo": lambda d: d.tag == "direction" and d.find(".//metronome") is not None,
+    "dir": lambda d: (d.tag == "direction" and d.find(".//words") is not None and d.find(".//metronome") is None
+                      and d.find(".//rehearsal") is None and _dyn_kind(d) is None),
+}
+
+
+def _norm(t: str) -> str:
+    return re.sub(r"[^\w#]", "", "".join(c for c in (t or "") if not 0xE000 <= ord(c) <= 0xF8FF)).lower()
+
+
+def _mark_text(d: ET.Element) -> str:
+    if d.tag == "harmony":
+        return chord_text(d)
+    k = _dyn_kind(d)
+    if k:
+        return k
+    return " ".join((w.text or "") for w in d.iter("words")) + " ".join(
+        (x.text or "") for x in d.iter("per-minute"))
+
+
+def _mark_pos(m: ET.Element, d: ET.Element, div: int) -> F:
+    pos = next(p for el, p in _walk(m, div) if el is d)
+    off = d.find("offset")
+    return pos + (F(_int(off.text), div) if off is not None and (off.text or "").strip() else 0)
+
+
+def _placement(d: ET.Element) -> str:
+    """Encima o debajo de su pentagrama: lo que diga el archivo o, si no lo dice, lo habitual."""
+    pl = d.get("placement")
+    if pl in ("above", "below"):
+        return pl
+    return "below" if d.tag == "direction" and _dyn_kind(d) else "above"
+
+
+def _both(x) -> dict:
+    """Nota de referencia según dónde vaya el signo: {"below": la del pentagrama de encima, "above": la de debajo}.
+    Un id suelto vale para los dos."""
+    if isinstance(x, dict):
+        out = {k: str(v) for k, v in x.items() if k in ("above", "below") and v}
+        if not out:
+            raise NoteError("Suelta sobre una nota o un silencio")
+        return {"above": out.get("above") or out.get("below"), "below": out.get("below") or out.get("above")}
+    return {"above": str(x), "below": str(x)}
+
+
+def move_mark(root, frm, kind: str, shown: str, to, patch: Patch) -> Result:
+    """Lleva un matiz, un texto, un cifrado o un tempo de su nota a otra. `frm` y `to` son la nota de referencia
+    (un id) o, desde el dibujo, una para cada colocación (ver `_both`): en el dibujo no se sabe de qué pentagrama es
+    un texto que queda entre dos, pero el archivo dice si va encima o debajo. Si en la nota hay varios de la misma
+    clase, decide el texto que se ve (`shown`)."""
+    if kind not in _MARK:
+        raise NoteError("Eso no se mueve arrastrando")
+    want = _norm(shown)
+    frm, to = _both(frm), _both(to)
+    if kind == "tempo":
+        mi, pos0 = _where(root, frm["above"], None)
+        anchors, parts = {}, [0]
+    else:
+        anchors = {}
+        for pl, nid in frm.items():
+            pi_, mi_, bar_, _, _, ev_ = _locate_ev(root, nid)
+            anchors[pl] = (pi_, mi_, ev_.start, {id(x) for x in _attached(bar_.m, _head(ev_))})
+        mi = anchors["below"][1]
+        first = [anchors["below"][0], anchors["above"][0]]
+        parts = list(dict.fromkeys(first + list(range(len(_parts(root))))))
+    best = None
+    for rank, pi in enumerate(parts):
+        ms = _parts(root)[pi].findall("measure")
+        if mi >= len(ms):
+            continue
+        m = ms[mi]
+        div = N.context(_parts(root)[pi], mi).divisions
+        for d in m:
+            if not _MARK[kind](d):
+                continue
+            txt = _norm(_mark_text(d))
+            at = anchors.get(_placement(d))
+            pos = at[2] if at and at[0] == pi else (at[2] if at else pos0)
+            score = (0 if at and at[0] == pi and id(d) in at[3] else 1,
+                     0 if not want or not txt or txt == want else 1,
+                     abs(_mark_pos(m, d, div) - pos), rank)
+            if best is None or score < best[0]:
+                best = (score, pi, d, _mark_pos(m, d, div))
+    if best is None:
+        raise NoteError("No he encontrado eso en la partitura: hazlo desde el menú de la nota")
+    _, pi, d, t_in = best
+    to = to[_placement(d)]
+    snd = d.find("sound")
+    if snd is not None and any(snd.get(x) for x in _JUMP_SOUND):
+        raise NoteError("Los saltos se cambian desde el compás")
+    t_old = _abs_start(root, pi, mi) + t_in
+    src = _parts(root)[pi].findall("measure")[mi]
+    patch.measure(pi, mi)
+    src.remove(d)
+    for x in d.findall("offset"):
+        d.remove(x)
+    res = Result(select=to)
+    res.changed.add((pi, mi))
+    if kind == "tempo":
+        mj, pos2 = _where(root, to, None)
+        patch.measure(0, mj)
+        m, ref, off, near = _global_attached(root, mj, pos2)
+        for x in near:
+            if _MARK["tempo"](x):
+                m.remove(x)
+        _put_global(m, ref, off, d, N.context(_parts(root)[0], mj).divisions)
+        res.changed.add((0, mj))
+        return res
+    pj, mj, bar, key, _, ev = _locate_ev(root, to)
+    if not ev.els:
+        raise NoteError("Suelta sobre una nota o un silencio")
+    patch.measure(pj, mj)
+    if kind in ("dynam", "harm"):                          # uno por nota: el que hubiera ahí se sustituye
+        for x in _attached(bar.m, _head(ev)):
+            if _MARK[kind](x):
+                bar.m.remove(x)
+    for x in d.findall("staff"):
+        d.remove(x)
+    st = _staff_el(bar.part, key[0])
+    if st is not None:
+        kids = list(d)
+        at = next((k for k, c in enumerate(kids) if c.tag in ("sound", "listening")), len(kids))
+        if d.tag == "harmony":
+            at = len(kids)
+        d.insert(at, st)
+    _insert_before(bar.m, _head(ev), d)
+    res.changed.add((pj, mj))
+    if kind == "dynam":
+        t_new = _abs_start(root, pj, mj) + ev.start
+        velocities(root, pi, t_old, _next_mark_after(root, pi, t_old), patch)
+        velocities(root, pj, t_new, _next_mark_after(root, pj, t_new), patch)
+    return res
+
+
 # ───────────────────────────── lo que tiene una nota ─────────────────────────────
 
 def marks(root, nid: str) -> dict:
@@ -1191,7 +1439,7 @@ def rehearsal_in(root, measure: int) -> str | None:
 # ───────────────────────────── entrada única para la app ─────────────────────────────
 
 OPS = {"articulation", "slur", "dynamic", "hairpin", "tuplet", "tuplet_remove", "grace", "lyric", "harmony", "text",
-       "tempo", "rehearsal", "jump"}
+       "tempo", "rehearsal", "jump", "span_end", "mark_move"}
 
 
 def apply(root, op: str, a: dict, nid: str, patch: Patch) -> Result:
@@ -1226,4 +1474,9 @@ def apply(root, op: str, a: dict, nid: str, patch: Patch) -> Result:
         return rehearsal(root, int(a["measure"]), a.get("text") or None, patch)
     if op == "jump":
         return jump(root, int(a["measure"]), str(a["kind"]), patch)
+    if op == "span_end":
+        return span_end(root, str(a["span"]), str(a.get("end", "stop")), str(a["to"]), patch)
+    if op == "mark_move":
+        ref = lambda x: x if isinstance(x, dict) else str(x)  # noqa: E731
+        return move_mark(root, ref(a["from"]), str(a["kind"]), str(a.get("text") or ""), ref(a["to"]), patch)
     raise NoteError(f"Operación desconocida: {op}")

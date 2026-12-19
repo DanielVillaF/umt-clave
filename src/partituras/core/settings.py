@@ -11,7 +11,7 @@ from pathlib import Path
 
 THEMES = ("sistema", "claro", "oscuro", "sepia", "contraste")
 STYLES = ("cristal", "redondo", "clasico")
-DEFAULTS = {"theme": "claro", "darkScore": False, "style": "cristal", "translucent": True}
+DEFAULTS = {"theme": "claro", "darkScore": False, "style": "cristal", "translucent": True, "palette": True}
 CHOICES = {"theme": THEMES, "style": STYLES}
 # Fondo de la ventana mientras carga la interfaz (el --blanco de cada tema)
 BACKGROUND = {"claro": "#FAFAFA", "oscuro": "#17110B", "sepia": "#F1E6CF", "contraste": "#000000"}

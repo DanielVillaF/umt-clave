@@ -61,11 +61,12 @@ def _b36(n: int) -> str:
 
 
 def ensure_ids(root: ET.Element) -> bool:
-    """Un id único en cada nota y cada compás (Verovio los conserva en el dibujo). True si ha cambiado algo."""
+    """Un id único en cada nota, cada compás y cada principio de ligadura de expresión o de regulador (Verovio los
+    conserva en el dibujo: así se pueden agarrar con el ratón). True si ha cambiado algo."""
     used, todo, top = set(), [], 0
     for el in root.iter():
         i = el.get("id")
-        if el.tag in ("note", "measure") and (not i or i in used):
+        if _wants_id(el) and (not i or i in used):
             todo.append(el)
             continue
         if i:
@@ -81,6 +82,11 @@ def ensure_ids(root: ET.Element) -> bool:
     if todo:
         _index.pop(root, None)
     return bool(todo)
+
+
+def _wants_id(el: ET.Element) -> bool:
+    return (el.tag in ("note", "measure") or (el.tag == "slur" and el.get("type") == "start")
+            or (el.tag == "wedge" and el.get("type") in ("crescendo", "diminuendo")))
 
 
 def new_id(root: ET.Element) -> str:

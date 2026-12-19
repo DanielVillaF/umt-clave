@@ -67,3 +67,30 @@ def glyphs_to_paths(svg: str) -> str:
         return f"<text{attrs}>{new_body}</text>" + "".join(paths)
 
     return _TEXT.sub(text_repl, svg)
+
+
+@functools.lru_cache(maxsize=8)
+def _boxes(font: str) -> dict[str, tuple[float, float, float, float]]:
+    root = ET.parse(DATA / f"{font}.xml").getroot()
+    return {g.get("c"): (float(g.get("x") or 0), float(g.get("y") or 0), float(g.get("w") or 0), float(g.get("h") or 0))
+            for g in root.iter("g")}
+
+
+def icons(codes, font: str = "Leipzig") -> dict[str, dict]:
+    """El dibujo de cada glifo (código SMuFL en hexadecimal, p. ej. «E4A0») para usarlo como icono:
+    {código: {"d": trazado, "box": "x y ancho alto"}}, con el eje y ya hacia abajo. Los que no existen, se omiten."""
+    out = {}
+    boxes = _boxes(font)
+    for c in codes:
+        c = str(c).upper()
+        if not re.fullmatch(r"[0-9A-F]{4}", c) or c not in boxes:
+            continue
+        f = DATA / font / f"{c}.xml"
+        if not f.is_file():
+            continue
+        p = ET.parse(f).getroot().find(".//path")
+        if p is None or not p.get("d"):
+            continue
+        x, y, w, h = boxes[c]
+        out[c] = {"d": p.get("d"), "box": f"{x:g} {-(y + h):g} {max(w, 1):g} {max(h, 1):g}"}
+    return out

@@ -37,6 +37,7 @@ from .core import instruments as inst
 from .core import notes as notes_engine
 from .core import signs as signs_engine
 from .core import settings
+from .core import smufl
 from .core.system_theme import system_dark
 from .core.export import to_mxl
 from .core.render import page_delta
@@ -87,6 +88,13 @@ class Api:
 
     def system_dark(self) -> bool | None:
         return system_dark()
+
+    def glyphs(self, codes: list) -> dict:
+        """Dibujos de símbolos musicales (SMuFL) para los botones de la paleta."""
+        try:
+            return smufl.icons(list(codes)[:200])
+        except (OSError, ValueError) as e:
+            return {"error": f"No se han podido leer los símbolos: {e}"}
 
     def save_settings(self, changes: dict) -> dict:
         try:
@@ -511,7 +519,7 @@ class Api:
                 out.update(select=res.select, cursor=res.cursor, info=self._note_info(root, res.select))
         except N.NoteError as e:
             return {"error": str(e)}
-        except (KeyError, ValueError, TypeError, IndexError) as e:
+        except (KeyError, ValueError, TypeError, IndexError, StopIteration) as e:
             log.exception("note_edit %s %s", op, a)
             return {"error": f"No se pudo cambiar la nota: {e}"}
         self._update_title()

@@ -8,7 +8,7 @@
 const theme = {
   NAMES: { sistema: "Según el sistema", claro: "Claro", oscuro: "Oscuro", sepia: "Sepia", contraste: "Alto contraste" },
   STYLES: { cristal: "Cristal", redondo: "Redondo", clasico: "Clásico" },
-  name: "claro", darkScore: false, style: "cristal", translucent: true,
+  name: "claro", darkScore: false, style: "cristal", translucent: true, palette: true,
   canSeeThrough: false,   // la ventana se ha creado con fondo transparente (Linux)
   media: matchMedia("(prefers-color-scheme: dark)"),
   system: null,   // lo que dice el escritorio (Python); null = no se sabe y decide el motor web
@@ -20,6 +20,7 @@ const theme = {
     if (typeof s.darkScore === "boolean") this.darkScore = s.darkScore;
     if (this.STYLES[s.style]) this.style = s.style;
     if (typeof s.translucent === "boolean") this.translucent = s.translucent;
+    if (typeof s.palette === "boolean") this.palette = s.palette;
     const d = document.documentElement.dataset;
     d.tema = this.shown;
     d.papel = this.darkScore && this.isDark ? "oscuro" : "normal";
@@ -27,6 +28,7 @@ const theme = {
     d.forma = this.style === "clasico" ? "recta" : "redonda";
     d.ventana = this.seeThrough ? "translucida" : "opaca";
     window.statusBar?.sync();
+    if (typeof pal !== "undefined") pal.sync();
   },
   async set(s) {
     this.apply(s);
@@ -173,6 +175,14 @@ body[data-tool="notes"] .page > .nlayer { pointer-events: all; cursor: pointer; 
 .nlayer i.sel { background: color-mix(in srgb, var(--oro) 30%, transparent); box-shadow: inset 0 0 0 1.5px var(--oro); }
 .nlayer i.cur { outline: 1.5px dashed var(--bronce-papel); outline-offset: -1px; }
 .nlayer i.rng { background: color-mix(in srgb, var(--oro) 16%, transparent); }
+.nlayer i.drop { background: color-mix(in srgb, var(--verde) 22%, transparent); box-shadow: inset 0 0 0 1.5px var(--verde); }
+/* Lo que se ve mientras se arrastra con el ratón (no recibe el puntero) */
+.page > .nfx { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.nfx svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nfx .hnd { fill: var(--superficie); stroke: var(--bronce); stroke-width: 1.6; }
+.nfx .ln { fill: none; stroke: var(--verde); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.nfx .box { fill: color-mix(in srgb, var(--oro) 12%, transparent); stroke: var(--oro); stroke-width: 1; stroke-dasharray: 4 3; }
+.nfx .tag { position: absolute; transform: translate(-50%, -135%); padding: 2px 9px; border-radius: 999px; background: var(--aviso); color: var(--sobre-aviso); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .sign-input { position: absolute; z-index: 6; width: 8em; padding: 3px 7px; font: 500 15px/1.2 system-ui, sans-serif;
   color: #2A1A0C; background: #FFFFFF; border: 1.5px solid var(--oro); border-radius: 6px; box-shadow: 0 3px 10px rgba(42, 26, 12, .25); }
 .sign-input:focus { outline: 2px solid var(--bronce-papel); outline-offset: 1px; }
@@ -535,7 +545,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-ventana="translucida"], [data-ventana="translucida"] body { background: transparent; }
 [data-ventana="translucida"] body::before { opacity: .72; }
 [data-estilo="cristal"] .atril { background: none; }
-[data-estilo="cristal"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, .selbar, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
+[data-estilo="cristal"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, .selbar, .palette, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
 [data-estilo="cristal"] :is(.tools, .segment, .ruler::before) { background: color-mix(in srgb, var(--hundido) 72%, transparent); }
 [data-estilo="cristal"] .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 62%, transparent); }
 [data-estilo="cristal"] .btn:not(.solid):hover:not(:disabled) { background: var(--superficie); }
@@ -549,6 +559,43 @@ dialog.dlg p, .start-side p, .g-check p, .g-note { text-wrap: pretty; }
 @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
 dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cubic-bezier(.16, 1, .3, 1); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+/* ── Paleta (a la izquierda, al escribir notas o elegir compases) ── */
+:root { --pal-w: 232px; }
+.palette { position: fixed; z-index: 29; left: 10px; top: calc(var(--barra) + 10px); bottom: calc(var(--barra) + 10px); width: var(--pal-w); display: flex; flex-direction: column; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-s); }
+.palette > header { display: flex; align-items: center; gap: 6px; padding: 10px 6px 2px 14px; }
+.palette > header b { flex: 1; font-weight: 600; }
+.pal-hint { margin: 0 14px 8px; font-size: 12.5px; line-height: 1.4; color: var(--bronce); }
+.pal-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 8px; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
+.pal-sec { border-top: 1px solid var(--linea); }
+.pal-sec > summary { list-style: none; display: flex; align-items: center; gap: 6px; padding: 8px 6px; font-size: 13px; font-weight: 600; cursor: pointer; border-radius: var(--r-s); user-select: none; }
+.pal-sec > summary::-webkit-details-marker { display: none; }
+.pal-sec > summary svg { margin-left: auto; width: 16px; height: 16px; color: var(--bronce); transition: transform .15s ease; }
+.pal-sec:not([open]) > summary svg { transform: rotate(-90deg); }
+.pal-sec > summary:hover { background: var(--paso); }
+.pal-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-flow: dense; gap: 4px; padding: 2px 0 10px; }
+.pal-b { height: 40px; min-width: 0; display: grid; place-items: center; padding: 0 2px; border: 1px solid transparent; border-radius: var(--r-s); background: transparent; color: var(--tinta); cursor: pointer; transition: background-color .12s ease, border-color .12s ease; }
+.pal-b:hover:not(:disabled) { background: var(--hundido); border-color: var(--linea); }
+.pal-b:active:not(:disabled) { background: var(--oro-suave); }
+.pal-b[aria-pressed="true"] { background: var(--oro-suave); border-color: var(--oro); }
+.pal-b:disabled { opacity: .35; cursor: default; }
+.pal-b[draggable="true"]:not(:disabled) { cursor: grab; }
+.pal-b .ic { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
+.pal-b svg.gl { width: auto; max-width: 100%; fill: currentColor; overflow: visible; flex: none; }
+.pal-b svg.i { width: 22px; height: 22px; }
+.pal-b .tx { font: italic 700 15px/1.1 var(--titulo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pal-b .tx.sm { font-size: 12.5px; letter-spacing: -.01em; }
+.pal-b .tx.sans { font-family: inherit; font-style: normal; font-weight: 600; font-size: 13px; }
+.pal-b .reh { border: 1.5px solid currentColor; border-radius: 3px; padding: 1px 5px; font-weight: 700; font-size: 13px; line-height: 1.2; }
+.pal-b .tupl { font: italic 700 17px/1 var(--titulo); padding: 3px 7px 0; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; }
+.pal-b .frac { display: grid; font: 700 11px/1 var(--titulo); text-align: center; }
+body.pal-on .atril { padding-left: calc(var(--pal-w) + 34px); }
+body.pal-on .selbar { left: calc(50% + var(--pal-w) / 2 + 10px); max-width: calc(100vw - var(--pal-w) - 48px); }
+body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: none; }
+[data-forma="redonda"] .palette { left: var(--hueco); top: calc(var(--barra) + 2 * var(--hueco)); bottom: calc(var(--barra) + 2 * var(--hueco)); border-radius: var(--r-l); border-color: var(--filo); }
+[data-forma="redonda"] .palette > header { padding: 12px 8px 2px 18px; }
+[data-forma="redonda"] .pal-hint { margin: 0 18px 8px; }
+[data-forma="redonda"] .pal-body { padding: 0 10px 10px; }
+@media (prefers-reduced-motion: reduce) { .pal-b, .pal-sec > summary svg { transition: none; } }
 </style>
 </head>
 <body data-tool="read">
@@ -583,6 +630,7 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></symbol>
   <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-hide" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5M5 5v14"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-aprox" viewBox="0 0 24 24"><path d="M5 13.5c2.3-3.4 4.7-3.4 7-1.2s4.7 2.2 7-1.2"/></symbol>
@@ -677,6 +725,12 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
   <span class="sep"></span>
   <button class="btn" id="noteSigns" aria-haspopup="menu" title="Articulaciones, matices, ligaduras, tresillos, textos y saltos. Mayús+clic: elegir varias notas">Signos</button>
 </div>
+
+<aside class="palette" id="palette" aria-label="Paleta" hidden>
+  <header><b id="palTitle">Signos</b><button class="tool" id="palHide" title="Ocultar la paleta (vuelve con Ver → Paleta)" aria-label="Ocultar la paleta"><svg class="i"><use href="#i-hide"/></svg></button></header>
+  <p class="pal-hint" id="palHint"></p>
+  <div class="pal-body" id="palBody"></div>
+</aside>
 
 <section class="mixer" id="mixer" role="dialog" aria-label="Instrumentos" hidden>
   <header><b>Instrumentos</b><small id="mixerCount"></small></header>
@@ -1037,7 +1091,7 @@ const bars = {
     return `${s.m0 === s.m1 ? "Compás" : "Compases"} ${n(s.m0)}${s.m1 !== s.m0 ? "–" + n(s.m1) : ""}, ${p(s.p0)}${s.p1 !== s.p0 ? " a " + p(s.p1) : ""}`;
   },
   bar() {
-    const on = !!(this.sel && this.grid && app.tool === "bars" && !this.live?.moved); $("#selbar").hidden = !on;
+    const on = !!(this.sel && this.grid && app.tool === "bars" && !this.live?.moved); $("#selbar").hidden = !on; pal.sync();
     if (on) { $("#selInfo").textContent = this.name(this.sel); $("#selPaste").hidden = !this.clip; }
   },
   args() { const s = this.sel; return [this.grid.parts.slice(s.p0, s.p1 + 1).map(p => p.id), s.m0, s.m1]; },
@@ -1250,7 +1304,7 @@ const nt = {
     let html = "";
     if (this.on()) {
       const P = page.getBoundingClientRect(), pad = 3;
-      for (const [id, k] of [...this.range.filter(x => x !== this.sel && x !== this.to).map(x => [x, "rng"]), [this.to, "sel"], [this.cur, "cur"], [this.sel, "sel"]]) {
+      for (const [id, k] of [...this.range.filter(x => x !== this.sel && x !== this.to).map(x => [x, "rng"]), [this.to, "sel"], [this.cur, "cur"], [this.sel, "sel"], [this.drop, "drop"]]) {
         if (!id || k === "cur" && id === this.sel) continue;
         const g = page.querySelector(`.content [id="${CSS.escape(id)}"]`); if (!g) continue;
         const b = this.head(g).getBoundingClientRect(); if (!b.width && !b.height) continue;
@@ -1260,8 +1314,8 @@ const nt = {
     if (layer._html !== html) layer.innerHTML = layer._html = html;
   },
   paintAll() { for (const n of app.loaded.keys()) this.paint(n); },
-  hit(page, e) {   // la nota o el silencio más cercano al puntero
-    let best = null, d = 22;
+  hit(page, e, radius = 22) {   // la nota o el silencio más cercano al puntero
+    let best = null, d = radius;
     for (const g of page.querySelectorAll(".content g.note, .content g.rest, .content g.mRest")) {
       const b = this.head(g).getBoundingClientRect();
       const dist = Math.hypot(Math.max(b.left - e.clientX, 0, e.clientX - b.right), Math.max(b.top - e.clientY, 0, e.clientY - b.bottom));
@@ -1270,15 +1324,249 @@ const nt = {
     return best?.id || null;
   },
   attach(pageEl, layer) {
+    const fx = document.createElement("div"); fx.className = "nfx"; layer.after(fx);
     layer.addEventListener("pointerdown", e => {
       if (e.button !== 0 || !this.on()) return;
-      e.preventDefault(); menu.closeAll();
-      const id = this.hit(pageEl, e);
-      sg.endInline(true);
-      if (e.shiftKey && this.sel && id) return this.q(() => this.extendTo(id));
-      if (!id) return this.select(null);
-      this.q(() => this.pick(id));
+      e.preventDefault(); menu.closeAll(); sg.endInline(true);
+      this.drag = { page: pageEl, g: this.grab(pageEl, e), x0: e.clientX, y0: e.clientY, shift: e.shiftKey, live: false, pid: e.pointerId };
+      layer.setPointerCapture(e.pointerId);
     });
+    layer.addEventListener("pointermove", e => {
+      const d = this.drag;
+      if (!d) { if (!e.buttons) this.hover(pageEl, layer, e); return; }
+      if (!d.live) {
+        if (d.dead || Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 5) return;
+        if (!this.startDrag(d, e)) { d.dead = true; return; }
+        d.live = true;
+      }
+      this.moveDrag(d, e);
+    });
+    layer.addEventListener("pointerup", e => {
+      const d = this.drag; this.drag = null; if (!d) return;
+      try { layer.releasePointerCapture(d.pid); } catch {}
+      if (d.live) this.endDrag(d, e); else if (!d.dead) this.click(d);
+    });
+    layer.addEventListener("pointercancel", () => { const d = this.drag; this.drag = null; if (d?.live) this.cancelDrag(d); });
+    layer.addEventListener("pointerleave", () => { if (!this.drag) this.fx(pageEl, ""); });
+    // un signo de la paleta, soltado encima de una nota
+    layer.addEventListener("dragover", e => {
+      if (!this.on() || !e.dataTransfer.types.includes(SIGN_DRAG)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "copy";
+      this.setDrop(this.hit(pageEl, e, 34));
+    });
+    layer.addEventListener("dragleave", () => this.setDrop(null));
+    layer.addEventListener("drop", e => {
+      const k = e.dataTransfer.getData(SIGN_DRAG); if (!k) return;
+      e.preventDefault();
+      const id = this.hit(pageEl, e, 34); this.setDrop(null);
+      if (!id) return toast("Suelta el signo encima de una nota", { ms: 2500 });
+      this.q(async () => {
+        if (id !== this.sel && !this.range.includes(id)) await this.pick(id);
+        if (this.sel) pal.map.get(k)?.run();
+      });
+    });
+  },
+  // --- con el ratón: arrastrar notas (altura), los extremos de ligaduras y reguladores, matices y textos;
+  //     un recuadro (o arrastrar de una nota a otra) elige varias ---
+  drag: null, drop: null, hovering: 0,
+  setDrop(id) { if (this.drop !== id) { this.drop = id; this.paintAll(); } },
+  fx(page, html) { const f = page.querySelector(":scope > .nfx"); if (f && f._h !== html) f.innerHTML = f._h = html; },
+  ends(page) {   // los dos extremos de cada ligadura de expresión y regulador de la página
+    const pieces = new Map();
+    for (const g of page.querySelectorAll(".content g.slur, .content g.hairpin")) {
+      let a, b;
+      if (g.classList.contains("slur")) {
+        const p = g.querySelector("path"), m = p?.getScreenCTM();
+        const n = (p?.getAttribute("d") || "").match(/-?\d+(?:\.\d+)?/g)?.map(Number) || [];
+        if (!m || n.length < 8) continue;
+        a = new DOMPoint(n[0], n[1]).matrixTransform(m); b = new DOMPoint(n[6], n[7]).matrixTransform(m);
+      } else {
+        const r = g.getBoundingClientRect(); if (!r.width) continue;
+        a = { x: r.left, y: r.top + r.height / 2 }; b = { x: r.right, y: r.top + r.height / 2 };
+      }
+      if (a.x > b.x) [a, b] = [b, a];
+      if (!pieces.has(g.id)) pieces.set(g.id, []);
+      pieces.get(g.id).push({ g, a, b });
+    }
+    const out = [];
+    for (const [sid, ps] of pieces) {   // partida entre dos sistemas: el principio del primer trozo y el final del último
+      const first = ps[0], last = ps[ps.length - 1];
+      out.push({ sid, end: "start", x: first.a.x, y: first.a.y, other: last.b, g: first.g, slur: first.g.classList.contains("slur") });
+      out.push({ sid, end: "stop", x: last.b.x, y: last.b.y, other: first.a, g: last.g, slur: last.g.classList.contains("slur") });
+    }
+    return out;
+  },
+  markAt(page, e) {
+    for (const g of page.querySelectorAll(".content :is(g.dynam, g.dir, g.harm, g.tempo)")) {
+      const r = g.getBoundingClientRect();
+      if (r.width && e.clientX >= r.left - 3 && e.clientX <= r.right + 3 && e.clientY >= r.top - 3 && e.clientY <= r.bottom + 3) return g;
+    }
+    return null;
+  },
+  cellAt(page, x, y, side = 0) {   // el pentagrama (de un compás) a esa altura; side 1: el de encima de y; -1: el de debajo
+    let best = null, bd = Infinity;
+    for (const s of page.querySelectorAll(".content g.measure > g.staff")) {
+      const r = s.getBoundingClientRect();
+      if (x < r.left - 12 || x > r.right + 12) continue;
+      let d = (y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0) + 3 * (x < r.left ? r.left - x : x > r.right ? x - r.right : 0);
+      if (side > 0 && y < r.top + r.height / 2 || side < 0 && y > r.top + r.height / 2) d += 1e4;
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  },
+  noteNear(page, x, y, side = 0) {   // la nota o el silencio más cerca en horizontal, en el pentagrama de esa altura
+    const cell = this.cellAt(page, x, y, side);
+    const list = cell ? cell.querySelectorAll("g.note, g.rest, g.mRest") : [];
+    let best = null, bd = Infinity;
+    for (const g of list) {
+      const r = this.head(g).getBoundingClientRect(), d = Math.abs(r.left - x);
+      if (d < bd) { bd = d; best = g; }
+    }
+    return best ? { id: best.id, el: best } : null;
+  },
+  notesAround(page, x, y) {   // {below: nota del pentagrama de encima (para lo que va debajo), above: la del de debajo}
+    return { below: this.noteNear(page, x, y, 1), above: this.noteNear(page, x, y, -1) };
+  },
+  ids(both) { return { below: both.below?.id || null, above: both.above?.id || null }; },
+  grab(page, e) {   // lo que hay bajo el puntero: extremo de una ligadura o regulador, matiz o texto, nota, o nada
+    const onHead = this.hit(page, e, 2);                                       // justo encima de una cabeza: la nota
+    if (onHead) return { type: "note", id: onHead, el: this.find(onHead) };
+    let end = null, d = 10;
+    for (const p of this.ends(page)) { const k = Math.hypot(p.x - e.clientX, p.y - e.clientY); if (k < d) { d = k; end = p; } }
+    if (end) return { type: "end", ...end };
+    const mk = this.markAt(page, e);
+    if (mk) {   // de qué pentagrama es no se ve en el dibujo: se manda la nota de encima y la de debajo, y decide el archivo
+      const r = mk.getBoundingClientRect(), cy = r.top + r.height / 2, both = this.notesAround(page, r.left, cy);
+      const near = both.below || both.above;
+      if (near) return { type: "mark", el: mk, kind: ["dynam", "harm", "tempo", "dir"].find(c => mk.classList.contains(c)), from: both, anchor: near.id,
+        text: mk.textContent.replace(/\s+/g, " ").trim(), dx: r.left - this.head(near.el).getBoundingClientRect().left };
+    }
+    const id = this.hit(page, e);
+    if (id) return { type: "note", id, el: this.find(id) };
+    return { type: "empty" };
+  },
+  hover(page, layer, e) {   // el puntero cambia según lo que se puede agarrar; los extremos se ven al acercarse
+    if (this.hovering) return;
+    this.hovering = requestAnimationFrame(() => {
+      this.hovering = 0;
+      if (!this.on() || this.drag) return;
+      const g = this.grab(page, e);
+      layer.style.cursor = g.type === "end" ? "ew-resize" : g.type === "mark" ? "grab" : g.type === "note" ? "pointer" : "";
+      const P = page.getBoundingClientRect(); let h = "";
+      for (const p of this.ends(page)) {
+        const r = p.g.getBoundingClientRect();
+        if (e.clientX < r.left - 14 || e.clientX > r.right + 14 || e.clientY < r.top - 14 || e.clientY > r.bottom + 14) continue;
+        h += `<circle class="hnd" cx="${p.x - P.left}" cy="${p.y - P.top}" r="${g.type === "end" && g.sid === p.sid && g.end === p.end ? 5.5 : 4}"/>`;
+      }
+      this.fx(page, h ? `<svg>${h}</svg>` : "");
+    });
+  },
+  startDrag(d, e) {
+    const g = d.g, dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+    if (g.type === "end" || g.type === "mark") { if (g.type === "mark") this.shift(g.el, 0, 0, true); return true; }
+    if (g.type === "note") {
+      if (Math.abs(dy) > Math.abs(dx) && g.el?.classList.contains("note")) {   // arriba o abajo: cambia la altura
+        const cell = g.el.closest("g.staff"), ys = [...(cell?.querySelectorAll(":scope > path") || [])].slice(0, 5).map(p => p.getBoundingClientRect().top);
+        const sp = ys.length === 5 ? (Math.max(...ys) - Math.min(...ys)) / 4 : 8;
+        g.mode = "pitch"; g.step = Math.max(2, sp / 2); g.n = 0;
+        this.shift(g.el, 0, 0, true);
+        app.api.note_edit("info", { id: g.id }).then(r => { g.info = r.info; });
+        return true;
+      }
+      g.mode = "range"; return true;                                          // a un lado: elegir de esta nota a otra
+    }
+    g.mode = "rect"; return true;
+  },
+  shift(el, dx, dy, first = false) {   // mueve un dibujo de la página mientras se arrastra (en sus unidades)
+    if (first) el._t0 = el.getAttribute("transform");
+    const m = el.parentNode?.getScreenCTM?.(); if (!m) return;
+    el.setAttribute("transform", `translate(${dx / m.a} ${dy / m.d})${el._t0 ? " " + el._t0 : ""}`);
+  },
+  unshift(el) { if (!el) return; if (el._t0) el.setAttribute("transform", el._t0); else el.removeAttribute("transform"); },
+  moveDrag(d, e) {
+    const g = d.g, page = d.page, P = page.getBoundingClientRect(), X = x => x - P.left, Y = y => y - P.top;
+    if (g.type === "end") {
+      const to = this.hit(page, e, 30); this.setDrop(to);
+      this.fx(page, `<svg><path class="ln" d="M${X(g.other.x)} ${Y(g.other.y)} L${X(e.clientX)} ${Y(e.clientY)}"/><circle class="hnd" cx="${X(e.clientX)}" cy="${Y(e.clientY)}" r="5.5"/></svg>`);
+    } else if (g.type === "mark") {
+      this.shift(g.el, e.clientX - d.x0, e.clientY - d.y0);
+      const r = g.el.getBoundingClientRect();
+      g.to = this.notesAround(page, r.left - g.dx, r.top + r.height / 2);
+      const pref = g.from.below && g.from.above && g.from.below.id !== g.from.above.id ? null : (g.to.below || g.to.above);
+      this.setDrop((pref || g.to.below || g.to.above)?.id || null);
+    } else if (g.mode === "pitch") {
+      const n = Math.round((d.y0 - e.clientY) / g.step);
+      this.shift(g.el, 0, -n * g.step);
+      if (n !== g.n) { g.n = n; }
+      const b = this.head(g.el).getBoundingClientRect();
+      this.fx(page, n ? `<span class="tag" style="left:${X(b.left + b.width / 2)}px;top:${Y(b.top)}px">${esc(this.stepName(g.info?.pitch, n) || (n > 0 ? "+" : "") + n)}</span>` : "");
+    } else if (g.mode === "range") {
+      this.setDrop(this.hit(page, e, 30));
+    } else if (g.mode === "rect") {
+      const x = Math.min(d.x0, e.clientX), y = Math.min(d.y0, e.clientY);
+      this.fx(page, `<svg><rect class="box" x="${X(x)}" y="${Y(y)}" width="${Math.abs(e.clientX - d.x0)}" height="${Math.abs(e.clientY - d.y0)}" rx="3"/></svg>`);
+    }
+  },
+  stepName(pitch, n) {   // «La4» + 2 notas → «Do5» (sin alteración: la pone la armadura al soltar)
+    const NAMES = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+    const m = /^(Do|Re|Mi|Fa|Sol|La|Si)\D*?(-?\d+)$/.exec(pitch || ""); if (!m) return "";
+    const k = NAMES.indexOf(m[1]) + 7 * +m[2] + n;
+    return `${NAMES[((k % 7) + 7) % 7]}${Math.floor(k / 7)}`;
+  },
+  cancelDrag(d) {
+    const g = d.g;
+    if (g.el && (g.type === "mark" || g.mode === "pitch")) this.unshift(g.el);
+    this.fx(d.page, ""); this.setDrop(null);
+  },
+  endDrag(d, e) {
+    const g = d.g, page = d.page, target = this.drop;
+    this.cancelDrag(d);
+    if (g.type === "end") {
+      if (!target) return toast("Suelta el extremo encima de una nota", { ms: 2500 });
+      return this.q(async () => {
+        const r = await this.edit("span_end", { span: g.sid, end: g.end, to: target }, target);
+        if (r) this.select(r.select || target, r.select || target, r.info);
+      });
+    }
+    if (g.type === "mark") {
+      const to = g.to && this.ids(g.to), from = this.ids(g.from);
+      if (!to || !(to.below || to.above) || to.below === from.below && to.above === from.above) return;
+      return this.q(async () => {
+        const r = await this.edit("mark_move", { from, kind: g.kind, text: g.text, to }, to.below || to.above);
+        if (r) this.select(r.select, r.select, r.info);
+      });
+    }
+    if (g.mode === "pitch") {
+      const n = Math.round((d.y0 - e.clientY) / g.step);
+      if (!n) return;
+      return this.q(async () => {
+        const r = await this.edit("pitch", { how: "diatonic", amount: n }, g.id);
+        if (r) { this.select(g.id, g.id, r.info); this.sound(r.info); }
+      });
+    }
+    if (g.mode === "range") {
+      if (!target) return;
+      return this.q(async () => { await this.pick(g.id); if (target !== g.id) await this.extendTo(target); });
+    }
+    if (g.mode === "rect") {   // las notas dentro del recuadro, en el pentagrama de la primera
+      const x0 = Math.min(d.x0, e.clientX), x1 = Math.max(d.x0, e.clientX), y0 = Math.min(d.y0, e.clientY), y1 = Math.max(d.y0, e.clientY);
+      const inside = [...page.querySelectorAll(".content g.note, .content g.rest")].filter(n => {
+        const r = this.head(n).getBoundingClientRect();
+        return r.width && r.right >= x0 && r.left <= x1 && r.bottom >= y0 && r.top <= y1;
+      });
+      if (!inside.length) return this.select(null);
+      const staffOf = n => { const s = n.closest("g.staff"); return [...(s?.parentNode?.querySelectorAll(":scope > g.staff") || [])].indexOf(s); };
+      const k = staffOf(inside[0]), same = inside.filter(n => staffOf(n) === k);
+      const a = same[0].id, b = same[same.length - 1].id;
+      return this.q(async () => { await this.pick(a); if (b !== a) await this.extendTo(b); });
+    }
+  },
+  click(d) {   // sin arrastrar: elegir (con Mayús, hasta aquí). Un matiz o un texto elige su nota
+    const g = d.g, id = g.type === "note" ? g.id : g.type === "mark" ? g.anchor : null;
+    if (g.type === "end") { const near = this.hit(d.page, { clientX: d.x0, clientY: d.y0 }, 40); if (near) this.q(() => this.pick(near)); return; }
+    if (d.shift && this.sel && id) return this.q(() => this.extendTo(id));
+    if (!id) return this.select(null);
+    this.q(() => this.pick(id));
   },
   reveal(id) { this.find(id)?.scrollIntoView({ block: "nearest", inline: "nearest" }); },
   sound(info) {   // la nota suena al escribirla o cambiarla, con el instrumento de su parte
@@ -1295,7 +1583,7 @@ const nt = {
     }).catch(() => {});
   },
   bar() {
-    const on = this.on(); $("#notebar").hidden = !on; if (!on) return;
+    const on = this.on(); $("#notebar").hidden = !on; pal.sync(); if (!on) return;
     const i = this.info;
     $("#noteInfo").textContent = !this.sel ? "Pulsa una nota o un silencio" : !i ? "" : this.range.length > 1 ?
       `${this.range.length} notas elegidas · ${i.partName || "Parte " + (i.part + 1)}` :
@@ -1354,6 +1642,7 @@ const nt = {
   },
   key(e, k, ctrl) {   // devuelve true si la tecla era suya
     if (!this.on()) return false;
+    if (this.drag && k === "escape") { const d = this.drag; this.drag = null; if (d.live) this.cancelDrag(d); return true; }
     const up = k === "arrowup", down = k === "arrowdown";
     if (ctrl) {
       if (this.sel && !e.shiftKey) {
@@ -1542,6 +1831,168 @@ $("#selMove").onclick = e => { e.stopPropagation(); menu.closeAll(); menu.opener
 $("#selCopy").onclick = () => bars.copy();
 $("#selPaste").onclick = () => bars.paste();
 $("#selClear").onclick = () => bars.clear();
+const SIGN_DRAG = "application/x-umt-signo";
+/* ── Paleta (a la izquierda) ─────────────────────────
+   Los signos a la vista, con su dibujo: un clic los pone en la nota (o las notas) elegida, y también se arrastran
+   hasta una nota. Con la herramienta de compases, lo de los compases. Ver → Paleta la enseña u oculta. */
+const GL = { staccato: "E4A2", staccatissimo: "E4A6", tenuto: "E4A4", "detached-legato": "E4B2", accent: "E4A0", "strong-accent": "E4AC",
+  fermata: "E4C0", "breath-mark": "E4CE", caesura: "E4D1", "trill-mark": "E566", mordent: "E56D", "inverted-mordent": "E56C", turn: "E567",
+  "inverted-turn": "E568", ppp: "E52A", pp: "E52B", p: "E520", mp: "E52C", mf: "E52D", f: "E522", ff: "E52F", fff: "E530", sfz: "E539",
+  sf: "E536", fz: "E535", fp: "E534", sfp: "E537", segno: "E047", coda: "E048", gclef: "E050", quarter: "ECA5", sharp: "E262" };
+const PI = {   // dibujos propios (a trazo) de lo que no es un glifo
+  slur: '<path d="M4 15.5c4.5-7 11.5-7 16 0"/>',
+  cresc: '<path d="M20 7 4 12l16 5"/>',
+  dim: '<path d="M4 7l16 5-16 5"/>',
+  grace: s => `<ellipse cx="9" cy="17" rx="3.2" ry="2.3" transform="rotate(-20 9 17)" fill="currentColor"/><path d="M12 16.2V5c0 2.4 4.2 3.2 4.2 6.8${s ? "M7.5 13l9-5.5" : ""}"/>`,
+  text: '<path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5"/>',
+  bar: { regular: '<path d="M12 4v16"/>', "light-light": '<path d="M10 4v16M14 4v16"/>', "light-heavy": '<path d="M9 4v16"/><path d="M14.5 4v16" stroke-width="3.4" stroke-linecap="butt"/>',
+    dashed: '<path d="M12 4v16" stroke-dasharray="3 2.6" stroke-linecap="butt"/>', dotted: '<path d="M12 4.5v15" stroke-dasharray=".1 3.4" stroke-width="2.4"/>', heavy: '<path d="M12 4v16" stroke-width="3.6" stroke-linecap="butt"/>' },
+  repeat: '<path d="M3.5 4v16M20.5 4v16"/><path d="M6.3 4v16M17.7 4v16" stroke-width="1"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="14" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.2" fill="currentColor" stroke="none"/>',
+  insBefore: '<rect x="10" y="5" width="10" height="14" rx="1.5"/><path d="M5 9v6M2 12h6"/>',
+  insAfter: '<rect x="4" y="5" width="10" height="14" rx="1.5"/><path d="M19 9v6M16 12h6"/>',
+  del: '<rect x="5" y="5" width="14" height="14" rx="1.5"/><path d="m9 9 6 6m0-6-6 6"/>',
+  clear: '<rect x="5" y="5" width="14" height="14" rx="1.5" stroke-dasharray="3 2.4"/>',
+  transpose: '<path d="M8 19V5M5 8l3-3 3 3M16 5v14M13 16l3 3 3-3"/>',
+};
+const pal = {
+  kind: "", gl: null, map: new Map(), closed: new Set(),
+  wanted() { return theme.palette !== false && app.doc?.kind === "score" && (app.tool === "notes" || app.tool === "bars") && innerWidth >= 900; },
+  async glyphs() {
+    if (this.gl || !app.api?.glyphs) return;
+    this.gl = {};
+    const r = await app.api.glyphs([...new Set(Object.values(GL))]);
+    if (r && !r.error) this.gl = r;
+    this.kind = ""; this.sync();
+  },
+  icon(it) {
+    let h = "";
+    const g = it.gl && this.gl?.[it.gl];
+    if (g) {
+      const size = Math.max(8, Math.min(26, +g.box.split(" ")[3] * (it.scale || .05)));
+      h = `<svg class="gl" viewBox="${g.box}" style="height:${size.toFixed(1)}px" aria-hidden="true"><path transform="scale(1,-1)" d="${g.d}"/></svg>`;
+    } else if (it.svg) h = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${it.svg}</svg>`;
+    else if (it.html) h = it.html;
+    else h = `<span class="tx${it.sans ? " sans" : ""}${it.small ? " sm" : ""}">${esc(it.text ?? (it.gl ? it.fallback || it.label : it.label))}</span>`;
+    if (it.after) h += `<span class="tx sans">${esc(it.after)}</span>`;
+    return `<span class="ic" aria-hidden="true">${h}</span>`;
+  },
+  notesSecs() {
+    const i = nt.info || {}, rest = !!i.rest, many = nt.range.length > 1;
+    const A = ([k, label, kbd]) => ({ k, label, kbd, gl: GL[k], fallback: label.slice(0, 3), on: sg.has(k), drag: true,
+      off: rest && !["fermata", "breath-mark", "caesura"].includes(k), run: () => nt.q(() => sg.art(k)) });
+    const grace = slash => () => nt.q(() => sg.run("grace", { slash }, "Nota de adorno", "Cámbiala de altura con las flechas; Supr la quita."));
+    const D = d => ({ k: "dyn-" + d, label: `Matiz ${d}`, gl: GL[d], fallback: d, scale: .036, on: i.dynamic === d, drag: true, run: () => nt.q(() => sg.dyn(d)) });
+    const J = ([k, label, hint]) => ({ k: "j-" + k, label, hint: JUMP_TIPS[k] || hint, drag: true, span: k !== "segno" && k !== "coda" && label.length > 4 ? 2 : 1,
+      ...(k === "segno" || k === "coda" ? { gl: GL[k], scale: .04, fallback: label } : { text: label, small: true }), run: () => sg.jump(k, nt.info?.measure) });
+    return [
+      { id: "art", title: "Articulaciones", items: ARTS.map(A) },
+      { id: "orn", title: "Adornos", items: [...ORNS.map(A),
+        { k: "acciaccatura", label: "Acciaccatura", hint: "nota de adorno tachada", svg: PI.grace(true), drag: true, off: rest, run: grace(true) },
+        { k: "appoggiatura", label: "Apoyatura", hint: "nota de adorno", svg: PI.grace(false), drag: true, off: rest, run: grace(false) }] },
+      { id: "dyn", title: "Matices", items: [...DYNS.map(D), ...ACCS.map(D),
+        { k: "dyn-x", label: "Quitar el matiz", text: "Quitar", sans: true, span: 2, off: !i.dynamic, run: () => nt.q(() => sg.dyn(null)) }] },
+      { id: "lin", title: "Ligaduras y reguladores", items: [
+        { k: "slur", label: "Ligadura de expresión", kbd: "S", svg: PI.slur, on: !!i.slur, drag: true, run: () => nt.q(() => sg.run("slur")) },
+        { k: "cresc", label: "Crescendo", kbd: "<", svg: PI.cresc, on: i.wedge === "crescendo", drag: true, run: () => nt.q(() => sg.run("hairpin", { kind: "crescendo" })) },
+        { k: "dim", label: "Diminuendo", kbd: ">", svg: PI.dim, on: i.wedge === "diminuendo", drag: true, run: () => nt.q(() => sg.run("hairpin", { kind: "diminuendo" })) }] },
+      { id: "tup", title: "Tresillos y grupos", items: [...TUPS.map(([n, label]) => ({ k: "tup" + n, label, kbd: `Ctrl+${n}`, html: `<span class="tupl">${n}</span>`, drag: true,
+        off: !!i.tuplet || many, run: () => nt.q(() => sg.tuplet(n)) })),
+        { k: "tup-x", label: "Quitar el grupo", text: "Quitar", sans: true, span: 2, off: !i.tuplet, run: () => nt.q(() => sg.run("tuplet_remove")) }] },
+      { id: "txt", title: "Texto", items: [
+        { k: "lyric", label: "Letra de canción", kbd: "Ctrl+L", text: "la", drag: true, off: rest, run: () => sg.startInline("lyric") },
+        { k: "chord", label: "Acorde cifrado", kbd: "Ctrl+K", text: "C7", sans: true, drag: true, run: () => sg.startInline("chord") },
+        { k: "text", label: "Texto", kbd: "Ctrl+T", svg: PI.text, drag: true, run: () => dialogs.staffText() },
+        { k: "tempo", label: "Tempo", kbd: "Alt+T", gl: GL.quarter, fallback: "♩", scale: .028, after: "=", drag: true, run: () => dialogs.tempo() },
+        { k: "reh", label: "Letra de ensayo", kbd: "Ctrl+M", html: '<span class="reh">A</span>', drag: true, run: () => sg.rehearsal(nt.info?.measure) }] },
+      { id: "jmp", title: "Saltos", items: JUMPS.map(J) },
+    ];
+  },
+  barsSecs() {
+    const need = f => () => {
+      if (!bars.sel) return toast("Elige antes un compás", { detail: "Pulsa un compás; con Mayús, varios.", ms: 2500 });
+      return f(bars.sel);
+    };
+    const one = bars.sel && bars.grid && bars.sel.m1 - bars.sel.m0 + 1 >= bars.grid.ids.length;
+    return [
+      { id: "mea", title: "Compases", items: [
+        { k: "ins-b", label: "Insertar un compás delante", kbd: "Ctrl+Insert", svg: PI.insBefore, run: need(s => st.insert(s.m0, 1)) },
+        { k: "ins-a", label: "Insertar un compás detrás", kbd: "Insert", svg: PI.insAfter, run: need(s => st.insert(s.m1 + 1, 1)) },
+        { k: "del", label: "Borrar estos compases", hint: "en todas las partes", kbd: "Ctrl+Supr", svg: PI.del, off: one, run: need(() => st.deleteSel()) },
+        { k: "clear", label: "Vaciar", hint: "dejar en silencio", kbd: "Supr", svg: PI.clear, run: need(() => bars.clear()) },
+        { k: "transp", label: "Transportar…", svg: PI.transpose, run: need(() => dialogs.transpose()) }] },
+      { id: "bar", title: "Barras y repeticiones", items: [
+        ...Object.entries(BAR_STYLES).map(([id, label]) => ({ k: "bl-" + id, label: `Barra ${label.toLowerCase()} al final`, svg: PI.bar[id],
+          run: need(s => st.run("barline", { measure: s.m1, style: id }, `Barra ${label.toLowerCase()} al final del compás ${bars.grid.measures[s.m1]}`)) })),
+        { k: "rep", label: "Repetir estos compases", hint: "si ya se repiten, se quita", svg: PI.repeat, run: need(() => st.repeat()) },
+        { k: "e1", label: "Casilla 1.ª", text: "1.", sans: true, run: need(() => st.ending("1")) },
+        { k: "e2", label: "Casilla 2.ª", text: "2.", sans: true, run: need(() => st.ending("2")) },
+        { k: "e-x", label: "Quitar la casilla", text: "Quitar casilla", sans: true, span: 3, run: need(s => st.run("ending_remove", { measure: s.m0 }, "Casilla quitada")) }] },
+      { id: "sig", title: "Compás, armadura y clave", items: [
+        { k: "time", label: "Cambiar el compás desde aquí…", html: '<span class="frac"><b>3</b><b>4</b></span>', run: need(() => dialogs.time()) },
+        { k: "key", label: "Cambiar la armadura desde aquí…", gl: GL.sharp, fallback: "♯", scale: .04, run: need(() => dialogs.keySig()) },
+        { k: "clef", label: "Cambiar la clave desde aquí…", gl: GL.gclef, fallback: "𝄞", scale: .02, run: need(() => dialogs.clef()) }] },
+      { id: "jmp", title: "Saltos", items: JUMPS.map(([k, label, hint]) => ({ k: "j-" + k, label, hint: JUMP_TIPS[k] || hint, span: k !== "segno" && k !== "coda" && label.length > 4 ? 2 : 1,
+        ...(k === "segno" || k === "coda" ? { gl: GL[k], scale: .04, fallback: label } : { text: label, small: true }),
+        run: need(s => sg.jump(k, k === "segno" || k === "coda" ? s.m0 : s.m1)) })) },
+      { id: "txt", title: "Texto", items: [
+        { k: "reh", label: "Letra de ensayo", hint: "al principio", html: '<span class="reh">A</span>', run: need(s => sg.rehearsal(s.m0)) },
+        { k: "tempo", label: "Tempo aquí…", gl: GL.quarter, fallback: "♩", scale: .028, after: "=", run: need(s => dialogs.tempo(s.m0)) }] },
+    ];
+  },
+  hint() {
+    if (app.tool === "bars") return bars.sel ? `Para: ${bars.name(bars.sel)}` : "Elige un compás (con Mayús, varios) y pulsa lo que quieras poner.";
+    const i = nt.info;
+    if (!nt.sel || !i) return "Elige una nota y pulsa un signo, o arrastra el signo hasta la nota. Varias notas: Mayús+clic o un recuadro con el ratón.";
+    if (nt.range.length > 1) return `Para ${nt.range.length} notas, de ${i.partName || "la parte " + (i.part + 1)}`;
+    return `Para: ${i.rest ? "silencio" : i.pitch || "nota"}, compás ${i.number}`;
+  },
+  render() {
+    const tool = app.tool, secs = tool === "notes" ? this.notesSecs() : this.barsSecs();
+    this.map = new Map();
+    for (const s of secs) for (const it of s.items) this.map.set(it.k, it);
+    const body = $("#palBody"), kind = tool + (this.gl && Object.keys(this.gl).length ? "+" : "");
+    if (this.kind !== kind) {   // se construye al cambiar de herramienta; después solo cambian los estados
+      this.kind = kind;
+      $("#palTitle").textContent = tool === "notes" ? "Signos" : "Compases";
+      body.innerHTML = secs.map(s => `<details class="pal-sec" data-sec="${s.id}"${this.closed.has(tool + s.id) ? "" : " open"}>` +
+        `<summary>${esc(s.title)}<svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></summary>` +
+        `<div class="pal-grid" role="group" aria-label="${esc(s.title)}">` + s.items.map(it => `<button class="pal-b" type="button" data-k="${esc(it.k)}"` +
+          `${it.span > 1 ? ` style="grid-column:span ${it.span}"` : ""}${it.drag ? ' draggable="true"' : ""}>${this.icon(it)}</button>`).join("") +
+        "</div></details>").join("");
+    }
+    for (const b of body.querySelectorAll(".pal-b")) {
+      const it = this.map.get(b.dataset.k); if (!it) continue;
+      const tip = it.label + (it.hint ? ` (${it.hint})` : "") + (it.kbd ? ` · ${it.kbd}` : "") + (it.drag ? "\nPúlsalo con una nota elegida, o arrástralo hasta la nota." : "");
+      if (b._tip !== tip) { b._tip = b.title = tip; b.setAttribute("aria-label", it.label); }
+      if (it.on !== undefined) b.setAttribute("aria-pressed", !!it.on); else b.removeAttribute("aria-pressed");
+      b.disabled = !!it.off;
+    }
+    $("#palHint").textContent = this.hint();
+  },
+  sync() {
+    const on = this.wanted();
+    document.body.classList.toggle("pal-on", on);
+    $("#palette").hidden = !on;
+    if (!on) return;
+    if (!this.gl) this.glyphs();
+    this.render();
+  },
+};
+$("#palBody").addEventListener("click", e => {
+  const b = e.target.closest(".pal-b"); if (!b || b.disabled) return;
+  if (e.detail) b.blur();   // con el ratón, las teclas siguen yendo a la partitura
+  pal.map.get(b.dataset.k)?.run();
+});
+$("#palBody").addEventListener("dragstart", e => {
+  const b = e.target.closest(".pal-b"); if (!b || b.disabled) return e.preventDefault();
+  e.dataTransfer.setData(SIGN_DRAG, b.dataset.k); e.dataTransfer.effectAllowed = "copy";
+});
+$("#palBody").addEventListener("toggle", e => {
+  const d = e.target; if (!d.dataset?.sec) return;
+  const id = app.tool + d.dataset.sec; if (d.open) pal.closed.delete(id); else pal.closed.add(id);
+}, true);
+$("#palHide").onclick = () => { theme.set({ palette: false }); toast("Paleta oculta", { detail: "Vuelve a verla con Ver → Paleta.", ms: 3000 }); };
+addEventListener("resize", () => { if (document.body.classList.contains("pal-on") !== pal.wanted()) pal.sync(); });
 
 /* ── Motor de sonido ────────────────────────────────
    Principal: SoundFont General MIDI (GeneralUser GS) con SpessaSynth en un AudioWorklet:
@@ -1901,6 +2352,7 @@ const menus = {
     { label: "Alejar", kbd: "Ctrl+−", action: () => app.zoom(-0.15), disabled: !app.doc },
     { label: "Tamaño normal", kbd: "Ctrl+0", action: () => app.zoom(0), disabled: !app.doc },
     { sep: true },
+    { label: "Paleta", hint: "al escribir notas y elegir compases", checked: theme.palette !== false, action: () => theme.set({ palette: theme.palette === false }) },
     { label: "Estilo", sub: () => Object.entries(theme.STYLES).map(([id, label]) => ({ label, checked: theme.style === id, action: () => theme.set({ style: id }) })) },
     { label: "Tema", sub: themeItems },
     ...(theme.canSeeThrough ? [{ label: "Ventana translúcida", hint: theme.style === "cristal" ? "" : "con el estilo Cristal", checked: theme.seeThrough, action: () => theme.set({ translucent: !theme.translucent }), disabled: theme.style !== "cristal" || theme.shown === "contraste" }] : []),
@@ -2267,6 +2719,11 @@ const dialogs = {
       ["Ctrl+3", "Tresillo (Ctrl+2, 4, 5, 6, 7: otros grupos)"]])}${rows([
       ["Ctrl+L", "Letra: Espacio pasa a la nota siguiente, guion parte la palabra"], ["Ctrl+K", "Acorde cifrado (Cm7, F#/A, Lam7…)"],
       ["Ctrl+T", "Texto"], ["Alt+T", "Tempo"], ["Ctrl+M", "Letra de ensayo"], ["Mayús+F10", "Más: matices, adornos, saltos…"]])}</div>
+      <h3>Con el ratón (herramienta de notas)</h3><div class="cols">${rows([
+      ["Arrastrar una nota", "Arriba o abajo: cambia de altura"], ["Arrastrar de una nota a otra", "Elige las de en medio"],
+      ["Recuadro en vacío", "Elige las notas de dentro"], ["Paleta", "Un clic pone el signo; también se arrastra hasta una nota"]])}${rows([
+      ["Extremo de una ligadura", "Arrástralo a otra nota (también los reguladores)"], ["Matiz, texto, cifrado, tempo", "Arrástralo a otra nota"],
+      ["Esc", "Cancelar el arrastre"]])}</div>
       <h3>Seleccionar compases (S)</h3><div class="cols">${rows([
       ["Supr", "Vaciar (quedan silencios)"], ["Ctrl+Supr", "Borrar los compases en todas las partes"],
       ["Insert", "Insertar un compás detrás"], ["Ctrl+Insert", "Insertar un compás delante"]])}${rows([
