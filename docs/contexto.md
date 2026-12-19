@@ -166,13 +166,42 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      que no cabe da aviso (antes, pasa ligada al siguiente); la percusión no se escribe aún. Cada operación tiene que
      apuntar en el `Patch` todo compás que toque, también los vecinos que revisan las ligaduras (`_touch_ties`): lo
      vigila `test_every_operation_undoes_and_redoes_exactly`.
-   - Siguientes etapas de la 2.0 (ver el mapa): la 2 (estructura) empezada el 19-12-2026.
+   - **Etapa 2 (estructura), hecha el 19-12-2026, en `[Sin publicar]`** (será la 1.2.0; no se sacó porque ese día ya
+     salió la 1.1.0): `core/structure.py` y `Api.structure(op, args)` (deshacer con la partitura entera, como `_edit`).
+     Insertar y borrar compases en todas las partes (lo que cambiaba dentro de lo borrado sigue rigiendo), anacrusa (se
+     queda con el final del primer compás; si delante hay notas, avisa), barras, repeticiones y casillas (la 1.ª acaba
+     en repetición; el MIDI de Verovio las respeta: probado), clave, armadura (en sonido real; cada parte transpositora
+     escribe la suya) y compás desde cualquier compás. El cambio de compás reparte las notas de ese tramo (hasta el
+     siguiente cambio de compás) en compases nuevos: lo que cruza una barra se parte con `split_segment` y se liga,
+     el último compás se completa con silencios, y las barras y repeticiones van a la barra nueva más cercana. Partes:
+     añadir (copia compases, cambios de compás, barras y armaduras de la obra), quitar, ordenar y cambiar de
+     instrumento (transporta notas y armadura para que suene igual); catálogo `INSTRUMENTS` (44, con clave y
+     transporte). Interfaz: menú de la selección de compases (Insert, Ctrl+Insert, Ctrl+Supr, barras, repetir,
+     casillas, compás/armadura/clave desde aquí) y Editar > Compases, compás, armadura, clave, Partes e instrumentos.
+     Medido: cada cambio, 1-2 s en un cuarteto de 313 compases y 4-6 s en la banda de 28 partes (3,7 s son maquetar la
+     obra entera; el cambio de compás en sí, 1,8 s, tras leer los tramos de una pasada con `Bar(..., ctx=)`).
+     Probado con 4.800 operaciones al azar en 4 obras del corpus: tras cada una, cada pentagrama llena su compás, todas
+     las partes tienen los mismos compases y, al cambiar de compás, cada nota sigue a su hora, con su altura y su
+     duración (contando ligaduras); al final music21 la lee y Verovio la dibuja.
+     Límites: un tresillo que quedaría partido por la barra nueva impide el cambio de compás; si el tramo acaba en una
+     nota ligada al compás siguiente y hay que completar con silencios, esa ligadura se pierde; los cambios son al
+     principio del compás (no a mitad); no se cambia entre instrumentos de uno y dos pentagramas; la percusión nueva
+     sale con silencios (escribir percusión sigue pendiente); «repetir N veces» no está en la interfaz.
+   - Siguientes etapas de la 2.0 (ver el mapa): la 3 (signos). Las mejoras que Daniel tiene apuntadas de la etapa 1, al
+     final de la 2.0.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).
 7. Renombrar el paquete interno `partituras` → `clave` (con migración de ajustes), cuando no haya nada más urgente.
 
 ## 7. Lo aprendido (no repetir errores)
+
+- Corpus de music21 con compases que no suman: Beethoven op. 18 n.º 1 (1.º, compás 169), Haydn op. 74 n.º 1 (3.º,
+  compás 58) y el coral BWV 1.6 (acaba en un compás corto). No sirven para las pruebas que exigen compases completos.
+- En Python `round(1.5) == 2` (redondeo al par): para llevar una barra a la frontera más cercana vale, pero hay que
+  contar con ello. Al releer un compás con `notes.Bar`, la barra derecha queda donde acababa la música: si luego se
+  rellena con silencios, hay que llevarla al final (`pos = L`) o se escribe en medio.
+- Verovio respeta en su MIDI y en `renderToTimemap` las repeticiones y las casillas del MusicXML (ids con `-rendN`).
 
 - MuScriptor 0.4 carga los pesos dos veces en la GPU en float32: con el grande no cabe en 12 GB. La app lee los pesos en
   RAM y guarda el modelo en float16 en CUDA.
