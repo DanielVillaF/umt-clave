@@ -6,6 +6,7 @@ import base64
 import functools
 import logging
 import os
+import re
 import sys
 import threading
 from xml.etree import ElementTree as ET
@@ -64,6 +65,7 @@ class Api:
         self._doc: Score | PageDoc | None = None
         self._renderer: Renderer | None = None
         self._path: Path | None = None
+        self._new = False            # partitura nueva sin guardar: _path es solo dónde se propondrá guardarla
         self._notes: dict = {"version": 1, "pages": {}}
         self._tempo_edited = False
         self._overrides: dict[str, int] = {}
@@ -125,6 +127,7 @@ class Api:
             return {"error": str(e)}
         old = self._doc
         self._doc, self._renderer, self._path = doc, renderer, Path(path)
+        self._new = False
         if isinstance(old, PageDoc) and old is not doc:
             threading.Thread(target=self._close_later, args=(old,), daemon=True, name="thumb").start()
         self._notes = ann.load(path)
@@ -135,6 +138,49 @@ class Api:
         self._refresh_thumb()
         self._window.title = f"{doc.name} — UMT - Clave"
         return self._meta()
+
+    # --- partituras nuevas (etapa 4 de la 2.0) -------------------------
+    def score_templates(self) -> dict:
+        """Plantillas y catálogo de instrumentos para el asistente de partitura nueva."""
+        from .core import newscore
+        from .core import structure as S
+        return {"templates": newscore.templates(), "instruments": S.catalog()}
+
+    def new_score(self, spec: dict) -> dict:
+        """Crea una partitura nueva (ver core/newscore.py) y la abre sin guardar: Ctrl+S pregunta dónde."""
+        from .core import newscore
+        try:
+            xml = newscore.create(spec or {})
+            title = str((spec or {}).get("title") or "").strip()
+            name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", title).strip(" .")[:80] or "Partitura nueva"
+            doc = Score(name, "nuevo", xml, "musicxml")
+            renderer = Renderer(doc)
+        except notes_engine.NoteError as e:
+            return {"error": str(e)}
+        except (RuntimeError, ValueError, TypeError, KeyError) as e:
+            log.exception("new_score %s", spec)
+            return {"error": f"No se pudo crear la partitura: {e}"}
+        old = self._doc
+        if isinstance(old, PageDoc):
+            threading.Thread(target=self._close_later, args=(old,), daemon=True, name="thumb").start()
+        self._doc, self._renderer = doc, renderer
+        self._overrides = {}
+        self._parts = self._prepare_instruments(doc)
+        self._path, self._new = self._new_folder() / f"{name}.mxl", True
+        self._notes = {"version": 1, "pages": {}}
+        self._tempo_edited = False
+        self._dirty = True
+        self._history.clear()
+        self._update_title()
+        return self._meta()
+
+    @staticmethod
+    def _new_folder() -> Path:
+        """Dónde se propone guardar una partitura nueva: la carpeta del último archivo abierto que exista."""
+        for e in recent.list_items():
+            if e.get("exists") and Path(e["folder"]).is_dir():
+                return Path(e["folder"])
+        return Path.home()
 
     def _meta(self) -> dict:
         doc = self._doc
@@ -149,7 +195,7 @@ class Api:
                 "saveInPlace": self._can_save_in_place(), "kind": "score", "format": doc.source_fmt,
                 "pages": [{"w": SCORE_VIEWBOX[0], "h": SCORE_VIEWBOX[1]}] * r.pages,
                 "outputs": self._outputs(list(OUTPUT)), "annotations": self._notes,
-                "tempoEdited": self._tempo_edited, "parts": [p.as_dict() for p in self._parts],
+                "tempoEdited": self._tempo_edited, "parts": [p.as_dict() for p in self._parts], "isNew": self._new,
                 "reviewMarks": review_marks(doc.data) if doc.vrv_fmt == "musicxml" else 0}
 
     def _prepare_instruments(self, doc: Score) -> list[inst.PartSound]:
@@ -608,6 +654,8 @@ class Api:
         if not self._path:
             return {"error": "No hay ninguna partitura abierta"}
         self._notes = data
+        if self._new:                     # aún sin archivo: se guardan con él («Guardar como»)
+            return {"saved": None}
         try:
             with self._io:
                 where = ann.save(self._path, data)
@@ -675,7 +723,7 @@ class Api:
         except OSError as e:
             return {"error": f"No se pudo guardar: {e}"}
         # A partir de aquí se trabaja sobre el archivo nuevo
-        self._path = target
+        self._path, self._new = target, False
         self._doc.name = target.stem
         self._doc.source_fmt = "mxl" if target.suffix.lower() == ".mxl" else "musicxml"
         self._dirty = False
@@ -697,6 +745,7 @@ class Api:
         if isinstance(self._doc, PageDoc):
             threading.Thread(target=self._close_later, args=(self._doc,), daemon=True, name="thumb").start()
         self._doc = self._renderer = self._path = None
+        self._new = False
         self._notes, self._dirty, self._parts = {"version": 1, "pages": {}}, False, []
         self._window.title = "UMT - Clave"
         return {"closed": True}
@@ -917,7 +966,7 @@ class Api:
     # --- recientes -----------------------------------------------------
     def _refresh_thumb(self) -> None:
         doc, r, path = self._doc, self._renderer, self._path
-        if not doc or not path:
+        if not doc or not path or self._new:
             return
 
         def work():

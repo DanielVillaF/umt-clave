@@ -52,6 +52,18 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     llevan a otra nota.
   - Los matices, textos, acordes cifrados y tempos se arrastran a otra nota. El matiz suena desde su nuevo sitio.
   - Esc cancela un arrastre, y todo se deshace con Ctrl+Z.
+- Partituras desde cero (etapa 4 de la 2.0): Archivo > Nuevo… (Ctrl+N) o el botón «Partitura nueva…» de la pantalla de
+  inicio.
+  - Plantillas: hoja en blanco, melodía con acordes, piano, voz y piano, voz y guitarra, coro a cuatro voces, coro y
+    piano, cuarteto y orquesta de cuerda, quintetos de viento y de metal, banda de música, charanga y grupo de pop.
+  - Asistente: título, compositor, instrumentos (añadir, quitar y ordenar), tonalidad, compás (también C, C partida,
+    aditivos y amalgamas), anacrusa, tempo y número de compases.
+  - Cada parte sale con su clave, su transporte y la armadura que le toca; los instrumentos repetidos se numeran
+    (Clarinete en Si♭ 1, 2, 3) y las familias llevan su corchete.
+  - La partitura se abre lista para escribir y sin guardar: Ctrl+S pregunta dónde guardarla y, hasta entonces, no se
+    escribe nada en el disco (tampoco las anotaciones ni la miniatura).
+- Al poner una anacrusa más corta que la figura más pequeña de la obra (una corchea en una obra sin corcheas), las
+  duraciones se ajustan solas.
 
 ## [1.1.0] - 2026-12-19
 ### Añadido

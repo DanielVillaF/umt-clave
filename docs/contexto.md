@@ -222,8 +222,23 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      verdad (`Input.dispatchMouseEvent`) y con 1.200 operaciones al azar más con estirar y mover.
      Límites: la nota arrastrada no se oye mientras se arrastra (suena al soltar); un extremo no pasa a otra parte;
      los saltos y letras de ensayo no se arrastran (se cambian desde el compás).
-   - Siguientes etapas de la 2.0 (ver el mapa): la 4 (partituras desde cero). Si Daniel tiene más mejoras de la etapa 1
-     apuntadas, al final de la 2.0.
+   - **Etapa 4 (partituras desde cero), hecha el 19-12-2026, en `[Sin publicar]`**: `core/newscore.py`. `create(spec)`
+     monta una parte «semilla» (compás, armadura en sonido real, compases con silencio de compás y barra final), añade
+     cada instrumento con `structure.add_part` (así cada uno sale con su clave, transporte y armadura, la percusión sin
+     ella) y quita la semilla; luego nombres (repetidos numerados, nombre propio de la plantilla: «Caja», «Violín I»;
+     nombre vacío = `print-object="no"` con el del instrumento dentro, para el mezclador), corchetes por familia
+     (maderas, metales, cuerdas, voces), `<work>`, `<identification>` y `<credit>` (Verovio solo enseña el compositor
+     como texto de página), anacrusa (`set_pickup`) y tempo (`signs.tempo`; negra con puntillo en 6/8, 9/8 y 12/8).
+     14 plantillas en `TEMPLATES`; instrumento oculto `pentagrama` en `structure.HIDDEN` (está en `BY_KEY`, no en el
+     catálogo). App: `Api.new_score` abre la obra con `source_fmt="nuevo"` y `self._new`: `_path` es solo la propuesta
+     (carpeta del último reciente + título), no se escriben anotaciones ni miniatura ni se añade a recientes hasta
+     «Guardar como» (Ctrl+S lo pide porque `_can_save_in_place` es falso). Interfaz: `dialogs.newScore` (plantillas a la
+     izquierda, asistente a la derecha), Archivo > Nuevo… (Ctrl+N) y botón en la pantalla de inicio; al crear, pasa a la
+     herramienta de notas. `set_pickup` ahora sube las divisiones si la anacrusa no cabe (antes, en una obra recién hecha
+     con `divisions=1`, una anacrusa de corchea salía con duración 0). Probado: 34 tests, todas las plantillas las leen
+     music21 y Verovio, y en la interfaz (Ctrl+N, charanga en Mi♭ con anacrusa y tempo, escribir notas, Ctrl+S).
+   - Siguiente etapa de la 2.0 (ver el mapa): la 5 (dibujo: galería de formas, previsualización, más formas). Si Daniel
+     tiene más mejoras apuntadas, se hacen cuando las diga.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).
@@ -277,6 +292,11 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   19-12-2026 (los minutos iban por ~320). Se borraron todos (estaban repetidos en las Releases, que no cuentan) y desde
   entonces los flujos solo guardan los registros de la prueba (3 días) y, en las pruebas a mano que fallan, el
   instalador. Cuando se acaban los artefactos, `upload-artifact` falla y la Release puede quedar sin instaladores.
+- Una obra hecha desde cero tiene `divisions=1` (lo mínimo para sus silencios): cualquier operación que parta una
+  figura debe subir antes las divisiones de la parte (`structure._unify_divisions(part, extra)`), o salen duraciones 0
+  sin error. Escribir notas ya lo hacía; la anacrusa no.
+- Verovio no enseña `<identification><creator type="composer">`: el compositor tiene que ir también como `<credit>`.
+  Sí respeta `<part-name print-object="no">`.
 - Desde el entorno de Claude en la nube no se llega a Hugging Face ni a la GPU: lo de MuScriptor real se prueba en el PC
   de Daniel. Tampoco se pueden crear repositorios, subir etiquetas ni crear Releases: eso, desde Claude Code en el PC.
 

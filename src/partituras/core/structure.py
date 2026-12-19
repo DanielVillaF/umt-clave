@@ -102,7 +102,9 @@ INSTRUMENTS: list[Instrument] = [
     _i("violonchelo", "Violonchelo", "Vc.", "Cuerdas", 42, "bass"),
     _i("contrabajo", "Contrabajo", "Cb.", "Cuerdas", 43, "bass", -7, -12),
 ]
-BY_KEY = {i.key: i for i in INSTRUMENTS}
+# Para partituras nuevas: un pentagrama de sol sin instrumento (suena a piano). No sale en el catálogo.
+HIDDEN: list[Instrument] = [_i("pentagrama", "Pentagrama", "", "Teclados", 0, "treble")]
+BY_KEY = {i.key: i for i in INSTRUMENTS + HIDDEN}
 
 
 def catalog() -> list[dict]:
@@ -487,6 +489,9 @@ def set_pickup(root, length: F | None) -> None:
     if not parts:
         raise StructureError("La partitura no tiene partes")
     for pi, part in enumerate(parts):
+        nominal = bar_length(context(part, 0))
+        if length is not None and nominal is not None and F(0) < F(length) < nominal:
+            _unify_divisions(part, [F(length), nominal - F(length)])   # que la anacrusa quepa en las divisiones
         bar = Bar(root, pi, 0)
         nominal = bar_length(bar.ctx)
         if nominal is None:
