@@ -215,24 +215,33 @@ def context(part: ET.Element, mi: int) -> Context:
     """Lo que rige al empezar el compás mi (y lo que cambie dentro de él)."""
     c = Context()
     for m in part.findall("measure")[:mi + 1]:
-        for at in m.iter("attributes"):
-            if at.findtext("divisions"):
-                c.divisions = max(1, _int(at.findtext("divisions"), 1))
-            for k in at.findall("key"):
-                if k.findtext("fifths") is not None:
-                    c.fifths[k.get("number")] = _int(k.findtext("fifths"))
-            for cl in at.findall("clef"):
-                sign = cl.findtext("sign") or "G"
-                c.clefs[cl.get("number") or "1"] = (sign, _int(cl.findtext("line"), 2),
-                                                    _int(cl.findtext("clef-octave-change")))
-                if sign == "percussion":
-                    c.percussion = True
-            t = at.find("time")
-            if t is not None:
-                pairs = tuple(zip([b.text or "4" for b in t.findall("beats")],
-                                  [_int(b.text, 4) for b in t.findall("beat-type")]))
-                c.time = pairs or None
+        advance(c, m)
     return c
+
+
+def copy_context(c: Context) -> Context:
+    return Context(c.divisions, dict(c.fifths), dict(c.clefs), c.time, c.percussion)
+
+
+def advance(c: Context, m: ET.Element) -> None:
+    """Pasa el contexto por un compás (para leer muchos seguidos sin volver a empezar por el primero)."""
+    for at in m.iter("attributes"):
+        if at.findtext("divisions"):
+            c.divisions = max(1, _int(at.findtext("divisions"), 1))
+        for k in at.findall("key"):
+            if k.findtext("fifths") is not None:
+                c.fifths[k.get("number")] = _int(k.findtext("fifths"))
+        for cl in at.findall("clef"):
+            sign = cl.findtext("sign") or "G"
+            c.clefs[cl.get("number") or "1"] = (sign, _int(cl.findtext("line"), 2),
+                                                _int(cl.findtext("clef-octave-change")))
+            if sign == "percussion":
+                c.percussion = True
+        t = at.find("time")
+        if t is not None:
+            pairs = tuple(zip([b.text or "4" for b in t.findall("beats")],
+                              [_int(b.text, 4) for b in t.findall("beat-type")]))
+            c.time = pairs or None
 
 
 def bar_length(c: Context) -> F | None:
@@ -379,11 +388,11 @@ class Bar:
     """Un compás de una parte, leído: cada voz con sus ataques, y lo demás (matices, textos, cambios de clave…)
     con su momento y la voz junto a la que estaba."""
 
-    def __init__(self, root: ET.Element, pi: int, mi: int):
+    def __init__(self, root: ET.Element, pi: int, mi: int, ctx: Context | None = None):
         self.root, self.pi, self.mi = root, pi, mi
         self.part = _parts(root)[pi]
         self.m = self.part.findall("measure")[mi]
-        self.ctx = context(self.part, mi)
+        self.ctx = ctx if ctx is not None else context(self.part, mi)
         div = self.div = self.ctx.divisions
         self.voices: dict[tuple[str, str], list[Ev]] = {}
         self.order: list[tuple[str, str]] = []

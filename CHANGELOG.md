@@ -3,6 +3,22 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Añadido
+- Estructura de la partitura (etapa 2 de la 2.0), en el menú Editar y en el de la selección de compases:
+  - Insertar y borrar compases en todas las partes (Insert, Ctrl+Insert y Ctrl+Supr con la selección). Lo que cambiaba
+    dentro de lo borrado (armadura, clave, compás, tempo) sigue rigiendo después.
+  - Anacrusa: el primer compás pasa a ser una anacrusa de la duración elegida, o deja de serlo.
+  - Barras (doble, final, discontinua…), repeticiones y casillas de 1.ª y 2.ª, que la reproducción respeta.
+  - Cambiar el compás desde cualquier compás: las notas se reparten de nuevo hasta el siguiente cambio de compás, lo
+    que cruza una barra sigue ligado y el último compás se completa con silencios. Vale con aditivos (3+2/8), amalgamas (6/8+3/4), C y C partida.
+  - Cambiar la armadura (en sonido real: cada instrumento transpositor lleva la suya) y la clave desde cualquier compás,
+    sin cambiar la altura de las notas.
+  - Partes e instrumentos: añadir (con la armadura, los compases, las barras y las repeticiones de la obra), quitar,
+    ordenar y cambiar de instrumento. Al cambiar, lo que suena no cambia: si el nuevo se escribe en otro tono
+    (clarinete en Si♭, saxo alto en Mi♭, trompa en Fa…), se transportan las notas y la armadura.
+  - Todo se deshace con Ctrl+Z.
+
 ## [1.1.0] - 2026-12-19
 ### Añadido
 - Escribir notas (herramienta nueva, tecla N): se pulsa una nota o un silencio y se escribe con el teclado, como en los

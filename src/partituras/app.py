@@ -9,6 +9,7 @@ import os
 import sys
 import threading
 from xml.etree import ElementTree as ET
+from fractions import Fraction as F
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
@@ -302,6 +303,114 @@ class Api:
             return {"error": "No hay compases copiados"}
         return self._edit(lambda x: edit.paste_measures(x, self._clip, str(to_part), to_measure),
                           "pegar los compases")
+
+    # --- estructura: compases, barras, clave, armadura, compás y partes --------
+    def structure_info(self, part: int = 0, measure: int = 0) -> dict:
+        """Lo que rige en ese compás (para proponerlo en los diálogos) y el catálogo de instrumentos."""
+        from .core import structure as S
+        doc = self._doc
+        if not isinstance(doc, Score) or not self._renderer:
+            return {"error": "Solo en partituras con notas"}
+        try:
+            with doc.lock:
+                root = doc.tree()
+                out = S.where(root, int(part), int(measure))
+                out.update(S.outline(root))
+        except (S.StructureError, ValueError, IndexError, ET.ParseError) as e:
+            return {"error": str(e)}
+        out["instruments"] = S.catalog()
+        out["clefNames"] = S.CLEF_NAMES
+        out["barStyles"] = S.BAR_STYLES
+        return out
+
+    _PART_OPS = {"part_add", "part_remove", "part_move", "part_change"}
+
+    def structure(self, op: str, args: dict | None = None) -> dict:
+        """Un cambio de estructura (ver core/structure.py). Se maqueta toda la obra; deshacer guarda la partitura
+        entera de antes."""
+        from .core import structure as S
+        doc = self._doc
+        if not isinstance(doc, Score) or not self._renderer:
+            return {"error": "Solo se puede cambiar la estructura de una partitura con notas"}
+        a = dict(args or {})
+        before = self._state()
+        try:
+            with doc.lock:
+                if doc.vrv_fmt != "musicxml":
+                    doc.replace_musicxml(doc.musicxml())
+                root = doc.tree()
+                extra = self._structure_op(S, root, op, a) or {}
+                notes_engine.ensure_ids(root)
+                notes_engine._index.pop(root, None)      # los compases se han movido: el índice de notas, de nuevo
+                doc.touched()
+            if op in self._PART_OPS:
+                if op == "part_change":
+                    self._overrides.pop(str(extra.get("id", "")), None)
+                self._parts = self._prepare_instruments(doc)
+            self._renderer = Renderer(doc)
+        except (S.StructureError, notes_engine.NoteError) as e:
+            self._restore(before)
+            return {"error": str(e)}
+        except (ValueError, RuntimeError, KeyError, IndexError, TypeError, ET.ParseError) as e:
+            log.exception("structure %s %s", op, a)
+            self._restore(before)
+            return {"error": f"No se pudo hacer el cambio: {e}"}
+        self._history.push(before)
+        self._dirty = True
+        self._update_title()
+        out = self._meta()
+        out.update({k: v for k, v in extra.items() if k != "id"})
+        return out
+
+    @staticmethod
+    def _structure_op(S, root, op: str, a: dict) -> dict | None:
+        m = int(a.get("measure", a.get("from", 0)))
+        if op == "insert":
+            m0, m1 = S.insert_measures(root, int(a["at"]), int(a.get("count", 1)))
+            return {"select": [m0, m1]}
+        if op == "delete":
+            return {"select": [S.delete_measures(root, int(a["from"]), int(a["to"]))] * 2}
+        if op == "pickup":
+            v = a.get("length")
+            S.set_pickup(root, F(v).limit_denominator(64) if v else None)
+            return None
+        if op == "barline":
+            S.set_barline(root, m, str(a["style"]))
+            return None
+        if op == "repeat":
+            return {"on": S.repeat_range(root, int(a["from"]), int(a["to"]), a.get("times"))}
+        if op == "repeat_mark":
+            S.set_repeat(root, m, str(a["direction"]), bool(a.get("on", True)), a.get("times"))
+            return None
+        if op == "ending":
+            S.set_ending(root, int(a["from"]), int(a["to"]), str(a["number"]))
+            return None
+        if op == "ending_remove":
+            S.remove_ending(root, m)
+            return None
+        if op == "clef":
+            S.set_clef(root, int(a["part"]), m, int(a.get("staff", 1)), str(a["clef"]))
+            return None
+        if op == "key":
+            parts = a.get("parts")
+            S.set_key(root, m, int(a["fifths"]), a.get("mode") or None,
+                      [int(p) for p in parts] if parts is not None else None)
+            return None
+        if op == "time":
+            m0, m1 = S.set_time(root, m, str(a["beats"]), int(a["beatType"]), a.get("symbol") or None)
+            return {"select": [m0, m1]}
+        if op == "part_add":
+            return {"part": S.add_part(root, str(a["instrument"]), int(a["at"]))}
+        if op == "part_remove":
+            S.remove_part(root, int(a["part"]))
+            return None
+        if op == "part_move":
+            return {"part": S.move_part(root, int(a["part"]), int(a["delta"]))}
+        if op == "part_change":
+            pid = root.findall("part")[int(a["part"])].get("id")
+            S.change_instrument(root, int(a["part"]), str(a["instrument"]))
+            return {"id": pid}
+        raise S.StructureError(f"Operación desconocida: {op}")
 
     def score_grid(self) -> dict:
         """Para seleccionar con el ratón: compases en orden (su id en el dibujo) y pentagramas de cada parte."""

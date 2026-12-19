@@ -150,7 +150,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
    - La hoja de ruta de la **2.0** está en el mapa: de 15 a 20 h de Claude, en 4 a 6 sesiones, cinco etapas, una versión
      de prueba por etapa (1.1, 1.2…) y la 2.0.0 al final. Aprobada por Daniel el 18-12-2026.
    - **Etapa 1 (notas), publicada como 1.1.0 el 19-12-2026** junto con `m3c`, tras probarla Daniel desde el menú (tiene
-     una lista de correcciones que dará después de la versión: son lo siguiente, antes de la etapa 2):
+     una lista de mejoras, no fallos, que contará cuando estén todas las etapas de la 2.0: van al final, antes de la
+     2.0.0):
      herramienta «Escribir notas» (N), teclado al estilo de los editores (A-G, 0, 3-7, punto, flechas, + − =, J,
      Mayús+letra, Alt+número, Supr, Ctrl+C/X/V), transportar (Editar > Transportar…), la nota suena al escribirla.
      Cómo va por dentro: `Score` guarda el árbol (`tree()`, `touched()`) y solo lo escribe como texto al pedirlo; cada
@@ -165,7 +166,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      que no cabe da aviso (antes, pasa ligada al siguiente); la percusión no se escribe aún. Cada operación tiene que
      apuntar en el `Patch` todo compás que toque, también los vecinos que revisan las ligaduras (`_touch_ties`): lo
      vigila `test_every_operation_undoes_and_redoes_exactly`.
-   - Siguientes etapas de la 2.0 (ver el mapa): la 2 (estructura) después de las correcciones de Daniel a la 1.
+   - Siguientes etapas de la 2.0 (ver el mapa): la 2 (estructura) empezada el 19-12-2026.
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).

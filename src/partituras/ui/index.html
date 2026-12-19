@@ -350,6 +350,12 @@ dialog.dlg .form .lineup { display: grid; gap: 4px; }
 dialog.dlg .form .lineup input { width: 100%; }
 dialog.dlg .form .lineup small.bad { color: var(--rojo-texto); }
 dialog.dlg .form input:disabled, dialog.dlg .form select:disabled { opacity: .5; }
+dialog.dlg table.partlist { width: 100%; border-collapse: collapse; margin: 4px 0 18px; }
+dialog.dlg table.partlist td { padding: 4px 6px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+dialog.dlg table.partlist td:first-child { width: 100%; white-space: normal; }
+dialog.dlg table.partlist td small { color: var(--bronce); }
+dialog.dlg table.partlist .btn { min-width: 0; padding: 4px 10px; }
+dialog.dlg table.partlist select { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-campo); padding: 4px 6px; }
 dialog.dlg .omr-prog { margin: 6px 0 20px; }
 /* guía de transcripción */
 dialog.guide { width: min(760px, calc(100vw - 40px)); padding: 0; overflow: hidden; }
@@ -1064,7 +1070,18 @@ const bars = {
       { label: "Cortar", kbd: "Ctrl+X", action: () => this.cut() }, { label: "Copiar", kbd: "Ctrl+C", action: () => this.copy() },
       { label: "Pegar aquí", kbd: "Ctrl+V", action: () => this.paste(), disabled: !this.clip },
       { label: "Vaciar", kbd: "Supr", action: () => this.clear() },
-      { label: "Transportar…", action: () => dialogs.transpose() }];
+      { label: "Transportar…", action: () => dialogs.transpose() },
+      { sep: true },
+      { label: "Insertar un compás delante", kbd: "Ctrl+Insert", action: () => st.insert(this.sel.m0, 1) },
+      { label: "Insertar un compás detrás", kbd: "Insert", action: () => st.insert(this.sel.m1 + 1, 1) },
+      { label: "Borrar estos compases", hint: "en todas las partes", kbd: "Ctrl+Supr", action: () => st.deleteSel(), disabled: this.sel.m1 - this.sel.m0 + 1 >= this.grid.ids.length },
+      { label: "Barra al final", sub: () => Object.entries(BAR_STYLES).map(([id, label]) => ({ label, action: () => st.run("barline", { measure: this.sel.m1, style: id }, `Barra ${label.toLowerCase()} al final del compás ${this.grid.measures[this.sel.m1]}`) })) },
+      { label: "Repetir estos compases", action: () => st.repeat() },
+      { label: "Casilla", sub: () => [...["1", "2", "3", "1, 2"].map(n => ({ label: n.split(", ").map(x => x + ".ª").join(" y "), action: () => st.ending(n) })),
+        { sep: true }, { label: "Quitar la casilla", action: () => st.run("ending_remove", { measure: this.sel.m0 }, "Casilla quitada") }] },
+      { label: "Cambiar el compás desde aquí…", action: () => dialogs.time() },
+      { label: "Cambiar la armadura desde aquí…", action: () => dialogs.keySig() },
+      { label: "Cambiar la clave desde aquí…", action: () => dialogs.clef() }];
   },
   async pick(c) { if (await this.load()) { app.setTool("bars"); this.sel = this.span(c, c); this.paintAll(); } },
   step(dm, dp, extend) {
@@ -1080,12 +1097,71 @@ const bars = {
     const arrows = { arrowright: [1, 0], arrowleft: [-1, 0], arrowdown: [0, 1], arrowup: [0, -1] };
     if (arrows[k] && !ctrl) this.step(...arrows[k], e.shiftKey);
     else if (ctrl && k === "c") this.copy(); else if (ctrl && k === "x") this.cut(); else if (ctrl && k === "v") this.paste();
+    else if (ctrl && (k === "delete" || k === "backspace")) st.deleteSel();
     else if (k === "delete" || k === "backspace") this.clear();
+    else if (ctrl && k === "insert") st.insert(this.sel.m0, 1);
+    else if (k === "insert") st.insert(this.sel.m1 + 1, 1);
     else if (k === "escape") { this.sel = null; this.paintAll(); }
     else return false;
     return true;
   },
 };
+/* ── Estructura: compases, barras, repeticiones, casillas, compás, armadura, clave y partes ──────
+   Cada cambio maqueta la obra entera (mueve compases de sitio) y se deshace con Ctrl+Z. */
+const BAR_STYLES = { regular: "Normal", "light-light": "Doble", "light-heavy": "Final", dashed: "Discontinua", dotted: "Punteada", heavy: "Gruesa" };
+const st = {
+  async run(op, args, msg, detail = "Ctrl+Z para deshacerlo.") {
+    if (app.doc?.kind !== "score") return null;
+    await nt.queue;
+    let r = null;
+    const keep = bars.sel;
+    const ok = await app.applyScore(app.api.structure(op, args).then(x => (r = x)));
+    if (!ok) return null;
+    if (app.tool === "bars" && (keep || r.select)) {   // la selección sigue (en los compases cambiados, si los hay)
+      const g = await bars.load();
+      if (g) {
+        const lim = (v, n) => Math.max(0, Math.min(n - 1, v));
+        const [m0, m1] = (r.select || [keep.m0, keep.m1]).map(m => lim(m, g.ids.length));
+        const p0 = lim(keep ? keep.p0 : 0, g.parts.length), p1 = lim(keep ? keep.p1 : 0, g.parts.length);
+        bars.sel = bars.span({ m: m0, part: p0 }, { m: m1, part: p1 }); bars.paintAll();
+      }
+    }
+    if (msg) toast(msg, { detail });
+    return r;
+  },
+  num(m) { return bars.grid?.measures[m] ?? String(m + 1); },
+  insert(at, count) {
+    return this.run("insert", { at, count }, count === 1 ? "Compás insertado" : `${count} compases insertados`, "En todas las partes, con silencios. Ctrl+Z para deshacerlo.");
+  },
+  deleteSel() {
+    const s = bars.sel; if (!s) return;
+    const n = s.m1 - s.m0 + 1;
+    return this.run("delete", { from: s.m0, to: s.m1 }, n === 1 ? `Compás ${this.num(s.m0)} borrado` : `${n} compases borrados`, "En todas las partes. Ctrl+Z para deshacerlo.");
+  },
+  async repeat() {
+    const s = bars.sel; if (!s) return;
+    const r = await this.run("repeat", { from: s.m0, to: s.m1 });
+    if (r) toast(r.on ? "Compases repetidos" : "Repetición quitada", { detail: r.on ? "Al reproducir suenan dos veces. Ctrl+Z para deshacerlo." : "Ctrl+Z para deshacerlo." });
+  },
+  ending(n) {
+    const s = bars.sel; if (!s) return;
+    return this.run("ending", { from: s.m0, to: s.m1, number: n }, `Casilla ${n.split(", ").map(x => x + ".ª").join(" y ")}`,
+      n.includes("1") ? "Acaba en repetición: al reproducir, la segunda vez salta a la siguiente casilla. Ctrl+Z para deshacerlo." : "Ctrl+Z para deshacerlo.");
+  },
+  async info(part = 0, measure = 0) {
+    const r = await app.api.structure_info(part, measure);
+    if (r.error) { toast(r.error, { err: true }); return null; }
+    const o = await app.api.score_outline();
+    r.measures = (o.measures || []).map((n, i) => n === "" ? String(i + 1) : n);
+    return r;
+  },
+  where() { const s = bars.sel; return { part: s ? s.p0 : 0, measure: s ? s.m0 : (player.ev ? player.measureAt(player.now()) : 0) }; },
+};
+const KEYS = [[-7, "Do♭", "La♭"], [-6, "Sol♭", "Mi♭"], [-5, "Re♭", "Si♭"], [-4, "La♭", "Fa"], [-3, "Mi♭", "Do"], [-2, "Si♭", "Sol"], [-1, "Fa", "Re"],
+  [0, "Do", "La"], [1, "Sol", "Mi"], [2, "Re", "Si"], [3, "La", "Fa♯"], [4, "Mi", "Do♯"], [5, "Si", "Sol♯"], [6, "Fa♯", "Re♯"], [7, "Do♯", "La♯"]];
+const keyName = (f, mode) => { const k = KEYS.find(x => x[0] === f); return k ? `${mode === "minor" ? k[2] + " menor" : k[1] + " mayor"}` : ""; };
+const opt = (v, cur, label) => `<option value="${esc(String(v))}"${String(v) === String(cur) ? " selected" : ""}>${esc(label)}</option>`;
+const measureSelect = (id, nums, cur, extra = "") => `<select id="${id}">${nums.map((n, i) => opt(i, cur, n)).join("")}${extra}</select>`;
 /* ── Escribir notas ─────────────────────────────────
    Se elige una nota o un silencio con el ratón y se escribe con el teclado, como en los editores de partituras:
    las letras A-G escriben encima del cursor y lo pasan al siguiente; las flechas cambian la altura de la nota
@@ -1625,6 +1701,15 @@ const menus = {
     ...(app.tool === "bars" && bars.sel ? bars.items() : []),
     { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: app.doc?.kind !== "score" },
     { label: "Transportar…", action: () => dialogs.transpose(), disabled: app.doc?.kind !== "score" },
+    { sep: true },
+    { label: "Compases", disabled: app.doc?.kind !== "score", sub: () => [
+      { label: "Insertar compases…", action: () => dialogs.insertMeasures() },
+      { label: "Borrar compases…", action: () => dialogs.deleteMeasures() },
+      { label: "Anacrusa…", action: () => dialogs.pickup() }] },
+    { label: "Cambiar el compás…", action: () => dialogs.time(), disabled: app.doc?.kind !== "score" },
+    { label: "Cambiar la armadura…", action: () => dialogs.keySig(), disabled: app.doc?.kind !== "score" },
+    { label: "Cambiar la clave…", action: () => dialogs.clef(), disabled: app.doc?.kind !== "score" },
+    { label: "Partes e instrumentos…", action: () => dialogs.parts(), disabled: app.doc?.kind !== "score" },
   ],
   ver: () => [
     { label: "Acercar", kbd: "Ctrl++", action: () => app.zoom(+0.15), disabled: !app.doc },
@@ -1815,6 +1900,134 @@ const dialogs = {
     });
     d.showModal(); $("#trIv", d).focus();
   },
+  /* Formulario con Cancelar y un botón: devuelve read(d) o null. Intro en un campo de texto acepta. */
+  form({ title, text = "", body, ok, note = "", read, wide = false, setup = null }) {
+    return new Promise(resolve => {
+      const d = document.createElement("dialog"); d.className = "dlg" + (wide ? " wide" : "");
+      d.innerHTML = `<h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="form">${body}</div>${note ? `<p class="g-note">${esc(note)}</p>` : ""}
+        <footer><button class="btn" data-id="cancel">Cancelar</button><button class="btn solid" data-id="ok">${esc(ok)}</button></footer>`;
+      document.body.append(d);
+      d.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) d.close(b.dataset.id); });
+      d.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); d.close("ok"); } });
+      d.addEventListener("close", () => { const v = d.returnValue === "ok" ? read(d) : null; d.remove(); resolve(v); });
+      setup?.(d);
+      d.showModal(); d.querySelector("select, input")?.focus();
+    });
+  },
+  async insertMeasures() {
+    const w = st.where(), i = await st.info(w.part, w.measure); if (!i) return;
+    const v = await this.form({ title: "Insertar compases", text: "Compases vacíos en todas las partes, con el compás, la armadura y la clave que rigen ahí.", ok: "Insertar",
+      body: `<label for="imN">Cuántos</label><input id="imN" type="number" min="1" max="500" value="1">
+        <label for="imAt">Delante del compás</label>${measureSelect("imAt", i.measures, bars.sel ? bars.sel.m0 : i.measures.length, opt(i.measures.length, bars.sel ? -1 : i.measures.length, "Al final de la obra"))}`,
+      read: d => ({ count: +$("#imN", d).value, at: +$("#imAt", d).value }) });
+    if (v) st.insert(v.at, Math.max(1, Math.min(500, v.count || 1)));
+  },
+  async deleteMeasures() {
+    const w = st.where(), i = await st.info(w.part, w.measure); if (!i) return;
+    const s = bars.sel;
+    const v = await this.form({ title: "Borrar compases", text: "Se borran en todas las partes. Lo que cambiaba dentro (armadura, clave, compás, tempo) sigue rigiendo después.", ok: "Borrar",
+      body: `<label for="dmFrom">Compases</label><div class="row">${measureSelect("dmFrom", i.measures, s ? s.m0 : w.measure)}<span>a</span>${measureSelect("dmTo", i.measures, s ? s.m1 : w.measure)}</div>`,
+      read: d => ({ from: +$("#dmFrom", d).value, to: +$("#dmTo", d).value }) });
+    if (!v) return;
+    const [a, b] = [Math.min(v.from, v.to), Math.max(v.from, v.to)];
+    st.run("delete", { from: a, to: b }, a === b ? `Compás ${i.measures[a]} borrado` : `${b - a + 1} compases borrados`, "En todas las partes. Ctrl+Z para deshacerlo.");
+  },
+  async time() {
+    const w = st.where(), i = await st.info(w.part, w.measure); if (!i) return;
+    const v = await this.form({ title: "Cambiar el compás", ok: "Cambiar",
+      text: "Las notas se vuelven a repartir en compases de la nueva medida hasta el siguiente cambio de compás: lo que cruza una barra sigue ligado y el último compás se completa con silencios.",
+      body: `<label for="tmB">Compás</label><div class="row"><input id="tmB" type="text" size="5" value="${esc(i.beats)}" aria-label="Tiempos (arriba)"><span>/</span><select id="tmT" aria-label="Figura (abajo)">${[1, 2, 4, 8, 16].map(x => opt(x, i.beatType, String(x))).join("")}</select></div>
+        <label for="tmS">Cifra</label><select id="tmS">${opt("", "", "Con números")}${opt("common", "", "C (compasillo, 4/4)")}${opt("cut", "", "C partida (2/2)")}</select>
+        <label for="tmFrom">Desde el compás</label>${measureSelect("tmFrom", i.measures, w.measure)}`,
+      note: "Arriba vale una suma para los aditivos (3+2, sobre 8) o una amalgama entera (6/8+3/4). Ctrl+Z lo deshace.",
+      read: d => ({ beats: $("#tmB", d).value.trim(), beatType: +$("#tmT", d).value, symbol: $("#tmS", d).value, measure: +$("#tmFrom", d).value }),
+      setup: d => $("#tmS", d).addEventListener("change", e => { const s = e.target.value; if (s) { $("#tmB", d).value = s === "common" ? "4" : "2"; $("#tmT", d).value = s === "common" ? "4" : "2"; } }) });
+    if (!v) return;
+    if (v.symbol && !((v.symbol === "common" && v.beats === "4" && v.beatType === 4) || (v.symbol === "cut" && v.beats === "2" && v.beatType === 2))) v.symbol = "";
+    const r = await st.run("time", v);
+    if (r) toast(`Compás ${v.beats.includes("/") ? v.beats : v.beats + "/" + v.beatType} desde el compás ${i.measures[v.measure]}`, { detail: "Las notas se han repartido de nuevo. Ctrl+Z para deshacerlo." });
+  },
+  async keySig() {
+    const w = st.where(), i = await st.info(w.part, w.measure); if (!i) return;
+    const cur = `${i.fifths},${i.mode === "minor" ? "minor" : "major"}`;
+    const keys = mode => KEYS.map(([f]) => opt(`${f},${mode}`, cur, keyName(f, mode))).join("");
+    const v = await this.form({ title: "Cambiar la armadura", ok: "Cambiar",
+      text: "Las notas no cambian de altura: se ponen las alteraciones que hagan falta. Para cambiar de tono, usa Transportar.",
+      body: `<label for="ksK">Tonalidad</label><select id="ksK"><optgroup label="Mayores">${keys("major")}</optgroup><optgroup label="Menores">${keys("minor")}</optgroup></select>
+        <label for="ksFrom">Desde el compás</label>${measureSelect("ksFrom", i.measures, w.measure)}`,
+      note: "En sonido real: el clarinete en Si♭, la trompa en Fa o el saxo llevan la armadura que les corresponde.",
+      read: d => { const [f, m] = $("#ksK", d).value.split(","); return { fifths: +f, mode: m, measure: +$("#ksFrom", d).value }; } });
+    if (!v) return;
+    const r = await st.run("key", v);
+    if (r) toast(`${keyName(v.fifths, v.mode)} desde el compás ${i.measures[v.measure]}`, { detail: "Ctrl+Z para deshacerlo." });
+  },
+  async clef() {
+    const w = st.where(), i = await st.info(w.part, w.measure); if (!i) return;
+    const parts = i.parts.map((p, k) => ({ ...p, k })).filter(p => !p.percussion);
+    if (!parts.length) return toast("La percusión no lleva clave de notas", { err: true });
+    const staffOpts = k => { const n = i.parts[k]?.staves || 1; return n > 1 ? Array.from({ length: n }, (_, s) => opt(s + 1, 1, s === 0 ? "Superior" : s === 1 ? "Inferior" : `${s + 1}.º`)).join("") : opt(1, 1, "El único"); };
+    const names = Object.entries(i.clefNames).filter(([k]) => k !== "percussion");
+    const v = await this.form({ title: "Cambiar la clave", ok: "Cambiar", text: "Las notas no cambian de altura: se dibujan en la clave nueva hasta el siguiente cambio de clave.",
+      body: `<label for="clP">Parte</label><select id="clP">${parts.map(p => opt(p.k, w.part, p.name)).join("")}</select>
+        <label for="clS">Pentagrama</label><select id="clS">${staffOpts(parts.some(p => p.k === w.part) ? w.part : parts[0].k)}</select>
+        <label for="clC">Clave</label><select id="clC">${names.map(([k, n]) => opt(k, i.clefs["1"] || "treble", n)).join("")}</select>
+        <label for="clFrom">Desde el compás</label>${measureSelect("clFrom", i.measures, w.measure)}`,
+      read: d => ({ part: +$("#clP", d).value, staff: +$("#clS", d).value, clef: $("#clC", d).value, measure: +$("#clFrom", d).value }),
+      setup: d => $("#clP", d).addEventListener("change", e => { $("#clS", d).innerHTML = staffOpts(+e.target.value); }) });
+    if (!v) return;
+    const r = await st.run("clef", v);
+    if (r) toast(`Clave de ${i.clefNames[v.clef].toLowerCase()} desde el compás ${i.measures[v.measure]}`, { detail: "Ctrl+Z para deshacerlo." });
+  },
+  async pickup() {
+    const i = await st.info(0, 0); if (!i) return;
+    const names = { 0.5: "Corchea", 1: "Negra", 1.5: "Negra con puntillo", 2: "Blanca", 3: "Blanca con puntillo", 4: "Redonda" };
+    const lens = []; for (let q = 0.5; q < i.bar - 1e-9; q += 0.5) lens.push(q);
+    const label = q => names[q] || `${q * 2} corcheas`;
+    const v = await this.form({ title: "Anacrusa", ok: "Aplicar",
+      text: "El primer compás pasa a ser una anacrusa: se queda con su final y lo que sobra del principio tienen que ser silencios.",
+      body: `<label for="pkL">Duración</label><select id="pkL">${opt("", i.pickup ?? "", "Sin anacrusa (compás entero)")}${lens.map(q => opt(q, i.pickup ?? "", label(q))).join("")}</select>`,
+      note: "Los compases se vuelven a numerar: la anacrusa es el 0. Ctrl+Z lo deshace.",
+      read: d => ({ length: $("#pkL", d).value ? +$("#pkL", d).value : null }) });
+    if (!v) return;
+    st.run("pickup", v, v.length ? `Anacrusa de ${label(v.length).toLowerCase()}` : "Sin anacrusa", "Ctrl+Z para deshacerlo.");
+  },
+  /* Partes e instrumentos: la lista se queda abierta y cada cambio se ve en la partitura de detrás */
+  async parts() {
+    if (app.doc?.kind !== "score") return;
+    let i = await st.info(0, 0); if (!i) return;
+    const groups = [...new Set(i.instruments.map(x => x.group))];
+    const insts = (cur = "") => groups.map(g => `<optgroup label="${esc(g)}">${i.instruments.filter(x => x.group === g).map(x => opt(x.key, cur, x.name)).join("")}</optgroup>`).join("");
+    const d = document.createElement("dialog"); d.className = "dlg wide";
+    const draw = () => {
+      d.innerHTML = `<h2>Partes e instrumentos</h2>
+        <p>Cambiar de instrumento conserva lo que suena: si el nuevo se escribe en otro tono (clarinete en Si♭, saxo alto en Mi♭, trompa en Fa…), se transportan las notas y la armadura.</p>
+        <table class="partlist">${i.parts.map((p, k) => `<tr data-k="${k}"><td>${esc(p.name)}${p.staves > 1 ? ` <small>(${p.staves} pentagramas)</small>` : ""}</td>
+          <td><button class="btn" data-a="up" ${k === 0 ? "disabled" : ""} aria-label="Subir ${esc(p.name)}" title="Subir">↑</button><button class="btn" data-a="down" ${k === i.parts.length - 1 ? "disabled" : ""} aria-label="Bajar ${esc(p.name)}" title="Bajar">↓</button></td>
+          <td><select data-a="change" aria-label="Instrumento de ${esc(p.name)}"><option value="">Cambiar por…</option>${insts()}</select></td>
+          <td><button class="btn" data-a="remove" ${i.parts.length < 2 ? "disabled" : ""}>Quitar</button></td></tr>`).join("")}</table>
+        <div class="form"><label for="paI">Añadir</label><div class="row"><select id="paI">${insts("clarinete")}</select>
+          <select id="paAt" aria-label="Dónde">${opt(0, i.parts.length, "Arriba del todo")}${i.parts.map((p, k) => opt(k + 1, i.parts.length, `Debajo de ${p.name}`)).join("")}</select>
+          <button class="btn" data-a="add">Añadir</button></div></div>
+        <p class="g-note">Cada cambio se deshace con Ctrl+Z, después de cerrar.</p>
+        <footer><button class="btn solid" data-a="close">Cerrar</button></footer>`;
+    };
+    const act = async (a, k, val) => {
+      const nm = i.parts[k]?.name;
+      let r = null;
+      if (a === "up" || a === "down") r = await st.run("part_move", { part: k, delta: a === "up" ? -1 : 1 });
+      else if (a === "remove") {
+        if ((await dialogs.ask({ title: `¿Quitar ${nm}?`, text: "Se borra la parte con todas sus notas. Se puede deshacer con Ctrl+Z.", buttons: [{ id: "cancel", label: "Cancelar" }, { id: "ok", label: "Quitar", kind: "solid" }] })) !== "ok") return;
+        r = await st.run("part_remove", { part: k }, `${nm}: quitada`);
+      } else if (a === "change" && val) r = await st.run("part_change", { part: k, instrument: val }, `${nm} → ${i.instruments.find(x => x.key === val)?.name}`, "Lo que suena no cambia. Ctrl+Z para deshacerlo.");
+      else if (a === "add") r = await st.run("part_add", { instrument: $("#paI", d).value, at: +$("#paAt", d).value }, `${i.instruments.find(x => x.key === $("#paI", d).value)?.name}: parte nueva`, "Con silencios y la armadura que le toca. Ctrl+Z para deshacerlo.");
+      if (!d.open) d.showModal();
+      if (r) { const n = await st.info(0, 0); if (n) i = n; draw(); }
+    };
+    d.addEventListener("click", e => { const b = e.target.closest("button[data-a]"); if (!b) return; if (b.dataset.a === "close") return d.close(); act(b.dataset.a, +(b.closest("tr")?.dataset.k ?? -1)); });
+    d.addEventListener("change", e => { const s = e.target.closest("select[data-a]"); if (s) act("change", +s.closest("tr").dataset.k, s.value); });
+    d.addEventListener("close", () => d.remove());
+    draw(); document.body.append(d); d.showModal(); d.querySelector("button, select")?.focus();
+  },
   shortcuts() {
     const rows = r => `<table>${r.map(([k, v]) => `<tr><td>${k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</td><td>${v}</td></tr>`).join("")}</table>`;
     this.info("Atajos de teclado", `<div class="cols">${rows([
@@ -1831,7 +2044,11 @@ const dialogs = {
       ["Esc", "Soltar la nota elegida"]])}${rows([
       ["↑ ↓", "Medio tono arriba / abajo"], ["Mayús+↑ ↓", "Un grado de la escala"], ["Ctrl+↑ ↓", "Una octava"],
       ["+ − =", "Sostenido · bemol · becuadro"], ["J", "La misma nota con otro nombre (Do♯ / Re♭)"],
-      ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ ↓", "Moverse por el acorde"]])}</div>`, true);
+      ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ ↓", "Moverse por el acorde"]])}</div>
+      <h3>Seleccionar compases (S)</h3><div class="cols">${rows([
+      ["Supr", "Vaciar (quedan silencios)"], ["Ctrl+Supr", "Borrar los compases en todas las partes"],
+      ["Insert", "Insertar un compás detrás"], ["Ctrl+Insert", "Insertar un compás delante"]])}${rows([
+      ["Mayús+F10", "Más: barras, repeticiones, casillas, compás, armadura y clave"]])}</div>`, true);
   },
   async about() {
     const info = await app.api.info();
