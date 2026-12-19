@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **19 de diciembre de
-2026, versión 1.1.0** (etapa 1 de la 2.0); etapas 2 y 3 hechas, sin publicar (serán la 1.2.0).
+2026, versión 1.1.0** (etapa 1 de la 2.0); etapas 2, 3 y 4 y lo que pidió Daniel, hecho, sin publicar (será la 1.2.0).
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -239,6 +239,14 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      music21 y Verovio, y en la interfaz (Ctrl+N, charanga en Mi♭ con anacrusa y tempo, escribir notas, Ctrl+S).
    - Siguiente etapa de la 2.0 (ver el mapa): la 5 (dibujo: galería de formas, previsualización, más formas). Si Daniel
      tiene más mejoras apuntadas, se hacen cuando las diga.
+   - **Etapa 6, la última de la 2.0 (la pidió Daniel el 19-12-2026): reentrenar el modelo de percusión del motor
+     estándar.** Con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
+     MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
+     golpes/min de güiro, cencerro, maracas y claves que MuScriptor no oye. Plan: más clips de `gen_drums.py` con
+     instrumentos afinados densos atacando a la vez que el charles (corcheas, semicorcheas), más peso de los ejemplos
+     negativos de pequeña percusión, umbral de constancia más alto para la pequeña percusión en una batería, y medirlo
+     igual. **No** entrenar con salidas de MuScriptor (pesos CC BY-NC) ni con su canción. Su cuenta de Hugging Face
+     solo tiene aceptada la licencia del modelo grande (el mediano falla).
 4. **Probar MuScriptor en Windows** con GPU y en CPU; ajustar el modelo por defecto según la velocidad real.
 5. **Datos reales para el modelo de timbre** (URMP, MusicNet, Slakh): entrenarlo en la RTX 3060 del usuario.
 6. ~~Editor ligero de notas~~ → es la **2.0** (punto 3).
