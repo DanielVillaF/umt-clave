@@ -214,6 +214,7 @@ body:has(#notebar:not([hidden]), #selbar:not([hidden])) .atril { padding-bottom:
 body[data-tool="text"] .ink { cursor: text; }
 body[data-tool="eraser"] .ink { cursor: cell; }
 .page .content g.sounding, .page .content g.sounding * { fill: var(--suena) !important; stroke: var(--suena) !important; color: var(--suena) !important; }
+.page .content g.sounding { filter: drop-shadow(0 0 3px var(--suena)); }
 .page.loading::after { content: "Cargando página…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--bronce-papel); }
 .ink-input { position: absolute; z-index: 5; min-width: 120px; padding: 2px 4px; border: 1px dashed #704214; color-scheme: light; background: rgba(255,255,255,.9); font: italic 500 16px/1.2 "Liberation Sans", "DejaVu Sans", sans-serif; resize: none; outline: none; }
 
@@ -363,6 +364,10 @@ body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index:
 .top.fit-brand .brand-name, .top.fit-meta .doc-title small, .top.fit-lbl .btn .lbl, .top.fit-colors .swatches,
 .top.fit-title .doc-title, .top.fit-undo #btnUndo, .top.fit-undo #btnRedo, .top.fit-undo #btnSize + .sep { display: none; }
 .top.fit-tight { gap: 4px; padding: 0 8px; }
+.tool .tl { display: none; }
+@media (min-width: 1500px) { .top:not(.fit-tl) .tool:has(.tl) { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; }
+  .top:not(.fit-tl) .tool .tl { display: inline; font-size: 13px; color: var(--tinta); } }
+.tool[aria-pressed="true"] .tl { color: inherit; }
 .top.fit-tight .menubar > button { padding: 0 6px; }
 .top.fit-tight .tool { width: 28px; }
 .top.fit-tight .sep { margin: 0 1px; }
@@ -763,9 +768,9 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
   <span class="grow"></span>
 
   <div class="tools" role="toolbar" aria-label="Herramientas de anotación">
-    <button class="tool" data-tool="read" aria-pressed="true" title="Leer y desplazar (V)" aria-label="Leer y desplazar"><svg class="i"><use href="#i-read"/></svg></button>
-    <button class="tool" data-tool="bars" aria-pressed="false" title="Seleccionar compases: arrástralos a otra parte para moverlos (S)" aria-label="Seleccionar compases" disabled><svg class="i"><use href="#i-bars"/></svg></button>
-    <button class="tool" data-tool="notes" aria-pressed="false" title="Escribir notas: pulsa una nota y escribe con el teclado (N)" aria-label="Escribir notas" disabled><svg class="i"><use href="#i-note"/></svg></button>
+    <button class="tool" data-tool="read" aria-pressed="true" title="Leer y desplazar (V)" aria-label="Leer y desplazar"><svg class="i"><use href="#i-read"/></svg><span class="tl">Leer</span></button>
+    <button class="tool" data-tool="bars" aria-pressed="false" title="Seleccionar compases: arrástralos a otra parte para moverlos (S)" aria-label="Seleccionar compases" disabled><svg class="i"><use href="#i-bars"/></svg><span class="tl">Compases</span></button>
+    <button class="tool" data-tool="notes" aria-pressed="false" title="Escribir notas: pulsa una nota y escribe con el teclado (N)" aria-label="Escribir notas" disabled><svg class="i"><use href="#i-note"/></svg><span class="tl">Notas</span></button>
     <span class="sep"></span>
     <button class="tool" data-tool="pen" aria-pressed="false" title="Lápiz (P)" aria-label="Lápiz" disabled><svg class="i"><use href="#i-pen"/></svg></button>
     <button class="tool" data-tool="marker" aria-pressed="false" title="Rotulador (M)" aria-label="Rotulador" disabled><svg class="i"><use href="#i-marker"/></svg></button>
@@ -4026,7 +4031,7 @@ $("#btnSize").onclick = e => { e.stopPropagation(); sizes.toggle(); };
 /* Que la barra superior quepa siempre (F1): se esconde por orden lo que menos falta hace hasta que Exportar
    quede dentro. Más fiable que cortes fijos por anchura, que dependen del estilo, del título y de la letra. */
 const fitTop = window.fitTop = {
-  STEPS: ["fit-brand", "fit-meta", "fit-lbl", "fit-colors", "fit-title", "fit-undo", "fit-tight"],
+  STEPS: ["fit-tl", "fit-brand", "fit-meta", "fit-lbl", "fit-colors", "fit-title", "fit-undo", "fit-tight"],
   run() {
     const top = $(".top"); if (!top) return;
     top.classList.remove(...this.STEPS);

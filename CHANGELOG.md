@@ -30,6 +30,8 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   más translúcido. En la barra del inicio, un solo botón «Apariencia» con estilo y tema.
 - Paleta de compases: «Borrar compases» va aparte, con texto, y se pone en rojo al pasar por encima.
 - Textos más claros en Exportar, barras y casillas; Partes e instrumentos acaba en «Listo».
+- La nota que suena lleva, además del rojo, un halo: no se confunde con una marca de lápiz rojo.
+- En pantallas anchas, las herramientas de la partitura (Leer, Compases, Notas) llevan su nombre.
 ### Corregido
 - Un archivo dañado ya no deja «Abriendo…» colgado: dice qué pasa.
 - El diálogo de atajos se abría por el final y partía las filas de ratón palabra a palabra.
