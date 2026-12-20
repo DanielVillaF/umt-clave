@@ -3,6 +3,20 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Añadido
+- Moverse por la partitura: en Leer se arrastra la hoja con el ratón (con un poco de inercia al soltar), y con el
+  botón central en cualquier herramienta. Flechas de página a los lados, que aparecen al mover el ratón, y ← → o
+  Re Pág / Av Pág para pasar de página.
+- Línea de reproducción: una línea vertical acompaña a la música de nota en nota, a lo alto del sistema. Se quita en
+  Ver → Línea de reproducción.
+- El aviso «Reconocer notas…» de los PDF e imágenes se puede cerrar para siempre; Reconocer notas sigue en el menú
+  Partitura y el aviso vuelve con Ver → Aviso de reconocer notas.
+### Corregido
+- La paleta de signos, una vez oculta, solo volvía con Ver → Paleta: ahora queda una pestaña en el borde izquierdo.
+- En las segundas vueltas de las repeticiones no se marcaban en rojo las notas que suenan ni la partitura seguía a
+  la música.
+
 ## [1.4.0] - 2026-12-20
 ### Añadido
 - Particellas: Exportar > Particellas guarda cada parte en su PDF («Obra - Parte.pdf»), con el nombre de la parte

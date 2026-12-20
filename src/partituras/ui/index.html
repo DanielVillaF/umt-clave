@@ -23,6 +23,8 @@ const theme = {
     if (typeof s.translucent === "boolean") this.translucent = s.translucent;
     if (typeof s.palette === "boolean") this.palette = s.palette;
     if (typeof s.condense === "boolean") this.condense = s.condense;
+    if (typeof s.pdfHint === "boolean") this.pdfHint = s.pdfHint;
+    if (typeof s.playLine === "boolean") this.playLine = s.playLine;
     if (this.VIEWS[s.view]) this.view = s.view;
     const d = document.documentElement.dataset;
     d.vista = this.view;
@@ -166,6 +168,8 @@ body:not(.has-doc) .tools, body:not(.has-doc) #btnExport { visibility: hidden; }
 .page { position: relative; width: min(100%, calc(820px * var(--zoom, 1))); margin: 0 auto 28px; background: var(--papel); border-radius: 2px; box-shadow: 0 0 0 1px var(--linea), var(--sombra-s); }
 .page > .content, .page > .content > svg, .page > .content > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .page { isolation: isolate; }
+.playline { position: absolute; z-index: 3; left: -1.5px; top: 0; width: 3px; border-radius: 2px; background: var(--suena); opacity: .7; box-shadow: 0 0 6px color-mix(in srgb, var(--suena) 60%, transparent); pointer-events: none; will-change: transform; }
+.playline[hidden] { display: none; }
 .page > .content { mix-blend-mode: var(--mezcla); }
 .page > .content, .page > .ink-input { filter: var(--filtro); }
 .page > .ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: none; overflow: visible; }
@@ -694,6 +698,24 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
 .pal-b .tupl { font: italic 700 17px/1 var(--titulo); padding: 3px 7px 0; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; }
 .pal-b .frac { display: grid; font: 700 11px/1 var(--titulo); text-align: center; }
 body.pal-on .atril { padding-left: calc(var(--pal-w) + 34px); }
+.pal-tab { position: fixed; z-index: 29; left: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 10px; border: 1px solid var(--linea); border-left: 0; border-radius: 0 var(--r-m) var(--r-m) 0; background: var(--fondo-panel); color: var(--tinta); box-shadow: var(--sombra-s); cursor: pointer; font: inherit; font-weight: 600; }
+.pal-tab[hidden] { display: none; }
+body.pal-tab-on .atril { padding-left: 52px; }
+/* Moverse por la partitura: en Leer se arrastra la hoja (y con el botón central, en cualquier herramienta) */
+body[data-tool="read"] .atril { cursor: grab; user-select: none; }
+body.panning, body.panning .atril, body.panning .atril * { cursor: grabbing !important; }
+.nav-arrow { position: fixed; z-index: 28; top: calc(50% + var(--barra) / 2 - 26px); width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--linea); border-radius: 50%; background: var(--fondo-panel); color: var(--tinta); box-shadow: var(--sombra-s); cursor: pointer; opacity: 0; transition: opacity .25s ease, transform .15s ease, background-color .15s ease; }
+.nav-arrow[hidden] { display: none; }
+.nav-arrow.prev { left: calc(var(--hueco, 10px) + 10px); }
+.nav-arrow.next { right: calc(var(--hueco, 10px) + 22px); }
+.nav-arrow .i { width: 26px; height: 26px; stroke-width: 2.2; }
+body.nav-awake .nav-arrow, .nav-arrow:hover, .nav-arrow:focus-visible { opacity: 1; }
+.nav-arrow:hover:not(:disabled) { background: var(--paso); transform: scale(1.06); }
+.nav-arrow:disabled { opacity: 0 !important; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .nav-arrow { transition: none; } }
+.pal-tab span { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .02em; }
+.pal-tab:hover { background: var(--paso); }
+.pal-tab .i { width: 16px; height: 16px; color: var(--bronce); }
 body.pal-on .selbar { left: calc(50% + var(--pal-w) / 2 + 10px); max-width: calc(100vw - var(--pal-w) - 48px); }
 body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: none; }
 [data-forma="redonda"] .palette { left: var(--hueco); top: calc(var(--barra) + 2 * var(--hueco)); bottom: calc(var(--barra) + 2 * var(--hueco)); border-radius: var(--r-l); border-color: var(--filo); }
@@ -740,7 +762,9 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
   <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></symbol>
   <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-hide" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5M5 5v14"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-aprox" viewBox="0 0 24 24"><path d="M5 13.5c2.3-3.4 4.7-3.4 7-1.2s4.7 2.2 7-1.2"/></symbol>
@@ -792,6 +816,8 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
 </header>
 
 <main class="atril" id="atril" aria-label="Partitura"></main>
+<button class="nav-arrow prev" id="navPrev" hidden aria-label="Página anterior" title="Página anterior (← o Re Pág)"><svg class="i"><use href="#i-left"/></svg></button>
+<button class="nav-arrow next" id="navNext" hidden aria-label="Página siguiente" title="Página siguiente (→ o Av Pág)"><svg class="i"><use href="#i-right"/></svg></button>
 
 <footer class="status" id="status">
   <span class="status-hint"><svg class="i"><use href="#i-open"/></svg><span>Arrastra aquí una partitura o un audio</span></span>
@@ -838,8 +864,9 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
   <button class="btn" id="noteSigns" aria-haspopup="menu" title="Articulaciones, matices, ligaduras, tresillos, textos y saltos. Mayús+clic: elegir varias notas">Signos</button>
 </div>
 
+<button class="pal-tab" id="palTab" hidden title="Mostrar la paleta" aria-label="Mostrar la paleta"><span id="palTabTx">Signos</span><svg class="i"><use href="#i-right"/></svg></button>
 <aside class="palette" id="palette" aria-label="Paleta" hidden>
-  <header><b id="palTitle">Signos</b><button class="tool" id="palHide" title="Ocultar la paleta (vuelve con Ver → Paleta)" aria-label="Ocultar la paleta"><svg class="i"><use href="#i-hide"/></svg></button></header>
+  <header><b id="palTitle">Signos</b><button class="tool" id="palHide" title="Ocultar la paleta (queda una pestaña a la izquierda para volver a abrirla)" aria-label="Ocultar la paleta"><svg class="i"><use href="#i-hide"/></svg></button></header>
   <p class="pal-hint" id="palHint"></p>
   <div class="pal-body" id="palBody"></div>
 </aside>
@@ -2021,7 +2048,8 @@ const PI = {   // dibujos propios (a trazo) de lo que no es un glifo
 };
 const pal = {
   kind: "", gl: null, map: new Map(), closed: new Set(),
-  wanted() { return theme.palette !== false && app.doc?.kind === "score" && (app.tool === "notes" || app.tool === "bars") && innerWidth >= 900; },
+  usable() { return app.doc?.kind === "score" && (app.tool === "notes" || app.tool === "bars") && innerWidth >= 900; },
+  wanted() { return theme.palette !== false && this.usable(); },
   async glyphs() {
     if (this.gl || !app.api?.glyphs) return;
     this.gl = {};
@@ -2139,6 +2167,10 @@ const pal = {
     const on = this.wanted();
     document.body.classList.toggle("pal-on", on);
     $("#palette").hidden = !on;
+    // Oculta, queda una pestaña en el borde para volver a abrirla (antes solo se recuperaba con Ver → Paleta)
+    $("#palTab").hidden = on || !this.usable();
+    document.body.classList.toggle("pal-tab-on", !$("#palTab").hidden);
+    $("#palTabTx").textContent = app.tool === "bars" ? "Compases" : "Signos";
     if (!on) return;
     if (!this.gl) this.glyphs();
     this.render();
@@ -2157,8 +2189,9 @@ $("#palBody").addEventListener("toggle", e => {
   const d = e.target; if (!d.dataset?.sec) return;
   const id = app.tool + d.dataset.sec; if (d.open) pal.closed.delete(id); else pal.closed.add(id);
 }, true);
-$("#palHide").onclick = () => { theme.set({ palette: false }); toast("Paleta oculta", { detail: "Vuelve a verla con Ver → Paleta.", ms: 3000 }); };
-addEventListener("resize", () => { if (document.body.classList.contains("pal-on") !== pal.wanted()) pal.sync(); });
+$("#palHide").onclick = () => { theme.set({ palette: false }); $("#palTab").focus(); };
+$("#palTab").onclick = () => { theme.set({ palette: true }); };
+addEventListener("resize", () => { if (document.body.classList.contains("pal-on") !== pal.wanted() || document.body.classList.contains("pal-tab-on") !== (!pal.wanted() && pal.usable())) pal.sync(); });
 
 /* ── Motor de sonido ────────────────────────────────
    Principal: SoundFont General MIDI (GeneralUser GS) con SpessaSynth en un AudioWorklet:
@@ -2329,7 +2362,7 @@ const player = {
     const n = this.ev.notes, live = new Set();
     for (let i = Math.max(0, this.firstNoteFrom(t - 8000)); i < n.length && n[i].t <= t; i++) if (n[i].t + n[i].d > t) live.add(n[i].id);
     for (const [id, el] of this.sounding) if (!live.has(id)) { el?.classList.remove("sounding"); this.sounding.delete(id); }
-    for (const id of live) if (!this.sounding.has(id)) { const el = document.getElementById(id); el?.classList.add("sounding"); this.sounding.set(id, el); }
+    for (const id of live) if (!this.sounding.has(id)) { const el = document.getElementById(baseId(id)); el?.classList.add("sounding"); this.sounding.set(id, el); }
     this.draw(t); this.follow();
     this.raf = requestAnimationFrame(() => this.tick());
   },
@@ -2339,12 +2372,35 @@ const player = {
     $("#clockNow").textContent = fmtTime(t);
     $("#clockInfo").textContent = `compás ${this.label(m)} de ${this.printedCount()} · ${fmtTime(dur)}`;
     $("#ruler").setAttribute("aria-valuenow", Math.round(t));
+    this.line(t);
+  },
+  // Línea vertical que acompaña a la música (pedido por Daniel): va de una nota a la siguiente al ritmo de la
+  // reproducción, a lo alto del sistema. Se queda donde se pausa y desaparece al parar.
+  lineEl: null,
+  line(t) {
+    const L = this.lineEl ||= Object.assign(document.createElement("div"), { className: "playline", ariaHidden: "true" });
+    const n = this.ev?.notes || [], hide = () => { L.hidden = true; };
+    if (theme.playLine === false || !n.length || (!this.playing && t <= 0)) return hide();
+    const i = this.firstNoteFrom(t + .5) - 1; if (i < 0) return hide();
+    const head = id => { const g = document.getElementById(baseId(id)); return g && { g, r: (g.querySelector(".notehead") || g).getBoundingClientRect() }; };
+    const a = head(n[i].id); if (!a || !a.r.width) return hide();
+    const sys = a.g.closest(".system"), page = a.g.closest(".page"); if (!sys || !page) return hide();
+    let j = i + 1; while (j < n.length && n[j].t <= n[i].t) j++;
+    const ax = a.r.left + a.r.width / 2, b = j < n.length ? head(n[j].id) : null;
+    const bx = b && b.g.closest(".system") === sys && b.r.left > a.r.left ? b.r.left + b.r.width / 2
+      : (a.g.closest(".measure")?.getBoundingClientRect().right ?? ax);
+    const span = j < n.length ? n[j].t - n[i].t : n[i].d, f = Math.max(0, Math.min(1, (t - n[i].t) / (span || 1)));
+    const pr = page.getBoundingClientRect(), sr = sys.getBoundingClientRect();
+    if (L.parentNode !== page) page.append(L);
+    L.hidden = false;
+    L.style.transform = `translateX(${(ax + (bx - ax) * f - pr.left).toFixed(1)}px)`;
+    L.style.top = (sr.top - pr.top - 8).toFixed(1) + "px"; L.style.height = (sr.height + 16).toFixed(1) + "px";
   },
   async follow(force = false) {
     const i = this.measureAt(this.now()); if (i === this.lastMeasure && !force) return; this.lastMeasure = i;
     const m = this.ev.measures[i]; if (!m) return;
     await app.ensurePage(m.page);
-    const el = document.getElementById(m.id); if (!el) return;
+    const el = document.getElementById(baseId(m.id)); if (!el) return;
     const r = el.getBoundingClientRect(), a = $("#atril").getBoundingClientRect();
     const bars = parseFloat(getComputedStyle($("#atril")).scrollPaddingTop) || 0;   // en los estilos redondos la hoja pasa bajo las barras
     const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", v = theme.view;
@@ -2561,7 +2617,9 @@ const menus = {
   /* Cambiar la partitura en sí (notas, compases, partes); Editar queda para anotar encima */
   partitura: () => {
     const no = app.doc?.kind !== "score";
+    const omrOk = app.doc?.kind === "pages" && app.doc.omr?.available && !omrUI.running;
     return [
+      ...(app.doc?.kind === "pages" ? [{ label: "Reconocer notas…", hint: "PDF o imagen → partitura", action: () => omrUI.start(), disabled: !omrOk }, { sep: true }] : []),
       T("notes", "Escribir notas", "N"), T("bars", "Seleccionar compases", "S"),
       ...(app.tool === "bars" && bars.sel ? [{ sep: true }, ...bars.items()] : []),
       ...(app.tool === "notes" && nt.sel ? [{ label: "Signos", sub: () => sg.items() }] : []),
@@ -2586,6 +2644,8 @@ const menus = {
     { sep: true },
     { label: "Páginas", sub: () => Object.entries(theme.VIEWS).map(([id, label]) => ({ label, hint: VIEW_HINTS[id], checked: theme.view === id, action: () => app.setView(id) })) },
     { label: "Paleta", hint: "al escribir notas y elegir compases", checked: theme.palette !== false, action: () => theme.set({ palette: theme.palette === false }) },
+    { label: "Línea de reproducción", hint: "sigue a las notas al escuchar", checked: theme.playLine !== false, action: () => { theme.set({ playLine: theme.playLine === false }); if (player.ev) player.line(player.now()); } },
+    { label: "Aviso de reconocer notas", hint: "en PDF e imágenes", checked: theme.pdfHint !== false, action: () => { theme.set({ pdfHint: theme.pdfHint === false }); if (app.doc?.kind === "pages" && !omrUI.running) omrUI.idleBar(app.doc); } },
     { label: "Ocultar pentagramas en silencio", hint: "condensada", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
     { label: "Estilo", sub: () => Object.entries(theme.STYLES).map(([id, label]) => ({ label, hint: STYLE_HINTS[id], checked: theme.style === id, action: () => theme.set({ style: id }) })) },
     { label: "Tema", sub: themeItems },
@@ -3438,11 +3498,19 @@ const omrUI = {
   tr() { return $("#transport"); },
   idleBar(meta) {
     const what = meta.format === "pdf" ? "Este PDF" : "Esta imagen";
+    // Daniel puede ocultar el aviso: la barra desaparece y queda Partitura → Reconocer notas…
+    this.tr().hidden = theme.pdfHint === false;
     this.tr().innerHTML = meta.omr?.available
       ? `<span class="note-only">${what} se puede leer y anotar. Para escucharlo, cambiar el tempo o pasarlo a MusicXML, MIDI o MuseScore, reconoce sus notas.</span>
-         <button class="btn solid" id="btnOmr">Reconocer notas…</button>`
-      : `<span class="note-only">${what} se puede leer y anotar. El reconocimiento de notas no está instalado en esta copia de la app.</span>`;
+         <button class="btn solid" id="btnOmr">Reconocer notas…</button>
+         <button class="tool" id="btnOmrHide" title="No volver a mostrar este aviso (Reconocer notas sigue en el menú Partitura)" aria-label="Ocultar el aviso"><svg class="i"><use href="#i-x"/></svg></button>`
+      : `<span class="note-only">${what} se puede leer y anotar. El reconocimiento de notas no está instalado en esta copia de la app.</span>
+         <button class="tool" id="btnOmrHide" title="No volver a mostrar este aviso" aria-label="Ocultar el aviso"><svg class="i"><use href="#i-x"/></svg></button>`;
     $("#btnOmr")?.addEventListener("click", () => this.start());
+    $("#btnOmrHide").addEventListener("click", () => {
+      theme.set({ pdfHint: false }); this.tr().hidden = true;
+      toast("Aviso oculto", { detail: "Reconocer notas sigue en el menú Partitura. Para volver a ver el aviso: Ver → Aviso de reconocer notas.", ms: 4500 });
+    });
   },
   resumeOrBar(meta) {
     if (this.running && this.src === meta.path) this.render(this.last || { msg: "Reconociendo…", frac: 0 });
@@ -3475,6 +3543,7 @@ const omrUI = {
   render(p) {
     if (app.doc?.kind !== "pages" || app.doc.path !== this.src) return;
     let bar = $("#omrBar");
+    this.tr().hidden = false;   // con el aviso oculto, el progreso se ve igual
     if (!bar) {
       this.tr().innerHTML = `<div class="omr-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="omrBar">
           <div class="msg"><span id="omrMsg"></span><small id="omrPct"></small></div><div class="bar"><span id="omrFill" style="width:0"></span></div></div>
@@ -3745,6 +3814,7 @@ const app = {
       omrUI.resumeOrBar(meta);
     }
     tr.classList.toggle("pages", meta.kind !== "score");
+    nav.sync(); nav.wake();
     if (!keepView) this.refreshRecents();
   },
   buildPages() {
@@ -3802,7 +3872,7 @@ const app = {
     document.querySelectorAll(".tool[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t));
     if (t === "bars") bars.load().then(() => bars.paintAll()); else { bars.over = null; bars.paintAll(); }
     if (t === "notes" && was !== "notes") nt.begin(); else if (was === "notes" && t !== "notes") nt.end();
-    nt.bar();
+    nt.bar(); nav.sync();
   },
   async setCondense(on) {   // Ver > Ocultar pentagramas en silencio: la obra abierta se maqueta otra vez
     await nt.queue; await ink.flushNow();
@@ -4066,6 +4136,75 @@ $("#atril").addEventListener("wheel", e => {
 }, { passive: false });
 $("#atril").addEventListener("contextmenu", e => { if (app.doc && e.target.closest(".page")) { e.preventDefault(); app.pageMenu(e); } });
 
+/* ── Moverse por la partitura (pedido por Daniel): arrastrar la hoja y flechas de página como en un carrusel ── */
+const baseId = id => id.replace(/-rend\d+$/, "");   // en las repeticiones, Verovio numera las vueltas: el elemento es el mismo
+const nav = {
+  drag: null, idle: null, raf: 0, glide: 0, justPanned: false,
+  count() { return document.querySelectorAll("#atril .page").length; },
+  step(d) {
+    if (!app.doc) return;
+    const by = theme.view === "dos" ? 2 : 1, n = Math.min(this.count(), Math.max(1, app.currentPage() + d * by));
+    document.querySelector(`.page[data-n="${n}"]`)?.scrollIntoView({ block: "start", inline: theme.view === "horizontal" ? "center" : "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    this.wake(); setTimeout(() => this.sync(), 450);
+  },
+  sync() {
+    const on = !!app.doc && app.tool === "read" && this.count() > 1;
+    $("#navPrev").hidden = $("#navNext").hidden = !on;
+    if (!on) return;
+    const n = app.currentPage(), last = this.count() - (theme.view === "dos" ? 1 : 0);
+    $("#navPrev").disabled = n <= 1; $("#navNext").disabled = n >= last;
+  },
+  wake() { document.body.classList.add("nav-awake"); clearTimeout(this.idle); this.idle = setTimeout(() => document.body.classList.remove("nav-awake"), 1800); },
+  stopGlide() { cancelAnimationFrame(this.glide); this.glide = 0; },
+  settle() { const a = $("#atril"); a.style.scrollSnapType = a.style.scrollBehavior = ""; },
+};
+{
+  const atril = $("#atril");
+  atril.addEventListener("pointerdown", e => {
+    const read = app.tool === "read" && e.button === 0, middle = e.button === 1;
+    if (!app.doc || !(read || middle) || e.target.closest("button, a, input, select, textarea")) return;
+    if (middle) e.preventDefault();   // sin el desplazamiento automático del botón central
+    nav.stopGlide();
+    nav.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, l: atril.scrollLeft, t: atril.scrollTop, moved: false, v: [] };
+  });
+  atril.addEventListener("pointermove", e => {
+    const d = nav.drag; if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) < 4) return;
+      d.moved = true; try { atril.setPointerCapture(e.pointerId); } catch {} document.body.classList.add("panning");
+      atril.style.scrollSnapType = "none"; atril.style.scrollBehavior = "auto";   // sin imán ni suavizado mientras se arrastra
+    }
+    atril.scrollLeft = d.l - dx; atril.scrollTop = d.t - dy;
+    d.v.push([e.timeStamp, e.clientX, e.clientY]); if (d.v.length > 6) d.v.shift();
+  });
+  const end = e => {
+    const d = nav.drag; if (!d || e.pointerId !== d.id) return;
+    nav.drag = null; if (!d.moved) return;
+    document.body.classList.remove("panning"); nav.justPanned = true; setTimeout(() => nav.justPanned = false, 0);
+    // Un poco de inercia al soltar, como al arrastrar una hoja de verdad
+    const [a, b] = [d.v[0], d.v[d.v.length - 1]], dt = b && a ? b[0] - a[0] : 0;
+    let vx = dt > 0 && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / dt : 0, vy = dt > 0 && e.timeStamp - b[0] < 80 ? (b[2] - a[2]) / dt : 0;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || Math.hypot(vx, vy) < .15) { nav.settle(); nav.sync(); return; }
+    let last = performance.now();
+    const glide = now => {
+      const f = Math.min(now - last, 40); last = now;
+      atril.scrollLeft -= vx * f; atril.scrollTop -= vy * f;
+      vx *= Math.pow(.994, f); vy *= Math.pow(.994, f);
+      if (Math.hypot(vx, vy) > .03) nav.glide = requestAnimationFrame(glide); else { nav.glide = 0; nav.settle(); nav.sync(); }
+    };
+    nav.glide = requestAnimationFrame(glide);
+  };
+  atril.addEventListener("pointerup", end); atril.addEventListener("pointercancel", end);
+  atril.addEventListener("click", e => { if (nav.justPanned) { e.stopPropagation(); e.preventDefault(); } }, true);
+  atril.addEventListener("auxclick", e => { if (e.button === 1) e.preventDefault(); });
+  atril.addEventListener("wheel", () => nav.stopGlide(), { passive: true });
+  atril.addEventListener("scroll", () => { if (!nav.raf) nav.raf = requestAnimationFrame(() => { nav.raf = 0; nav.sync(); }); }, { passive: true });
+  atril.addEventListener("pointermove", () => { if (app.tool === "read" && !nav.drag) nav.wake(); }, { passive: true });
+  $("#navPrev").onclick = () => nav.step(-1);
+  $("#navNext").onclick = () => nav.step(1);
+}
+
 addEventListener("keydown", e => {
   if (!(e.target instanceof Element)) return;   // teclas enviadas al documento (no a un elemento): nada que hacer
   if (e.target.matches("input, textarea, select") || e.target.closest("dialog")) return;
@@ -4099,6 +4238,9 @@ addEventListener("keydown", e => {
     else if (shapes[k]) app.setShape(shapes[k]);
     else if (e.key === "[") sizes.step(-1);
     else if (e.key === "]") sizes.step(1);
+    else if (!e.target.closest("#ruler, .pmenu, .menubar, .mixer, .palette, .notebar, .selbar") && (e.key === "PageDown" || e.key === "PageUp" || (app.tool === "read" && (e.key === "ArrowRight" || e.key === "ArrowLeft")))) {
+      e.preventDefault(); nav.step(e.key === "PageDown" || e.key === "ArrowRight" ? 1 : -1);
+    }
   }
 });
 ["dragenter", "dragover"].forEach(t => addEventListener(t, e => { e.preventDefault(); document.body.classList.add("dragging"); }));
