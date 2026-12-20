@@ -5,7 +5,7 @@
 **Lee, escucha, anota y convierte partituras; y pasa grabaciones de audio a partitura.**<br>
 App de escritorio autocontenida para Linux y Windows: sin servidor ni programas externos.
 
-![Versión](https://img.shields.io/badge/versión-1.3.0-b81d24?style=flat-square)
+![Versión](https://img.shields.io/badge/versión-1.4.0-b81d24?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776ab?style=flat-square&logo=python&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-CachyOS-1793d1?style=flat-square&logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?style=flat-square)
@@ -26,7 +26,7 @@ App de escritorio autocontenida para Linux y Windows: sin servidor ni programas 
 |---|---|
 | **Abre casi todo** | MusicXML/MXL, MIDI, ABC, MEI, Humdrum, PDF, imágenes y audio (MP3, WAV, FLAC, OGG, AIFF). |
 | **Lee PDF de verdad** | Los PDF exportados de un editor (MuseScore, Dorico, Finale…) se leen exactos, símbolo a símbolo: 0,98 de F1 nota a nota en 21 obras. Los escaneados y las fotos, con reconocimiento óptico (homr) y correcciones propias; la cifra de compás, también irregular o cambiante, se lee de la propia imagen. |
-| **Escucha** | Reproductor con el sonido de cada instrumento (SoundFont General MIDI), notas resaltadas, regla de compases y mezclador por partes. |
+| **Escucha** | Reproductor con el sonido de cada instrumento (SoundFont General MIDI), notas resaltadas, compases contados como en el papel e Ir al compás, y mezclador por partes con solo y volumen. |
 | **Transcribe audio** | Grabación → partitura completa: una parte por instrumento, batería y percusión, compás, anacrusa, tonalidad, dinámicas y escritura de copista (*Behind Bars*). También solo la batería de una mezcla. |
 | **Dos motores** | Estándar (incluido, rápido) y **Alta calidad · MuScriptor** (aparte, con GPU), que nombra bien clarinetes, saxos, trompas, bombardino o timbales. |
 | **Plantilla** | Escribes «2 flautas, 3 clarinetes, bombardino, tuba, percusión» y la partitura sale con esas partes. |
@@ -75,19 +75,25 @@ Ayuda → Guía de transcripción.
 ## ✨ Funciones
 - ▶️ **Reproductor integrado** con **sonido real de cada instrumento**: SoundFont General MIDI
   (GeneralUser GS, 8 MB, incluido) reproducido con SpessaSynth en un AudioWorklet. Las notas que suenan
-  se marcan en rojo, la partitura se desplaza sola y la **regla de compases** permite saltar a cualquier compás.
+  se marcan en rojo, la partitura se desplaza sola y la **regla de compases** permite saltar a cualquier compás. El reloj
+  cuenta los compases como en el papel («compás 45 de 155», «2.ª vez» en las repeticiones) y **Ir al compás** (Ctrl+G)
+  salta por número o por letra de ensayo.
 - 🎻 **Instrumentos**: cada parte suena con su instrumento. Se toma del archivo (`<midi-program>`, canal 10)
   o se deduce del nombre en español, gallego, inglés, italiano, alemán o francés (Violín, Frauta, Gaita galega,
   Batería, Drum Set…). «Bajo/Bass» es voz si hay coro y bajo eléctrico si no. En **Instrumentos** se puede
-  cambiar el sonido de cada parte (se aplica también al MIDI/MusicXML exportado) y silenciarla.
+  cambiar el sonido de cada parte (se aplica también al MIDI/MusicXML exportado), silenciarla, oír solo esa parte
+  (S; Mayús+clic suma otra) y bajar o subir su volumen para estudiarla.
 - ♩ **Tempo editable**: cambia la reproducción y lo exportado; escala también los cambios de tempo escritos.
 - ✏️ **Anotaciones**: lápiz, rotulador y una **galería de formas**: línea, flecha, flecha doble, rectángulo, elipse, llave,
   corchete y resaltado (Mayús: 45°, cuadrado, círculo; relleno opcional), con vista previa junto al cursor; texto en 4 tamaños, 4 grosores (más ajuste fino) y goma; 4 colores, deshacer/rehacer. Se guardan solas en
   `obra.mxl.anotaciones.json` junto al archivo y salen en el PDF exportado.
+- 📄 **Particellas** (Exportar → Particellas): cada parte en su PDF, con el nombre de la parte, el tempo, las letras de
+  ensayo y los saltos de la obra.
 - 🗂️ **Menús** Archivo · Editar · Partitura · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
 - 📖 **Páginas** (Ver → Páginas): una debajo de otra, una al lado de otra, página a página o dos a la vez como un libro.
-- 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Redondo (sin transparencias) o Clásico (recto).
+- 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Redondo (sin transparencias) o Clásico (recto), con la
+  misma letra en los tres.
 - 🎨 **Temas** (Ver → Tema): claro, oscuro, sepia, alto contraste o según el sistema, y la opción de oscurecer también la
   partitura. Solo cambian la pantalla, no lo que se exporta.
 - 🕘 **Pantalla de inicio** con miniaturas de los archivos recientes (como LibreOffice): fijar, quitar, abrir carpeta.
@@ -103,7 +109,8 @@ Ayuda → Guía de transcripción.
 | `Ctrl+S` / `Ctrl+Mayús+S` | Guardar / guardar como | `Ctrl+W` / `Ctrl+Q` | Cerrar / salir |
 | `L` `A` `D` `R` `O` | Línea, flecha, flecha doble, rectángulo, elipse | `[` `]` | Menos / más grosor |
 | `F10` | Barra de menús | `Mayús+F10` | Menú contextual |
-| `F1` | Atajos de teclado | `K` `C` `H` | Llave, corchete, resaltado |
+| `F1` | Atajos de teclado (con buscador) | `K` `C` `H` | Llave, corchete, resaltado |
+| `Ctrl+G` | Ir al compás | `N` / `S` | Escribir notas / seleccionar compases |
 | `V` | Leer (desplazar) | `←` `→` (en la regla) | Compás anterior / siguiente |
 | `P` / `M` | Lápiz / rotulador | `Ctrl+Z` / `Ctrl+Mayús+Z` | Deshacer / rehacer |
 | `T` / `E` | Texto / goma | `Ctrl` `+` `-` `0` | Zoom |

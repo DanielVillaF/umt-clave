@@ -2,8 +2,8 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **20 de diciembre de
-2026, versión 1.3.0** (las seis etapas de la 2.0 y las mejoras que pidió Daniel) más la mejora visual, hecha y sin
-publicar (`[Sin publicar]` del CHANGELOG). Lo siguiente: que Daniel la pruebe, los paquetes y la 2.0.0.
+2026, versión 1.4.0**: las seis etapas de la 2.0, las mejoras que pidió Daniel y la mejora visual. Es la candidata a
+la 2.0.0. Lo siguiente: que Daniel la pruebe (también en Windows) y cuente sus comentarios, que van a la 2.0.0.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -258,7 +258,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      golpes de charles que coinciden con ataques afinados. En pop baja el F1 del charles a la mitad (0,41 → 0,11) y en
      la banda coinciden en la misma proporción (57-60 %), así que la regla no los distingue. Lo que hace falta es
      reentrenar con clips de banda de viento sin charles.
-   - **Mejora visual, hecha el 20-12-2026, sin publicar** (commits «Mejora visual (1)» y «(2)»). Crítica con la skill
+   - **Mejora visual, hecha el 20-12-2026, publicada en la 1.4.0** (candidata a la 2.0.0). Crítica con la skill
      impeccable (28/40, 38 hallazgos; informe en `.impeccable/critique/`, fuera de Git). Daniel eligió: arreglar todo,
      añadir particellas y solo/volumen, y la misma letra en los tres estilos. Lo hecho:
      - Compases como en el papel: `Renderer.playback` da en cada compás `n` (número impreso, del MEI), `vez` (2 en la
@@ -277,11 +277,14 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      - Transcribir, Partitura nueva (recuerda la última plantilla, ajuste `newTemplate`), atajos con buscador, inicio
        con pistas, barra de notas con la figura y la letra de la nota, halo en la nota que suena, archivo dañado con
        mensaje en vez de «Abriendo…» colgado.
-     Pendiente de la crítica (menor): el escudo del inicio con más contraste en el tema claro (es un SVG con capas
-     translúcidas: haría falta otra versión), y quitar el CSS `.segment` que ya no se usa.
-   - Siguiente (ver el mapa): que Daniel pruebe la mejora visual, los paquetes (probar los dos flujos con
-     `gh workflow run`, porque cambiaron las fuentes) y la 2.0.0. Si Daniel tiene más mejoras apuntadas, se hacen
-     cuando las diga.
+     Segunda pasada: detector sin hallazgos y 38/40 (reevaluación propia). Escudo: opacidades de las capas estiradas
+     (`tools/escudo/monocromo.py` lleva las mismas). Paquetes de la 1.4.0: AppImage construido y probado en local
+     (`packaging/test-appimage.sh`); Windows, solo en el flujo de la etiqueta. Daniel pidió no gastar minutos de
+     GitHub Actions ni tiempo en Windows si no hace falta: no lanzar los flujos a mano salvo que cambie el empaquetado.
+     Capturas del mapa: en modo sin pantalla el secuenciador no avanza y no se marcan las notas que suenan; se marcan a
+     mano con la misma lógica de `player.tick` (notas con `t <= T < t + d`).
+   - Siguiente (ver el mapa): Daniel prueba la 1.4.0 y cuenta sus comentarios (tiene una lista desde la etapa 1);
+     se hacen y sale la 2.0.0.
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
      MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
      golpes/min de güiro, cencerro, maracas y claves que MuScriptor no oye. Plan: más clips de `gen_drums.py` con
