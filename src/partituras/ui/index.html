@@ -225,10 +225,6 @@ body[data-tool="eraser"] .ink { cursor: cell; }
 body.has-doc .status { display: none; }
 .status-hint { display: flex; align-items: center; gap: 9px; color: var(--bronce); min-width: 0; }
 .status-hint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.segment { display: flex; gap: 2px; padding: 3px; background: var(--hundido); border-radius: var(--r-m); flex: none; }
-.segment button { height: 30px; padding: 0 13px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--bronce); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
-.segment button:hover { color: var(--tinta); background: var(--paso); }
-.segment button[aria-checked="true"] { background: var(--oro); color: var(--sobre-oro); }
 .play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--rojo); color: #fff; transition: background-color .15s ease; display: grid; place-items: center; cursor: pointer; }
 .play svg.i { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 .play:hover:not(:disabled) { background: var(--rojo-hondo); }
@@ -572,12 +568,11 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-forma="redonda"] .brand { font-weight: 700; }
 [data-forma="redonda"] .menubar > button { border-radius: 16px; padding: 0 12px; }
 [data-forma="redonda"] .menubar > button[aria-expanded="true"] { background: var(--grad-oro); }
-[data-forma="redonda"] .tools, [data-forma="redonda"] .segment { border-radius: 19px; padding: 4px; }
+[data-forma="redonda"] .tools { border-radius: 19px; padding: 4px; }
 [data-forma="redonda"] .tool { border-radius: 15px; }
 [data-forma="redonda"] .split .tool:first-child { border-radius: 15px 4px 4px 15px; }
 [data-forma="redonda"] .tool.caret { border-radius: 4px 12px 12px 4px; }
-[data-forma="redonda"] .tool[aria-pressed="true"], [data-forma="redonda"] .segment button[aria-checked="true"] { background: var(--grad-oro); box-shadow: 0 2px 6px rgba(112, 66, 20, .28); }
-[data-forma="redonda"] .segment button { border-radius: 15px; font-weight: 600; }
+[data-forma="redonda"] .tool[aria-pressed="true"] { background: var(--grad-oro); box-shadow: 0 2px 6px rgba(112, 66, 20, .28); }
 [data-forma="redonda"] .btn { height: 38px; padding: 0 17px; border-radius: 19px; border-color: var(--filo); font-weight: 600; }
 [data-forma="redonda"] .btn:not(.solid) { border-color: color-mix(in srgb, var(--borde) 60%, transparent); }
 [data-forma="redonda"] .btn.solid { background: var(--grad-rojo); border-color: transparent; box-shadow: 0 4px 14px rgba(160, 20, 27, .32); }
@@ -654,7 +649,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-ventana="translucida"] body::before { opacity: .72; }
 [data-estilo="cristal"] .atril { background: none; }
 [data-estilo="cristal"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, .selbar, .palette, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
-[data-estilo="cristal"] :is(.tools, .segment, .ruler::before) { background: color-mix(in srgb, var(--hundido) 72%, transparent); }
+[data-estilo="cristal"] .tools, [data-estilo="cristal"] .ruler::before { background: color-mix(in srgb, var(--hundido) 72%, transparent); }
 [data-estilo="cristal"] .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 62%, transparent); }
 [data-estilo="cristal"] .btn:not(.solid):hover:not(:disabled) { background: var(--superficie); }
 [data-estilo="cristal"] .start-side { background: var(--cara); }

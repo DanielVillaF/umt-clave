@@ -14,8 +14,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 # color del original → opacidad en el monocromo (el blanco del campo, apenas un velo)
-LAYERS = {"blanco": ((255, 255, 255), .13), "gris": ((205, 205, 208), .34), "rojo": ((190, 14, 32), .55),
-          "verde": ((0, 140, 62), .74), "marron": ((160, 74, 20), .8), "oro": ((190, 146, 18), .95),
+LAYERS = {"blanco": ((255, 255, 255), .1), "gris": ((205, 205, 208), .26), "rojo": ((190, 14, 32), .5),
+          "verde": ((0, 140, 62), .8), "marron": ((160, 74, 20), .88), "oro": ((190, 146, 18), .96),
           "negro": ((0, 0, 0), 1.0)}
 SCALE = 4
 

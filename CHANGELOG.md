@@ -32,12 +32,14 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Textos más claros en Exportar, barras y casillas; Partes e instrumentos acaba en «Listo».
 - La nota que suena lleva, además del rojo, un halo: no se confunde con una marca de lápiz rojo.
 - En pantallas anchas, las herramientas de la partitura (Leer, Compases, Notas) llevan su nombre.
+- El escudo del inicio separa mejor sus cuarteles sobre el oro.
 ### Corregido
 - Un archivo dañado ya no deja «Abriendo…» colgado: dice qué pasa.
 - El diálogo de atajos se abría por el final y partía las filas de ratón palabra a palabra.
 - Intercambiar compases proponía un compás equivocado en obras con repeticiones.
 - Silenciar una parte de percusión no hacía nada.
 - Error de teclado cuando la tecla llegaba al documento y no a un elemento.
+- En Cristal, la regla del reproductor no recibía su fondo translúcido (selector no válido).
 
 ## [1.3.0] - 2026-12-20
 ### Añadido
