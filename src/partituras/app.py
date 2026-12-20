@@ -55,6 +55,7 @@ log = logging.getLogger("partituras")
 # Compatibilidad pywebview 5.x / 6.x
 _OPEN = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
 _SAVE = getattr(getattr(webview, "FileDialog", None), "SAVE", None) or webview.SAVE_DIALOG
+_FOLDER = getattr(getattr(webview, "FileDialog", None), "FOLDER", None) or webview.FOLDER_DIALOG
 SCORE_VIEWBOX = (2100, 2970)  # A4 en unidades Verovio (ver core/render.py)
 
 
@@ -141,6 +142,10 @@ class Api:
             renderer = Renderer(doc) if isinstance(doc, Score) else None
         except (LoadError, UnsupportedFormat, PageDocError, RuntimeError, ValueError) as e:
             return {"error": str(e)}
+        except Exception as e:  # noqa: BLE001 — archivo dañado (XML mal formado…): se explica, no se cuelga
+            log.exception("No se pudo abrir %s", path)
+            return {"error": f"No se puede abrir «{Path(path).name}»: el archivo está dañado o no es lo que dice "
+                             f"su extensión ({type(e).__name__}: {e})"}
         old = self._doc
         self._doc, self._renderer, self._path = doc, renderer, Path(path)
         self._new = False
@@ -160,7 +165,7 @@ class Api:
         """Plantillas y catálogo de instrumentos para el asistente de partitura nueva."""
         from .core import newscore
         from .core import structure as S
-        return {"templates": newscore.templates(), "instruments": S.catalog()}
+        return {"templates": newscore.templates(), "instruments": S.catalog(), "last": settings.load()["newTemplate"]}
 
     def new_score(self, spec: dict) -> dict:
         """Crea una partitura nueva (ver core/newscore.py) y la abre sin guardar: Ctrl+S pregunta dónde."""
@@ -1037,6 +1042,37 @@ class Api:
             return {"error": f"{label}: {e}"}
         return {"path": str(out), "label": label, "losses": losses}
 
+    # --- particellas: cada parte en su PDF ------------------------------
+    def parts_for_export(self) -> dict:
+        """Partes de la obra abierta para el diálogo de particellas."""
+        from .core import particellas
+        if not isinstance(self._doc, Score):
+            return {"error": "Las particellas salen de una partitura con notas (no de un PDF o una imagen)"}
+        with self._doc.lock:
+            names = particellas.part_names(self._doc.tree())
+        return {"parts": names, "folder": str(self._path.parent), "name": self._doc.name}
+
+    def choose_folder(self, start: str = "") -> dict:
+        res = self._window.create_file_dialog(_FOLDER, directory=start or str(self._path.parent))
+        if not res:
+            return {"cancelled": True}
+        return {"path": res if isinstance(res, str) else res[0]}
+
+    def export_part(self, index: int, folder: str) -> dict:
+        """Escribe la particella de una parte («<obra> - <parte>.pdf») en la carpeta."""
+        from .core import particellas
+        if not isinstance(self._doc, Score):
+            return {"error": "No hay ninguna partitura con notas abierta"}
+        if not Path(folder).is_dir():
+            return {"error": f"La carpeta no existe: {folder}"}
+        try:
+            with self._doc.lock:
+                out = particellas.export_part(self._doc, int(index), folder)
+        except Exception as e:  # noqa: BLE001 — se muestra al usuario
+            log.exception("particella")
+            return {"error": str(e)}
+        return {"path": str(out)}
+
 
 BACKGROUND = ("thumb", "omr")   # hilos de trabajo con código nativo (cairo, onnxruntime)
 
@@ -1079,8 +1115,8 @@ window.__selftest = "";
   const r = { motorWeb: (await app.api.info()).engine };
   try { r.audio = await audio.init(); } catch (e) { r.audio = "error: " + e; }
   r.audioWorklet = typeof AudioWorkletNode !== "undefined";
-  try { await document.fonts.load('16px "Plex Cond"'); } catch (e) {}
-  r.fuente = document.fonts.check('16px "Plex Cond"');
+  try { await document.fonts.load('16px "Jakarta"'); } catch (e) {}
+  r.fuente = document.fonts.check('16px "Jakarta"');
   const o = await app.api.omr_status(); r.reconocedor = o.available ? (o.ready ? "listo" : "instalado (modelos sin descargar)") : "no instalado";
   window.__selftest = JSON.stringify(r);
 })();

@@ -84,7 +84,7 @@ Ayuda → Guía de transcripción.
 - ✏️ **Anotaciones**: lápiz, rotulador y una **galería de formas**: línea, flecha, flecha doble, rectángulo, elipse, llave,
   corchete y resaltado (Mayús: 45°, cuadrado, círculo; relleno opcional), con vista previa junto al cursor; texto en 4 tamaños, 4 grosores (más ajuste fino) y goma; 4 colores, deshacer/rehacer. Se guardan solas en
   `obra.mxl.anotaciones.json` junto al archivo y salen en el PDF exportado.
-- 🗂️ **Menús** Archivo · Editar · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
+- 🗂️ **Menús** Archivo · Editar · Partitura · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
 - 📖 **Páginas** (Ver → Páginas): una debajo de otra, una al lado de otra, página a página o dos a la vez como un libro.
 - 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Redondo (sin transparencias) o Clásico (recto).
@@ -159,7 +159,6 @@ solo se usan para entrenar, no se distribuyen; herramientas en `tools/instrument
 motor opcional MuScriptor (código MIT, pesos CC BY-NC 4.0; no se incluye: lo instala el usuario con `uv`) ·
 SpessaSynth (Apache-2.0, `ui/vendor/`) · GeneralUser GS de S. Christian Collins (licencia propia que permite
 redistribuirlo, `ui/sounds/LICENSE-GeneralUserGS.txt`) ·
-IBM Plex Sans Condensed (OFL-1.1, `ui/fonts/OFL.txt`) · Cormorant Garamond (OFL-1.1, `ui/fonts/OFL-Cormorant.txt`) ·
 Plus Jakarta Sans (OFL-1.1, `ui/fonts/OFL-Jakarta.txt`) · escudo: Banda de Música Unión Musical de Tenorio ·
 clave de sol del emblema: fuente Leipzig de Verovio (OFL-1.1). Proyecto: **AGPL-3.0-or-later**.
 

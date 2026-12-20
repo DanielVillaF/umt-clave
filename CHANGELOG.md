@@ -3,6 +3,40 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Añadido
+- Particellas: Exportar > Particellas guarda cada parte en su PDF («Obra - Parte.pdf»), con el nombre de la parte
+  arriba y con el tempo, las letras de ensayo y los saltos de la obra. Se eligen las partes y la carpeta.
+- Mezclador: botón «S» para oír solo una parte (Mayús+clic suma otra) y volumen de cada parte, solo para escuchar.
+  Si el sonido no casa con el nombre de la parte (cuerdas con piano, por venir así en el archivo), sugiere el suyo.
+- Reproducción > Ir al compás… (Ctrl+G): por el número de la partitura impresa o por una letra de ensayo.
+- Menú Partitura, aparte de Editar: escribir notas, compases, compás, armadura, clave, transportar, intercambiar
+  compases y partes. Editar queda para anotar encima.
+- Buscador en el diálogo de atajos (F1) y pistas para empezar en la pantalla de inicio.
+### Cambiado
+- El reproductor cuenta los compases como en el papel: «compás 45 de 155» y «(2.ª vez)» en las repeticiones, en vez
+  de contar las repeticiones desplegadas. La regla lleva esos números en pasos redondos.
+- La barra de arriba esconde por orden lo que no cabe (nombre de la app, datos del archivo, textos de los botones,
+  colores, deshacer) y Exportar queda siempre a la vista. Los colores también están en el panel de grosor, que tiene
+  icono propio.
+- Los menús nunca son más altos que la ventana ni tapan la barra de menús: si no caben, se desplazan por dentro.
+- Exportar agrupa los formatos (imprimir o compartir, otros programas, escuchar) y dice a la vista lo que se pierde.
+- Transcribir: primero qué suena; el tipo de grupo y la plantilla solo salen con «todos los instrumentos», y compás,
+  tempo, notas y ritmo van en «Ajustes avanzados». El foco empieza en el primer campo (Intro ya no lanza el trabajo).
+- Partitura nueva: banda y charanga primero, recuerda la última plantilla, un solo desplazamiento y campos alineados.
+- La barra de notas marca la figura de la nota elegida, dice su letra («Re4 (D)») y enseña las teclas A-G; ya no sale
+  un aviso que tapaba la música al empezar.
+- Los tres estilos usan la misma letra (Plus Jakarta Sans); el estilo cambia la forma y la transparencia. Cristal es
+  más translúcido. En la barra del inicio, un solo botón «Apariencia» con estilo y tema.
+- Paleta de compases: «Borrar compases» va aparte, con texto, y se pone en rojo al pasar por encima.
+- Textos más claros en Exportar, barras y casillas; Partes e instrumentos acaba en «Listo».
+### Corregido
+- Un archivo dañado ya no deja «Abriendo…» colgado: dice qué pasa.
+- El diálogo de atajos se abría por el final y partía las filas de ratón palabra a palabra.
+- Intercambiar compases proponía un compás equivocado en obras con repeticiones.
+- Silenciar una parte de percusión no hacía nada.
+- Error de teclado cuando la tecla llegaba al documento y no a un elemento.
+
 ## [1.3.0] - 2026-12-20
 ### Añadido
 - Dibujo (etapa 5 de la 2.0):

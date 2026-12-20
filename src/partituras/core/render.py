@@ -233,6 +233,19 @@ def _staff_bottom(svg: str) -> int | None:
     return max(ys) if ys else None
 
 
+def _printed_numbers(mei: str) -> dict[str, tuple[str, str]]:
+    """id de cada compás → (número impreso, letra de ensayo). El número es el atributo n del MEI (puede ser
+    «12a» o faltar); la letra, el texto de su <reh> si lo tiene."""
+    out = {}
+    for m in re.finditer(r"<measure\b([^>]*)>(.*?)</measure>", mei, re.S):
+        i = re.search(r'xml:id="([^"]+)"', m.group(1))
+        n = re.search(r'\sn="([^"]*)"', m.group(1))
+        reh = re.search(r"<reh\b[^>]*>(.*?)</reh>", m.group(2), re.S)
+        if i:
+            out[i.group(1)] = (n.group(1) if n else "", re.sub(r"<[^>]+>|\s+", "", reh.group(1)) if reh else "")
+    return out
+
+
 class Renderer:
     def __init__(self, score: Score, transpose: str = ""):
         self.score = score
@@ -308,15 +321,23 @@ class Renderer:
                 for ev in tm:
                     for nid in ev.get("off", []):
                         ends[nid] = ev["tstamp"]
-            page_of = self._measure_pages() if pitches is not None else {}
+            mei = self.tk.getMEI()
+            page_of = self._measure_pages(mei) if pitches is not None else {}
+            printed = _printed_numbers(mei)
             notes, measures, page, tempo = [], [], 1, None
+            passes: dict[str, int] = {}
             for ev in tm:
                 if ev.get("tempo") and tempo is None:
                     tempo = ev["tempo"]
                 if ev.get("measureOn"):
                     mid = ev["measureOn"]
-                    page = page_of.get(mid.split("-rend")[0]) or self.tk.getPageWithElement(mid) or page
-                    measures.append({"t": ev["tstamp"], "id": mid, "page": page})
+                    base = mid.split("-rend")[0]
+                    page = page_of.get(base) or self.tk.getPageWithElement(mid) or page
+                    passes[base] = passes.get(base, 0) + 1
+                    # n: número impreso (el que se dice en un ensayo); vez: 2 la segunda vez que suena (repeticiones)
+                    measures.append({"t": ev["tstamp"], "id": mid, "page": page,
+                                     "n": printed.get(base, ("", ""))[0], "vez": passes[base],
+                                     "reh": printed.get(base, ("", ""))[1]})
                 for nid in ev.get("on", []):
                     p = pitches.get(nid.split("-rend")[0]) if pitches is not None else None
                     if p is not None and nid in ends:
@@ -329,9 +350,9 @@ class Renderer:
         end = max((n["t"] + n["d"] for n in notes), default=0)
         return {"notes": notes, "measures": measures, "duration": end, "tempo": tempo}
 
-    def _measure_pages(self) -> dict[str, int]:
+    def _measure_pages(self, mei: str | None = None) -> dict[str, int]:
         """id de cada compás → su página, de la maquetación (sin preguntar a Verovio compás a compás)."""
-        ids = re.findall(r'<measure\b[^>]*?xml:id="([^"]+)"', self.tk.getMEI())
+        ids = re.findall(r'<measure\b[^>]*?xml:id="([^"]+)"', mei if mei is not None else self.tk.getMEI())
         out = {}
         for n, systems in enumerate(self.layout_unlocked(), 1):
             for s in systems:

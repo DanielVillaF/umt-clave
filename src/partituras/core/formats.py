@@ -15,14 +15,14 @@ PAGE_FORMATS = {"pdf", "image"}
 
 # formato de salida → (extensión, descripción, pérdidas típicas)
 OUTPUT = {
-    "pdf":      (".pdf", "PDF con anotaciones", "ninguna visual; no es editable"),
-    "mxl":      (".mxl", "MusicXML comprimido", "mínimas; sin anotaciones"),
-    "musicxml": (".musicxml", "MusicXML", "mínimas; sin anotaciones"),
-    "midi":     (".mid", "MIDI", "toda la notación visual; solo eventos"),
-    "mei":      (".mei", "MEI", "mínimas; sin anotaciones"),
-    "svg":      (".svg", "SVG (página 1)", "solo la primera página"),
+    "pdf":      (".pdf", "PDF con anotaciones", "nada de lo que se ve; ya no se puede editar"),
+    "mxl":      (".mxl", "MusicXML comprimido", "las anotaciones; algún detalle de colocación"),
+    "musicxml": (".musicxml", "MusicXML", "las anotaciones; algún detalle de colocación"),
+    "midi":     (".mid", "MIDI", "la partitura escrita: solo quedan las notas que suenan"),
+    "mei":      (".mei", "MEI", "las anotaciones; algún detalle de colocación"),
+    "svg":      (".svg", "SVG (página 1)", "todo menos la primera página"),
     "sibelius": (".mxl", "Para Sibelius (MusicXML)",
-                 ".sib es cerrado: abre este .mxl en Sibelius y guárdalo como .sib"),
+                 "las anotaciones (el .sib es cerrado: abre este .mxl en Sibelius y guárdalo como .sib)"),
 }
 # Un PDF/imagen sin reconocer solo puede volver a salir como PDF (con las anotaciones encima)
 PAGE_OUTPUTS = ["pdf"]

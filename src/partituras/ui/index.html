@@ -33,6 +33,7 @@ const theme = {
     d.ventana = this.seeThrough ? "translucida" : "opaca";
     window.statusBar?.sync();
     if (typeof pal !== "undefined") pal.sync();
+    window.fitTop?.run();
   },
   async set(s) {
     this.apply(s);
@@ -50,11 +51,7 @@ addEventListener("focus", () => { if (theme.name === "sistema" && window.pywebvi
   theme.apply({ theme: q.get("tema"), style: q.get("estilo"), translucent: q.get("ventana") !== "opaca", darkScore: q.get("partitura") === "oscura" }); }
 </script>
 <style>
-@font-face { font-family: "Plex Cond"; font-weight: 400; src: url("fonts/plex-cond-400.woff2") format("woff2"); }
-@font-face { font-family: "Plex Cond"; font-weight: 500; src: url("fonts/plex-cond-500.woff2") format("woff2"); }
-@font-face { font-family: "Plex Cond"; font-weight: 600; src: url("fonts/plex-cond-600.woff2") format("woff2"); }
 @font-face { font-family: "Jakarta"; font-weight: 400 800; src: url("fonts/jakarta-var.woff2") format("woff2"); }
-@font-face { font-family: "Cormorant Garamond"; font-weight: 700; src: url("fonts/cormorant-700.woff2") format("woff2"); }
 
 :root {
   color-scheme: light;
@@ -73,12 +70,12 @@ addEventListener("focus", () => { if (theme.name === "sistema" && window.pywebvi
   --aviso: #2A1A0C; --sobre-aviso: #FFFFFF; --velo: rgba(42, 26, 12, .45);
   /* El papel de la partitura: igual en todos los temas salvo sepia y «oscurecer también la partitura» */
   --papel: #FFFFFF; --bronce-papel: #704214; --suena: #B81D24; --mezcla: normal; --filtro: none;
-  --titulo: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --titulo: "Jakarta", system-ui, sans-serif;   /* una sola voz en los tres estilos: el estilo cambia la forma, no la letra */
   /* Medidas: la barra de arriba y la de abajo miden lo mismo y dejan el mismo hueco, en todos los estilos */
   --barra: 56px; --hueco: 0px;
   --r-s: 4px; --r-m: 7px; --r-l: 12px; --r-campo: 6px; --r-caja: 8px;
   --fondo-barra: var(--superficie); --fondo-panel: var(--superficie); --escudo: #2A1A0C;
-  font: 15px/1.35 "Plex Cond", "IBM Plex Sans Condensed", "Roboto Condensed", system-ui, sans-serif;
+  font: 500 14px/1.45 "Jakarta", system-ui, sans-serif; font-variant-numeric: tabular-nums; word-spacing: .07em;
   color: var(--tinta); font-variant-numeric: tabular-nums;
 }
 /* ── Temas (Ver → Tema). Solo cambian variables; contrastes comprobados en tests/test_themes.py ── */
@@ -135,7 +132,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .btn.solid { background: var(--rojo); color: #fff; border-color: var(--rojo); font-weight: 600; }
 .btn.solid svg.i { color: inherit; }
 .btn.solid:hover:not(:disabled), .btn.solid:active:not(:disabled) { background: var(--rojo-hondo); border-color: var(--rojo-hondo); }
-.doc-title { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; margin-left: 4px; }
+.doc-title { min-width: 7em; display: flex; flex-direction: column; line-height: 1.15; margin-left: 4px; }
 .doc-title b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-title small { color: var(--bronce); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grow { flex: 1; }
@@ -149,7 +146,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .swatches { display: flex; align-items: center; }
 .swatch { width: 26px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; border-radius: var(--r-s); }
 .swatch span { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--borde); }
-.swatch[aria-pressed="true"] span { box-shadow: 0 0 0 2px var(--hundido), 0 0 0 4px var(--tinta); }
+.swatch[aria-checked="true"] span { box-shadow: 0 0 0 2px var(--hundido), 0 0 0 4px var(--tinta); }
 
 body:not(.has-doc) .tools, body:not(.has-doc) #btnExport { visibility: hidden; }
 
@@ -202,10 +199,16 @@ body[data-tool="notes"] .page > .nlayer { pointer-events: all; cursor: pointer; 
 .sign-input:focus { outline: 2px solid var(--bronce-papel); outline-offset: 1px; }
 .notebar { gap: 4px; }
 .notebar b { min-width: 0; }
+.notebar .nb-keys { color: var(--bronce); font-size: 12.5px; white-space: nowrap; margin: 0 6px; }
+.notebar .nb-keys[hidden] { display: none; }
+@media (max-width: 1180px) { .notebar .nb-keys { display: none; } }
 .notebar .tool svg.i { width: 20px; height: 20px; }
 .notebar .acc { font: 600 17px/1 var(--texto, system-ui), sans-serif; }
 .selbar { position: fixed; z-index: 34; left: 50%; bottom: calc(var(--barra) + var(--hueco) + 14px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 28px); padding: 7px 8px 7px 14px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
 .selbar[hidden] { display: none; }
+/* Con una barra flotante abajo (notas o compases), lo que se edita no queda debajo de ella: hueco al final
+   del atril y margen al llevar la nota elegida a la vista */
+body:has(#notebar:not([hidden]), #selbar:not([hidden])) .atril { padding-bottom: 110px; scroll-padding-bottom: 90px; }
 .selbar b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; }
 @media (max-width: 760px) { .selbar b { display: none; } }
 body[data-tool="text"] .ink { cursor: text; }
@@ -257,20 +260,27 @@ body.has-doc .status { display: none; }
 @media (prefers-reduced-motion: reduce) { .omr-prog .bar span { transition: none; } }
 
 /* ── Mezclador ──────────────────────────────────── */
-.mixer { position: fixed; right: calc(var(--hueco) + 14px); bottom: calc(var(--barra) + var(--hueco) + 12px); z-index: 35; width: min(460px, calc(100vw - 28px)); max-height: min(70vh, 640px); overflow: auto; padding: 12px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
+.mixer { position: fixed; right: calc(var(--hueco) + 14px); bottom: calc(var(--barra) + var(--hueco) + 12px); z-index: 35; width: min(560px, calc(100vw - 28px)); max-height: min(70vh, 640px); overflow: auto; padding: 12px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
 .mixer header { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 4px; }
-.mixer header b { font: 700 22px/1.1 var(--titulo); }
+.mixer header b { font: 750 20px/1.1 var(--titulo); letter-spacing: -.01em; }
 .mixer header small, .mixer-note { color: var(--bronce); font-size: 12.5px; }
 .mixer-note { margin: 0 2px 10px; }
 .mixer-note.warn { color: var(--rojo-texto); margin: 8px 2px 0; }
 .mixer-note:empty { display: none; }
-.mix-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 200px; align-items: center; gap: 8px; padding: 6px 4px; border-top: 1px solid var(--linea); }
+.mix-row { display: grid; grid-template-columns: 32px 32px minmax(0, 1fr) 84px 170px; align-items: center; gap: 6px; padding: 6px 4px; border-top: 1px solid var(--linea); }
+.mix-row .solo { width: 32px; height: 32px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--bronce); font: 700 14px/1 var(--texto, system-ui), sans-serif; cursor: pointer; }
+.mix-row .solo:hover { background: var(--paso); }
+.mix-row .solo[aria-pressed="true"] { color: var(--sobre-oro); background: var(--oro); box-shadow: inset 0 0 0 1px var(--bronce); }
+.mix-row .vol { width: 100%; accent-color: var(--bronce); }
+.mix-row.off .mix-name, .mix-row.off .vol { opacity: .55; }
+.mix-row .suggest { border: 0; padding: 0; background: none; color: var(--rojo-texto); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .mix-name { min-width: 0; line-height: 1.15; }
 .mix-name b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mix-name small { color: var(--bronce); font-size: 12px; }
 .mix-row select { width: 100%; height: 32px; padding: 0 6px; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-s); font: inherit; font-size: 14px; }
 .mix-row .mute { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--r-s); background: transparent; color: var(--bronce); cursor: pointer; }
 .mix-row .mute:hover { background: var(--paso); }
+#btnMixer[aria-expanded="true"] { background: var(--oro); color: var(--sobre-oro); border-color: var(--bronce); }
 .mix-row .mute[aria-pressed="true"] { color: var(--sobre-bronce); background: var(--bronce); }
 .mix-row:has(.mute[aria-pressed="true"]) .mix-name b { text-decoration: line-through; color: var(--bronce); }
 
@@ -293,10 +303,17 @@ body:has(.selbar:not([hidden])) .toast { bottom: calc(var(--barra) + var(--hueco
 /* Menús desplegables y contextuales (mismo componente) */
 .pmenu { position: fixed; z-index: 60; min-width: 250px; max-width: 420px; padding: 5px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
 .pmenu [role^="menuitem"] { width: 100%; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 14px; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px 0 6px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--tinta); text-align: left; cursor: pointer; }
-.pmenu [role^="menuitem"]:focus, .pmenu [role^="menuitem"].sub-open { background: var(--oro-suave); box-shadow: inset 0 0 0 1.5px var(--bronce); outline: none; }
+.pmenu [role^="menuitem"]:focus { outline: none; }
+.pmenu [role^="menuitem"]:hover, .pmenu [role^="menuitem"]:focus-visible, .pmenu [role^="menuitem"].sub-open { background: var(--oro-suave); }
+.pmenu [role^="menuitem"]:focus-visible { box-shadow: inset 0 0 0 1.5px var(--bronce); }
+.pmenu [role^="menuitem"][aria-disabled="true"]:hover { background: transparent; }
 .pmenu [role^="menuitem"][aria-disabled="true"] { opacity: .4; cursor: default; }
 .pmenu .lbl-main { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pmenu .lbl-main small { color: var(--bronce); margin-left: 6px; }
+.pmenu .lbl-main .desc { display: block; white-space: normal; color: var(--bronce); font-size: 12px; line-height: 1.25; margin-bottom: 4px; }
+.pmenu [role^="menuitem"]:has(.desc) { padding-top: 4px; }
+.pmenu .m-head { padding: 8px 8px 3px 32px; color: var(--bronce); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.pmenu .m-head:first-child { padding-top: 4px; }
 .pmenu kbd { font: inherit; font-size: 12.5px; color: var(--bronce); }
 .pmenu .chk svg.i, .pmenu .arr svg.i { width: 14px; height: 14px; }
 .pmenu .chk { color: var(--bronce); display: grid; place-items: center; }
@@ -307,8 +324,12 @@ body:not(.has-doc) .atril:has(> .start) { padding: 0; }
 .start { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); min-height: 100%; }
 .start-side { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 40px 32px 28px; background: var(--panel); color: var(--sobre-panel); }
 .start-side > * { position: relative; }
+.start-tips { margin-top: 34px; }
+.start-tips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 62ch; }
+.start-tips li { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; align-items: baseline; }
+.start-tips kbd { justify-self: start; font: inherit; font-size: 12.5px; padding: 2px 8px; border: 1px solid var(--linea); border-radius: var(--r-s); background: var(--hundido); color: var(--bronce); }
 .start-side .escudo { flex: 1; min-height: 150px; max-height: 340px; margin: auto 0 0; background: var(--escudo); -webkit-mask: url("escudo.svg") center bottom / contain no-repeat; mask: url("escudo.svg") center bottom / contain no-repeat; }
-.start-side h1 { font: 700 42px/1 var(--titulo); margin: 0 0 14px; text-wrap: balance; }
+.start-side h1 { font: 800 30px/1.12 var(--titulo); letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
 .start-side p { margin: 0 0 24px; line-height: 1.45; }
 .start-side .btn { display: flex; width: 100%; height: 42px; justify-content: center; margin-bottom: 10px; font-size: 16px; color: var(--tinta); border-color: var(--sobre-panel); }
 .start-side .btn.solid { border-color: var(--rojo); color: #fff; }
@@ -317,10 +338,10 @@ body:not(.has-doc) .atril:has(> .start) { padding: 0; }
 body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index: 50; inset: calc(var(--barra) + 2 * var(--hueco)) var(--hueco); display: grid; place-items: center; font: 700 26px/1.2 var(--titulo);
   color: var(--tinta); background: color-mix(in srgb, var(--superficie) 88%, transparent); border: 3px dashed var(--bronce); border-radius: var(--r-l); pointer-events: none; }
 .start-main { padding: 40px 40px 48px; max-width: 1180px; }
-.start-main h2 { display: flex; align-items: baseline; gap: 12px; font: 700 28px/1.1 var(--titulo); margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
+.start-main h2 { display: flex; align-items: baseline; gap: 12px; font: 750 21px/1.1 var(--titulo); letter-spacing: -.01em; margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid var(--linea); }
 .start-main h2 .linkish { margin-left: auto; }
 .start-main section + section { margin-top: 30px; }
-.linkish { border: 0; background: none; padding: 4px 6px; color: var(--bronce); cursor: pointer; font: 400 14px/1.2 "Plex Cond", system-ui, sans-serif; border-radius: var(--r-s); }
+.linkish { border: 0; background: none; padding: 4px 6px; color: var(--bronce); cursor: pointer; font: 600 13px/1.2 "Jakarta", system-ui, sans-serif; border-radius: var(--r-s); }
 .linkish:hover { color: var(--tinta); text-decoration: underline; }
 .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 22px; }
 .rcard { position: relative; display: flex; flex-direction: column; gap: 9px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; min-width: 0; }
@@ -338,6 +359,14 @@ body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index:
 .start-empty { color: var(--bronce); padding: 30px 0; max-width: 52ch; }
 @media (max-width: 860px) { .start { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .start-side { padding: 26px 28px; } .start-side { display: block; padding-right: 210px; } .start-side .escudo { position: absolute; right: 22px; top: 20px; bottom: 20px; width: 170px; min-height: 0; max-height: none; } .start-side .btn { width: auto; display: inline-flex; vertical-align: top; margin-right: 8px; } .start-main { padding: 28px; } }
 
+/* Barra superior: si no cabe, fitTop va escondiendo por este orden (nunca Exportar ni las herramientas) */
+.top.fit-brand .brand-name, .top.fit-meta .doc-title small, .top.fit-lbl .btn .lbl, .top.fit-colors .swatches,
+.top.fit-title .doc-title, .top.fit-undo #btnUndo, .top.fit-undo #btnRedo, .top.fit-undo #btnSize + .sep { display: none; }
+.top.fit-tight { gap: 4px; padding: 0 8px; }
+.top.fit-tight .menubar > button { padding: 0 6px; }
+.top.fit-tight .tool { width: 28px; }
+.top.fit-tight .sep { margin: 0 1px; }
+
 /* ── Formas y grosor ────────────────────────────── */
 .split { display: flex; }
 .split .tool:first-child { border-radius: var(--r-s) 0 0 var(--r-s); }
@@ -350,7 +379,7 @@ body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index:
 .chips { display: flex; gap: 6px; }
 .chip { flex: 1; height: 38px; display: grid; place-items: center; border: 1px solid var(--borde); border-radius: var(--r-s); background: transparent; color: var(--tinta); cursor: pointer; }
 .chip:hover { background: var(--paso); }
-.chip[aria-pressed="true"] { border-color: var(--bronce); background: var(--oro); color: var(--sobre-oro); }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { border-color: var(--bronce); background: var(--oro); color: var(--sobre-oro); }
 .chip .size-dot { background: currentColor; }
 .pop input[type="range"] { width: 100%; accent-color: var(--bronce); }
 .pop label.check { display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer; }
@@ -380,13 +409,28 @@ body[data-tool="shape"] .ink { pointer-events: all; cursor: crosshair; }
 /* ── Diálogos ───────────────────────────────────── */
 dialog.dlg { width: min(520px, calc(100vw - 40px)); padding: 22px 24px 18px; color: var(--tinta); background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-l); box-shadow: var(--sombra-m); }
 dialog.dlg::backdrop { background: var(--velo); }
-dialog.dlg h2 { font: 700 27px/1.1 var(--titulo); margin: 0 0 10px; text-wrap: balance; }
+dialog.dlg h2 { font: 750 22px/1.15 var(--titulo); letter-spacing: -.01em; margin: 0 0 10px; text-wrap: balance; }
 dialog.dlg p { margin: 0 0 18px; color: var(--tinta); }
 dialog.dlg footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 dialog.dlg .btn.danger { border-color: var(--rojo-texto); color: var(--rojo-texto); }
 dialog.dlg table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14px; }
 dialog.dlg td { padding: 5px 4px; border-top: 1px solid var(--linea); vertical-align: top; }
 dialog.dlg td:first-child { width: 42%; color: var(--bronce); white-space: nowrap; }
+dialog.dlg td:first-child:has(.how) { white-space: normal; }
+dialog.dlg .sc-find { display: block; width: 100%; box-sizing: border-box; font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-campo); padding: 8px 12px; margin: 0 0 16px; }
+dialog.dlg .sc-none { color: var(--bronce); }
+dialog.dlg .form label:has(+ .lineup) { align-self: start; padding-top: 9px; }
+dialog.dlg .tr-group { display: contents; }
+dialog.dlg .tr-group[hidden] { display: none; }
+dialog.dlg details.tr-adv { margin: -6px 0 18px; border-top: 1px solid var(--linea); padding-top: 10px; }
+dialog.dlg details.tr-adv summary { cursor: pointer; color: var(--tinta); font-weight: 500; padding: 4px 0; }
+dialog.dlg details.tr-adv summary small { color: var(--bronce); font-weight: 400; margin-left: 6px; }
+dialog.dlg details.tr-adv .form { margin-top: 12px; }
+dialog.dlg .pt-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+dialog.dlg .pt-tools small { color: var(--bronce); margin-left: auto; }
+dialog.dlg .pt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 14px; max-height: min(46vh, 420px); overflow: auto; margin: 0 0 18px; padding: 8px 10px; border: 1px solid var(--linea); border-radius: var(--r-s); }
+dialog.dlg .pt-list label { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+dialog.dlg .pt-list input { accent-color: var(--bronce); width: 16px; height: 16px; }
 dialog.dlg .form { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 16px; align-items: center; margin: 4px 0 20px; }
 dialog.dlg .form label { color: var(--bronce); font-size: 14px; }
 dialog.dlg .form select, dialog.dlg .form input[type=number], dialog.dlg .form input[type=text] { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-campo); padding: 6px 8px; min-width: 0; }
@@ -399,7 +443,8 @@ dialog.dlg .form .lineup small.bad { color: var(--rojo-texto); }
 dialog.dlg .form input:disabled, dialog.dlg .form select:disabled { opacity: .5; }
 dialog.dlg table.partlist { width: 100%; border-collapse: collapse; margin: 4px 0 18px; }
 dialog.dlg table.partlist td { padding: 4px 6px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
-dialog.dlg table.partlist td:first-child { width: 100%; white-space: normal; }
+dialog.dlg table.partlist td:first-child { width: 100%; white-space: normal; color: var(--tinta); }
+dialog.dlg table.partlist [data-a="remove"]:hover:not(:disabled) { color: var(--rojo-texto); border-color: var(--rojo-texto); }
 dialog.dlg table.partlist td small { color: var(--bronce); }
 dialog.dlg table.partlist .btn { min-width: 0; padding: 4px 10px; }
 dialog.dlg table.partlist select { font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-campo); padding: 4px 6px; }
@@ -477,11 +522,12 @@ dialog.dlg.newscore { width: min(920px, calc(100vw - 40px)); }
 .ns-form h3 { font-size: 13px; margin: 0 0 6px; }
 .ns-form .form { margin: 4px 0 14px; }
 .ns-form .row small { color: var(--bronce); font-size: 12px; }
-.ns-parts { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--linea); border-radius: var(--r-m); max-height: 190px; overflow: auto; }
+.ns-parts { list-style: none; margin: 0 0 8px; padding: 0; border: 1px solid var(--linea); border-radius: var(--r-m); }
 .ns-parts li { display: flex; align-items: center; gap: 2px; padding: 3px 6px 3px 12px; border-top: 1px solid var(--linea); }
 .ns-parts li:first-child { border-top: 0; }
 .ns-parts li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ns-add { margin-bottom: 4px; }
+.ns-add { margin-bottom: 4px; gap: 10px; }
+.ns-form .ns-gap { height: 2px; }
 dialog.newscore > .g-note { margin-top: 16px; }
 .ns-add select { flex: 1; font: inherit; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-campo); padding: 6px 8px; }
 [data-forma="redonda"] .ns-add select { padding: 8px 12px; }
@@ -583,14 +629,14 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 
 /* Cristal: un fondo con los colores de la banda y superficies que lo dejan pasar, desenfocado */
 :root[data-estilo="cristal"] {
-  --alfa: 66%; --alfa-panel: 88%; --filo: rgba(255, 255, 255, .8); --ficha: rgba(255, 255, 255, .55);
+  --alfa: 52%; --alfa-panel: 80%; --filo: rgba(255, 255, 255, .8); --ficha: rgba(255, 255, 255, .55);
   --fondo-barra: color-mix(in srgb, var(--superficie) var(--alfa), transparent);
   --fondo-panel: color-mix(in srgb, var(--superficie) var(--alfa-panel), transparent);
   --desenfoque: blur(22px) saturate(1.5);
   --ambiente: radial-gradient(60vw 55vh at 8% 100%, rgba(182, 153, 24, .55), transparent 70%), radial-gradient(50vw 60vh at 100% 0%, rgba(214, 178, 60, .50), transparent 70%),
     radial-gradient(46vw 52vh at 78% 104%, rgba(184, 29, 36, .34), transparent 70%), radial-gradient(38vw 40vh at 46% -8%, rgba(10, 133, 56, .20), transparent 70%), #F4EEDF;
 }
-:root[data-estilo="cristal"][data-tema="sepia"] { --alfa: 70%; --filo: rgba(255, 250, 236, .85); --ficha: rgba(255, 248, 230, .55); }
+:root[data-estilo="cristal"][data-tema="sepia"] { --alfa: 58%; --filo: rgba(255, 250, 236, .85); --ficha: rgba(255, 248, 230, .55); }
 :root[data-estilo="cristal"][data-tema="oscuro"] {
   --alfa: 80%; --alfa-panel: 92%; --filo: rgba(244, 224, 170, .16); --ficha: rgba(255, 240, 210, .06);
   --ambiente: radial-gradient(60vw 55vh at 8% 100%, rgba(182, 153, 24, .34), transparent 70%), radial-gradient(50vw 60vh at 100% 0%, rgba(150, 110, 20, .36), transparent 70%),
@@ -635,6 +681,8 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
 .pal-b:active:not(:disabled) { background: var(--oro-suave); }
 .pal-b[aria-pressed="true"] { background: var(--oro-suave); border-color: var(--oro); }
 .pal-b:disabled { opacity: .35; cursor: default; }
+.pal-b[data-danger] { margin-top: 4px; border-color: var(--linea); }
+.pal-b[data-danger]:hover:not(:disabled) { color: var(--rojo-texto); border-color: var(--rojo-texto); background: transparent; }
 .pal-b[draggable="true"]:not(:disabled) { cursor: grab; }
 .pal-b .ic { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; }
 .pal-b svg.gl { width: auto; max-width: 100%; fill: currentColor; overflow: visible; flex: none; }
@@ -660,6 +708,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
 <svg width="0" height="0" style="position:absolute">
   <!-- Clave de sol de la fuente Leipzig (OFL), la del grabado -->
   <symbol id="i-clave" viewBox="-1 -1084 648 1740"><path transform="scale(1,-1)" d="M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z"/></symbol>
+  <symbol id="i-thick" viewBox="0 0 24 24"><path d="M4 6h16" stroke-width="1.2"/><path d="M4 11.5h16" stroke-width="2.4"/><path d="M4 17.5h16" stroke-width="4"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5A1.5 1.5 0 0 0 19.5 8H12l-2-2.5H4.5A1.5 1.5 0 0 0 3 7Z"/></symbol>
   <symbol id="i-read" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5v-7a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8.5c0 3.6-2.4 6-6 6h-.6a5.4 5.4 0 0 1-4.3-2.2L3.7 15a1.5 1.5 0 0 1 2.3-1.9L8 15"/></symbol>
   <symbol id="i-bars" viewBox="0 0 24 24"><path d="M3 9h3M3 15h3M18 9h3M18 15h3"/><rect x="6" y="5" width="12" height="14" rx="1.5" stroke-dasharray="3 2.4"/><path d="M9 9h6M9 15h6M9 12h6"/></symbol>
@@ -705,6 +754,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
   <nav class="menubar" role="menubar" aria-label="Menú principal">
     <button data-menu="archivo" role="menuitem" aria-haspopup="menu" aria-expanded="false">Archivo</button>
     <button data-menu="editar" role="menuitem" aria-haspopup="menu" aria-expanded="false">Editar</button>
+    <button data-menu="partitura" role="menuitem" aria-haspopup="menu" aria-expanded="false">Partitura</button>
     <button data-menu="ver" role="menuitem" aria-haspopup="menu" aria-expanded="false">Ver</button>
     <button data-menu="reproduccion" role="menuitem" aria-haspopup="menu" aria-expanded="false">Reproducción</button>
     <button data-menu="ayuda" role="menuitem" aria-haspopup="menu" aria-expanded="false">Ayuda</button>
@@ -716,6 +766,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
     <button class="tool" data-tool="read" aria-pressed="true" title="Leer y desplazar (V)" aria-label="Leer y desplazar"><svg class="i"><use href="#i-read"/></svg></button>
     <button class="tool" data-tool="bars" aria-pressed="false" title="Seleccionar compases: arrástralos a otra parte para moverlos (S)" aria-label="Seleccionar compases" disabled><svg class="i"><use href="#i-bars"/></svg></button>
     <button class="tool" data-tool="notes" aria-pressed="false" title="Escribir notas: pulsa una nota y escribe con el teclado (N)" aria-label="Escribir notas" disabled><svg class="i"><use href="#i-note"/></svg></button>
+    <span class="sep"></span>
     <button class="tool" data-tool="pen" aria-pressed="false" title="Lápiz (P)" aria-label="Lápiz" disabled><svg class="i"><use href="#i-pen"/></svg></button>
     <button class="tool" data-tool="marker" aria-pressed="false" title="Rotulador (M)" aria-label="Rotulador" disabled><svg class="i"><use href="#i-marker"/></svg></button>
     <span class="split">
@@ -726,18 +777,18 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
     <button class="tool" data-tool="eraser" aria-pressed="false" title="Goma: pasa por encima de una anotación para borrarla (E)" aria-label="Goma" disabled><svg class="i"><use href="#i-eraser"/></svg></button>
     <span class="sep"></span>
     <span class="swatches" role="radiogroup" aria-label="Color">
-      <button class="swatch" data-color="#3B3B3B" style="--c:#3B3B3B" aria-pressed="false" title="Grafito" aria-label="Grafito"><span></span></button>
-      <button class="swatch" data-color="#C8323C" style="--c:#C8323C" aria-pressed="true" title="Lápiz rojo" aria-label="Rojo"><span></span></button>
-      <button class="swatch" data-color="#2F6DB5" style="--c:#2F6DB5" aria-pressed="false" title="Lápiz azul" aria-label="Azul"><span></span></button>
-      <button class="swatch" data-color="#2E8B57" style="--c:#2E8B57" aria-pressed="false" title="Verde" aria-label="Verde"><span></span></button>
+      <button class="swatch" role="radio" data-color="#3B3B3B" style="--c:#3B3B3B" aria-checked="false" tabindex="-1" title="Grafito" aria-label="Grafito"><span></span></button>
+      <button class="swatch" role="radio" data-color="#C8323C" style="--c:#C8323C" aria-checked="true" tabindex="0" title="Lápiz rojo" aria-label="Rojo"><span></span></button>
+      <button class="swatch" role="radio" data-color="#2F6DB5" style="--c:#2F6DB5" aria-checked="false" tabindex="-1" title="Lápiz azul" aria-label="Azul"><span></span></button>
+      <button class="swatch" role="radio" data-color="#2E8B57" style="--c:#2E8B57" aria-checked="false" tabindex="-1" title="Verde" aria-label="Verde"><span></span></button>
     </span>
-    <button class="tool" id="btnSize" title="Grosor y tamaño del texto ([ y ])" aria-label="Grosor y tamaño" aria-haspopup="dialog" aria-expanded="false" disabled><span class="size-dot"></span></button>
+    <button class="tool" id="btnSize" title="Color, grosor y tamaño del texto ([ y ])" aria-label="Color, grosor y tamaño" aria-haspopup="dialog" aria-expanded="false" disabled><svg class="i"><use href="#i-thick"/></svg></button>
     <span class="sep"></span>
     <button class="tool" id="btnUndo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="tool" id="btnRedo" title="Rehacer (Ctrl+Mayús+Z)" aria-label="Rehacer" disabled><svg class="i"><use href="#i-redo"/></svg></button>
   </div>
 
-  <button class="btn" id="btnExport" disabled aria-haspopup="menu"><svg class="i"><use href="#i-export"/></svg><span class="lbl">Exportar</span></button>
+  <button class="btn" id="btnExport" disabled aria-haspopup="menu" aria-label="Exportar" title="Exportar"><svg class="i"><use href="#i-export"/></svg><span class="lbl">Exportar</span></button>
 </header>
 
 <main class="atril" id="atril" aria-label="Partitura"></main>
@@ -745,8 +796,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
 <footer class="status" id="status">
   <span class="status-hint"><svg class="i"><use href="#i-open"/></svg><span>Arrastra aquí una partitura o un audio</span></span>
   <span class="grow"></span>
-  <div class="segment" role="radiogroup" aria-label="Estilo de la interfaz" id="segStyle"></div>
-  <button class="btn" id="btnTheme" aria-haspopup="menu" aria-label="Tema"><svg class="i"><use href="#i-tema"/></svg><span id="themeName"></span></button>
+  <button class="btn" id="btnTheme" aria-haspopup="menu" title="Estilo y tema (también en Ver)"><svg class="i"><use href="#i-tema"/></svg><span id="themeName"></span></button>
 </footer>
 
 <footer class="transport" id="transport" hidden>
@@ -755,7 +805,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
   <div class="ruler" id="ruler" role="slider" aria-label="Posición en la partitura" tabindex="0" aria-valuemin="0">
     <div class="played" id="played"></div><div class="head" id="head"></div>
   </div>
-  <button class="btn" id="btnMixer" aria-haspopup="dialog" aria-expanded="false" aria-controls="mixer" title="Instrumentos: sonido y silencio de cada parte"><svg class="i"><use href="#i-mixer"/></svg><span class="lbl">Instrumentos</span></button>
+  <button class="btn" id="btnMixer" aria-haspopup="dialog" aria-expanded="false" aria-controls="mixer" title="Instrumentos: sonido, volumen, solo y silencio de cada parte"><svg class="i"><use href="#i-mixer"/></svg><span class="lbl">Instrumentos</span></button>
   <label class="tempo" title="Tempo en negras por minuto. Se aplica a la reproducción y a lo que exportes.">
     <span class="note" aria-hidden="true">♩</span>=<input id="tempo" type="number" min="10" max="400" step="1" inputmode="numeric" aria-label="Tempo, negras por minuto">
   </label>
@@ -771,6 +821,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
 
 <div class="selbar notebar" id="notebar" role="toolbar" aria-label="Escribir notas" hidden>
   <b id="noteInfo"></b>
+  <small id="noteKeys" class="nb-keys">Teclas: C Do · D Re · E Mi · F Fa · G Sol · A La · B Si · F1 atajos</small>
   <button class="tool" data-fig="whole" aria-pressed="false" title="Redonda (7)" aria-label="Redonda"><svg class="i"><use href="#i-f-whole"/></svg></button>
   <button class="tool" data-fig="half" aria-pressed="false" title="Blanca (6)" aria-label="Blanca"><svg class="i"><use href="#i-f-half"/></svg></button>
   <button class="tool" data-fig="quarter" aria-pressed="true" title="Negra (5)" aria-label="Negra"><svg class="i"><use href="#i-f-quarter"/></svg></button>
@@ -795,7 +846,7 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
 
 <section class="mixer" id="mixer" role="dialog" aria-label="Instrumentos" hidden>
   <header><b>Instrumentos</b><small id="mixerCount"></small></header>
-  <p class="mixer-note">El sonido elegido se usa al reproducir y al exportar a MIDI o MusicXML.</p>
+  <p class="mixer-note">S: oír solo esa parte (Mayús+clic suma otra). El volumen es solo para escuchar; el sonido elegido se usa también al exportar a MIDI o MusicXML.</p>
   <div id="mixerList"></div>
   <p class="mixer-note warn" id="soundInfo"></p>
 </section>
@@ -812,6 +863,9 @@ const FORMAT_NAMES = { musicxml: "MusicXML", mxl: "MusicXML comprimido", midi: "
 
 /* ── Avisos ─────────────────────────────────────── */
 let toastTimer;
+/* Letra inglesa de un nombre de nota en solfeo («Re4» → D), la que se teclea */
+const SOLFEO = { Do: "C", Re: "D", Mi: "E", Fa: "F", Sol: "G", La: "A", Si: "B" };
+function letterOf(name) { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec(name || ""); return m ? SOLFEO[m[1]] : ""; }
 function toast(msg, { err = false, detail = "", ms = 3800 } = {}) {
   const t = $("#toast");
   t.className = "toast show" + (err ? " err" : "");
@@ -1246,7 +1300,7 @@ const bars = {
       { label: "Barra al final", sub: () => Object.entries(BAR_STYLES).map(([id, label]) => ({ label, action: () => st.run("barline", { measure: this.sel.m1, style: id }, `Barra ${label.toLowerCase()} al final del compás ${this.grid.measures[this.sel.m1]}`) })) },
       { label: "Repetir estos compases", action: () => st.repeat() },
       { label: "Casilla", sub: () => [...["1", "2", "3", "1, 2"].map(n => ({ label: n.split(", ").map(x => x + ".ª").join(" y "), action: () => st.ending(n) })),
-        { sep: true }, { label: "Quitar la casilla", action: () => st.run("ending_remove", { measure: this.sel.m0 }, "Casilla quitada") }] },
+        { sep: true }, { label: "Quitar la casilla de 1.ª o 2.ª vez", action: () => st.run("ending_remove", { measure: this.sel.m0 }, "Casilla quitada") }] },
       { label: "Cambiar el compás desde aquí…", action: () => dialogs.time() },
       { label: "Cambiar la armadura desde aquí…", action: () => dialogs.keySig() },
       { label: "Cambiar la clave desde aquí…", action: () => dialogs.clef() },
@@ -1349,7 +1403,6 @@ const nt = {
     if (r.error) { toast(r.error, { err: true }); app.setTool("read"); return; }
     if (r.meta) await app.show(r.meta, true);
     this.bar(); this.paintAll();
-    if (!this.sel) toast("Pulsa una nota o un silencio para empezar", { detail: "Letras A-G: escribir (C = Do, D = Re… A = La, B = Si). Números 3 a 7: figura. Flechas: altura y moverse. F1: todos los atajos.", ms: 7000 });
   },
   async end() { sg.endInline(); this.sel = this.cur = this.info = this.to = null; this.range = []; this.paintAll(); this.bar(); await app.relayout(); },
   q(fn) {   // en orden: cada tecla espera a la anterior, porque el cursor depende de ella
@@ -1695,9 +1748,13 @@ const nt = {
     const i = this.info;
     $("#noteInfo").textContent = !this.sel ? "Pulsa una nota o un silencio" : !i ? "" : this.range.length > 1 ?
       `${this.range.length} notas elegidas · ${i.partName || "Parte " + (i.part + 1)}` :
-      `${i.rest ? "Silencio" : i.pitch || "Nota"}${i.figure ? " · " + i.figure : ""}${i.tuplet ? " de tresillo" : ""} · ${i.partName || "Parte " + (i.part + 1)}, compás ${i.number}`;
-    document.querySelectorAll("#notebar [data-fig]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fig === this.fig));
-    $("#noteDot").setAttribute("aria-pressed", !!this.dots);
+      `${i.rest ? "Silencio" : i.pitch ? `${i.pitch} (${letterOf(i.pitch)})` : "Nota"}${i.figure ? " · " + i.figure : ""}${i.tuplet ? " de tresillo" : ""} · ${i.partName || "Parte " + (i.part + 1)}, compás ${i.number}`;
+    $("#noteKeys").hidden = !!this.sel;
+    // con una nota elegida (sin estar escribiendo), la figura y el puntillo marcados son los suyos: pulsar otra la cambia
+    const own = this.sel && this.sel === this.cur && this.range.length <= 1 && i?.type;
+    const fig = own ? i.type : this.fig, dots = own ? i.dots : this.dots;
+    document.querySelectorAll("#notebar [data-fig]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fig === fig));
+    $("#noteDot").setAttribute("aria-pressed", !!dots);
   },
   // --- lo que hace cada tecla ---
   async write(step) {   // una letra (o el 0, silencio) en el cursor, con la figura elegida; el cursor avanza
@@ -2025,16 +2082,17 @@ const pal = {
       { id: "mea", title: "Compases", items: [
         { k: "ins-b", label: "Insertar un compás delante", kbd: "Ctrl+Insert", svg: PI.insBefore, run: need(s => st.insert(s.m0, 1)) },
         { k: "ins-a", label: "Insertar un compás detrás", kbd: "Insert", svg: PI.insAfter, run: need(s => st.insert(s.m1 + 1, 1)) },
-        { k: "del", label: "Borrar estos compases", hint: "en todas las partes", kbd: "Ctrl+Supr", svg: PI.del, off: one, run: need(() => st.deleteSel()) },
         { k: "clear", label: "Vaciar", hint: "dejar en silencio", kbd: "Supr", svg: PI.clear, run: need(() => bars.clear()) },
-        { k: "transp", label: "Transportar…", svg: PI.transpose, run: need(() => dialogs.transpose()) }] },
+        { k: "transp", label: "Transportar…", svg: PI.transpose, run: need(() => dialogs.transpose()) },
+        // lo que borra, aparte, con texto y en rojo al pasar por encima: no se confunde con Vaciar
+        { k: "del", label: "Borrar estos compases", hint: "en todas las partes", kbd: "Ctrl+Supr", text: "Borrar compases", sans: true, span: 5, danger: true, off: one, run: need(() => st.deleteSel()) }] },
       { id: "bar", title: "Barras y repeticiones", items: [
-        ...Object.entries(BAR_STYLES).map(([id, label]) => ({ k: "bl-" + id, label: `Barra ${label.toLowerCase()} al final`, svg: PI.bar[id],
+        ...Object.entries(BAR_STYLES).map(([id, label]) => ({ k: "bl-" + id, label: id === "light-heavy" ? "Barra final" : `Barra ${label.toLowerCase()} al final del compás`, svg: PI.bar[id],
           run: need(s => st.run("barline", { measure: s.m1, style: id }, `Barra ${label.toLowerCase()} al final del compás ${bars.grid.measures[s.m1]}`)) })),
         { k: "rep", label: "Repetir estos compases", hint: "si ya se repiten, se quita", svg: PI.repeat, run: need(() => st.repeat()) },
         { k: "e1", label: "Casilla 1.ª", text: "1.", sans: true, run: need(() => st.ending("1")) },
         { k: "e2", label: "Casilla 2.ª", text: "2.", sans: true, run: need(() => st.ending("2")) },
-        { k: "e-x", label: "Quitar la casilla", text: "Quitar casilla", sans: true, span: 3, run: need(s => st.run("ending_remove", { measure: s.m0 }, "Casilla quitada")) }] },
+        { k: "e-x", label: "Quitar la casilla de 1.ª o 2.ª vez", text: "Quitar casilla", sans: true, span: 3, run: need(s => st.run("ending_remove", { measure: s.m0 }, "Casilla quitada")) }] },
       { id: "sig", title: "Compás, armadura y clave", items: [
         { k: "time", label: "Cambiar el compás desde aquí…", html: '<span class="frac"><b>3</b><b>4</b></span>', run: need(() => dialogs.time()) },
         { k: "key", label: "Cambiar la armadura desde aquí…", gl: GL.sharp, fallback: "♯", scale: .04, run: need(() => dialogs.keySig()) },
@@ -2065,7 +2123,7 @@ const pal = {
       body.innerHTML = secs.map(s => `<details class="pal-sec" data-sec="${s.id}"${this.closed.has(tool + s.id) ? "" : " open"}>` +
         `<summary>${esc(s.title)}<svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></summary>` +
         `<div class="pal-grid" role="group" aria-label="${esc(s.title)}">` + s.items.map(it => `<button class="pal-b" type="button" data-k="${esc(it.k)}"` +
-          `${it.span > 1 ? ` style="grid-column:span ${it.span}"` : ""}${it.drag ? ' draggable="true"' : ""}>${this.icon(it)}</button>`).join("") +
+          `${it.span > 1 ? ` style="grid-column:span ${it.span}"` : ""}${it.danger ? ' data-danger=""' : ""}${it.drag ? ' draggable="true"' : ""}>${this.icon(it)}</button>`).join("") +
         "</div></details>").join("");
     }
     for (const b of body.querySelectorAll(".pal-b")) {
@@ -2165,12 +2223,20 @@ const audio = {
     this.seq.pause();
   },
   mute(channel, on) { if (this.mode === "soundfont") this.synth.midiChannels[channel - 1]?.setSystemParameter("isMuted", on); },
+  // Volumen de un canal (0…1) con el controlador de expresión (CC 11), bloqueado para que el archivo no lo cambie
+  volume(channel, v) {
+    if (this.mode !== "soundfont") return;
+    const c = this.synth.midiChannels[channel - 1]; if (!c) return;
+    c.lockController(11, false); this.synth.controllerChange(channel - 1, 11, Math.round(Math.max(0, Math.min(1, v)) * 127)); c.lockController(11, true);
+  },
 };
 
 /* ── Reproductor ─────────────────────────────────── */
 const player = {
   ev: null, pos: 0, playing: false, t0: 0, p0: 0, next: 0, timer: null, raf: 0, sounding: new Map(), lastMeasure: -1,
   muted: new Set(),           // ids de parte silenciadas (se conservan al cambiar tempo o instrumento)
+  solo: new Set(),            // ids de parte en solo: si hay alguna, solo suenan esas
+  vol: new Map(),             // id de parte → volumen 0…1 (sin entrada: 1)
   async load(ev, parts = []) {
     this.stop(true); this.ev = ev; this.pos = 0; this.lastMeasure = -1; this.parts = parts;
     this.layout();
@@ -2181,24 +2247,44 @@ const player = {
     this.applyMutes();
     $("#soundInfo").textContent = audio.mode === "soundfont" ? "" : "Sonido básico: el motor de instrumentos no pudo arrancar";
   },
-  // Con más de 15 partes, las del mismo sonido comparten canal: se silencian juntas
+  // Con más de 15 partes, las del mismo sonido comparten canal: se silencian juntas (y comparten volumen)
+  silent(id) { return this.muted.has(id) || (this.solo.size > 0 && !this.solo.has(id)); },
   applyMutes() {
-    const ch = new Map();
-    for (const p of this.parts || []) ch.set(p.channel, (ch.get(p.channel) || false) || this.muted.has(p.id));
+    const ch = new Map(), vol = new Map();
+    for (const p of this.parts || []) {
+      ch.set(p.channel, (ch.get(p.channel) ?? true) && this.silent(p.id));     // el canal calla si callan todas sus partes
+      vol.set(p.channel, Math.max(vol.get(p.channel) ?? 0, this.vol.get(p.id) ?? 1));
+    }
     for (const [c, on] of ch) audio.mute(c, on);
+    for (const [c, v] of vol) audio.volume(c, v);
   },
-  sameChannel(id) { const p = (this.parts || []).find(x => x.id === id); return p ? this.parts.filter(x => x.channel === p.channel && p.channel !== 10).map(x => x.id) : [id]; },
+  // partes que comparten canal (también la percusión, toda en el 10): se silencian, ponen en solo y suben juntas
+  sameChannel(id) { const p = (this.parts || []).find(x => x.id === id); return p ? this.parts.filter(x => x.channel === p.channel).map(x => x.id) : [id]; },
   layout() {
     const ev = this.ev, ruler = $("#ruler"); ruler.querySelectorAll(".tick").forEach(t => t.remove());
     const W = ruler.clientWidth || 600, dur = ev.duration || 1;
+    // etiquetas con el número impreso, en pasos redondos (1, 2, 5, 10, 20, 50…) según el sitio que haya
+    const per = W / Math.max(1, ev.measures.length), digits = String(this.printedCount()).length;
+    const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(k => k * per >= 14 + 7 * digits) || 1000;
     let lastLabelX = -99;
     ev.measures.forEach((m, i) => {
-      const x = m.t / dur * W, tick = document.createElement("div");
+      const x = m.t / dur * W, tick = document.createElement("div"), n = parseInt(m.n ?? i + 1, 10);
       tick.className = "tick"; tick.style.left = `${m.t / dur * 100}%`;
-      if (x - lastLabelX > 26) { tick.classList.add("labelled"); tick.innerHTML = `<span>${i + 1}</span>`; lastLabelX = x; }
+      const round = i === 0 || (Number.isFinite(n) && n % step === 0);
+      if (round && x - lastLabelX >= 12 + 7 * digits && x <= W - 7 * digits - 6) {
+        tick.classList.add("labelled"); tick.innerHTML = `<span>${esc(m.n || String(i + 1))}</span>`; lastLabelX = x;
+      }
       ruler.append(tick);
     });
   },
+  /* Número de compás como en el papel: el impreso, y «2.ª vez» si suena repetido. */
+  label(i) {
+    const m = this.ev?.measures[i]; if (!m) return String(i + 1);
+    return `${m.n || i + 1}${m.vez > 1 ? ` (${m.vez}.ª vez)` : ""}`;
+  },
+  printedCount() { const ms = this.ev?.measures || []; return ms.filter(m => (m.vez ?? 1) === 1).length || ms.length; },
+  /* Primera vez que suena el compás con ese número impreso (o null). */
+  findPrinted(n) { return (this.ev?.measures || []).findIndex(m => String(m.n) === String(n).trim()); },
   now() {
     if (!this.playing) return this.pos;
     return audio.mode === "soundfont" ? audio.seq.currentTime * 1000 : this.p0 + (audio.ctx.currentTime - this.t0) * 1000;
@@ -2251,7 +2337,7 @@ const player = {
     const dur = this.ev.duration || 1, pct = Math.min(100, t / dur * 100), m = this.measureAt(t);
     $("#head").style.left = pct + "%"; $("#played").style.width = pct + "%";
     $("#clockNow").textContent = fmtTime(t);
-    $("#clockInfo").textContent = `compás ${m + 1} de ${this.ev.measures.length} · ${fmtTime(dur)}`;
+    $("#clockInfo").textContent = `compás ${this.label(m)} de ${this.printedCount()} · ${fmtTime(dur)}`;
     $("#ruler").setAttribute("aria-valuenow", Math.round(t));
   },
   async follow(force = false) {
@@ -2278,19 +2364,35 @@ const player = {
 };
 
 /* ── Mezclador: instrumento y silencio de cada parte ─ */
+/* Nombre de parte → sonido GM que le corresponde (solo para sugerir; el usuario decide) */
+const SOUND_HINTS = [[/violoncell|cello|chelo/, 42], [/contrabaj|double bass|contrabass/, 43], [/viola\b|viola$/, 41], [/viol[ií]n|violin/, 40],
+  [/flaut[ií]n|piccolo/, 72], [/flaut|flute/, 73], [/oboe/, 68], [/fagot|bassoon/, 70], [/requinto|clarinet/, 71], [/saxo|sax/, 65],
+  [/tromp[ae]|horn/, 60], [/trompet|trumpet|fliscorn|flugel/, 56], [/tromb[oó]n|trombone/, 57], [/bombardino|euphonium|tuba/, 58]];
+const SOUND_FAMILY = (a, b) => Math.floor(a / 8) === Math.floor(b / 8);   // misma familia GM (no se corrige)
 const mixer = {
   sounds: [],
   render(parts) {
     const box = $("#mixerList"); if (!box) return;
     const SRC = { archivo: "indicado en el archivo", nombre: "deducido del nombre", elegido: "elegido por ti", "por defecto": "sin pistas: piano" };
     const groups = [...new Set(this.sounds.map(s => s.group))];
+    // Sonido que contradice el nombre (cuerdas con piano por venir así en el archivo): se sugiere el del nombre
+    const hint = p => {
+      if (p.source === "elegido") return null;
+      const n = (p.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const want = SOUND_HINTS.find(([re]) => re.test(n)); if (!want) return null;
+      const s = this.sounds.find(x => x.program === want[1]);
+      return s && s.program !== p.program && !SOUND_FAMILY(p.program, want[1]) ? s : null;
+    };
     const options = sel => groups.map(g => `<optgroup label="${g}">${this.sounds.filter(s => s.group === g)
       .map(s => `<option value="${s.program}"${s.program === sel ? " selected" : ""}>${s.label}</option>`).join("")}</optgroup>`).join("");
+    const pct = id => Math.round((player.vol.get(id) ?? 1) * 100);
     box.innerHTML = parts.map(p => `
-      <div class="mix-row" data-part="${p.id}">
-        <button class="mute" aria-pressed="${player.muted.has(p.id)}" title="Silenciar ${p.name}" aria-label="Silenciar ${p.name}"><svg class="i"><use href="#i-${player.muted.has(p.id) ? "muted" : "speaker"}"/></svg></button>
-        <div class="mix-name"><b></b><small>${SRC[p.source] || ""}</small></div>
-        <select aria-label="Sonido de ${p.name}">${options(p.program)}</select>
+      <div class="mix-row${player.silent(p.id) ? " off" : ""}" data-part="${esc(p.id)}">
+        <button class="mute" aria-pressed="${player.muted.has(p.id)}" title="Silenciar" aria-label="Silenciar ${esc(p.name)}"><svg class="i"><use href="#i-${player.muted.has(p.id) ? "muted" : "speaker"}"/></svg></button>
+        <button class="solo" aria-pressed="${player.solo.has(p.id)}" title="Solo: oír solo esta parte (Mayús+clic: añadir otra)" aria-label="Solo ${esc(p.name)}">S</button>
+        <div class="mix-name"><b></b><small>${SRC[p.source] || ""}${hint(p) ? ` · <button class="suggest" data-program="${hint(p).program}">¿${esc(hint(p).label)}?</button>` : ""}</small></div>
+        <input type="range" class="vol" min="0" max="100" step="5" value="${pct(p.id)}" aria-label="Volumen de ${esc(p.name)}" title="Volumen: ${pct(p.id)} %">
+        <select aria-label="Sonido de ${esc(p.name)}">${options(p.program)}</select>
       </div>`).join("");
     box.querySelectorAll(".mix-row").forEach((row, i) => row.querySelector("b").textContent = parts[i].name);
     $("#btnMixer").disabled = !parts.length;
@@ -2303,6 +2405,7 @@ const mixer = {
    Teclado: ↑ ↓ Inicio Fin para moverse, Intro/Espacio para elegir, → abre submenú (o el menú siguiente
    en la barra), ← lo cierra (o va al anterior), Esc cierra un nivel, Tab cierra todo. */
 const ICON = id => `<svg class="i"><use href="#i-${id}"/></svg>`;
+const a0 = el => el.getBoundingClientRect().top;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const menu = {
@@ -2323,13 +2426,14 @@ const menu = {
     const nodes = [];
     items.forEach(it => {
       if (it.sep) { el.append(document.createElement("hr")); return; }
+      if (it.head) { const h = document.createElement("div"); h.className = "m-head"; h.setAttribute("role", "presentation"); h.textContent = it.head; el.append(h); return; }
       const b = document.createElement("button");
       b.type = "button"; b.tabIndex = -1;
       b.setAttribute("role", it.checked !== undefined ? "menuitemcheckbox" : "menuitem");
       if (it.checked !== undefined) b.setAttribute("aria-checked", !!it.checked);
       if (it.disabled) b.setAttribute("aria-disabled", "true");
       if (it.sub) b.setAttribute("aria-haspopup", "menu");
-      b.innerHTML = `<span class="chk">${it.checked ? ICON("check") : ""}</span><span class="lbl-main">${esc(it.label)}${it.hint ? `<small>${esc(it.hint)}</small>` : ""}</span><kbd>${esc(it.kbd || "")}</kbd><span class="arr">${it.sub ? ICON("right") : ""}</span>`;
+      b.innerHTML = `<span class="chk">${it.checked ? ICON("check") : ""}</span><span class="lbl-main">${esc(it.label)}${it.hint ? `<small>${esc(it.hint)}</small>` : ""}${it.desc ? `<span class="desc">${esc(it.desc)}</span>` : ""}</span><kbd>${esc(it.kbd || "")}</kbd><span class="arr">${it.sub ? ICON("right") : ""}</span>`;
       if (it.title) b.title = it.title;
       b._item = it; nodes.push(b); el.append(b);
     });
@@ -2346,7 +2450,11 @@ const menu = {
       }
     }
     el.style.left = Math.max(4, Math.min(left, vw - r.width - 4)) + "px";
-    el.style.top = Math.max(4, Math.min(top, vh - r.height - 4)) + "px";
+    // Nunca más alto que la ventana ni tapando la barra de menús: si no cabe, se acorta y se desplaza por dentro
+    const below = level === 0 && anchor?.closest(".top") && top > a0(anchor);
+    top = Math.max(below ? top : 4, Math.min(top, vh - r.height - 4));
+    if (top + r.height > vh - 4) { el.style.maxHeight = vh - 4 - top + "px"; el.style.overflowY = "auto"; }
+    el.style.top = top + "px";
     const entry = { el, nodes, level };
     this.stack.push(entry);
     el.addEventListener("keydown", e => this.key(e, entry));
@@ -2402,7 +2510,7 @@ const menu = {
 
 /* Barra de menús */
 const bar = {
-  keys: ["archivo", "editar", "ver", "reproduccion", "ayuda"],
+  keys: ["archivo", "editar", "partitura", "ver", "reproduccion", "ayuda"],
   open(key, focus = true) {
     const btn = document.querySelector(`.menubar > [data-menu="${key}"]`);
     menu.closeAll(); menu.opener = btn; menu.barKey = key;
@@ -2442,28 +2550,35 @@ const menus = {
     { label: "Formas", sub: () => [...SHAPE_ITEMS()], disabled: !app.doc },
     T("text", "Texto", "T"), T("eraser", "Goma", "E"),
     { sep: true },
+    { label: "Color", sub: () => COLORS.map(c => ({ label: c.l, checked: ink.color === c.v, action: () => setColor(c.v) })) },
     { label: "Grosor", sub: () => THICK.map(t => ({ label: t.l, checked: ink.thick === t.v, action: () => sizes.setThick(t.v) })) },
     { label: "Tamaño del texto", sub: () => TEXT_SIZES.map(t => ({ label: t.l, checked: ink.textSize === t.v, action: () => sizes.setText(t.v) })) },
     { label: "Rellenar rectángulos y elipses", checked: ink.fill, action: () => sizes.setFill(!ink.fill) },
     { sep: true },
     { label: "Borrar las anotaciones de esta página", action: () => app.clearPage(app.currentPage()), disabled: !app.doc },
     { label: "Quitar las marcas de revisión", hint: "notas en naranja/rojo", action: () => app.clearReviewMarks(), disabled: !app.doc?.reviewMarks },
-    { sep: true },
-    T("notes", "Escribir notas", "N"), T("bars", "Seleccionar compases", "S"),
-    ...(app.tool === "bars" && bars.sel ? bars.items() : []),
-    ...(app.tool === "notes" && nt.sel ? [{ label: "Signos", sub: () => sg.items() }] : []),
-    { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: app.doc?.kind !== "score" },
-    { label: "Transportar…", action: () => dialogs.transpose(), disabled: app.doc?.kind !== "score" },
-    { sep: true },
-    { label: "Compases", disabled: app.doc?.kind !== "score", sub: () => [
-      { label: "Insertar compases…", action: () => dialogs.insertMeasures() },
-      { label: "Borrar compases…", action: () => dialogs.deleteMeasures() },
-      { label: "Anacrusa…", action: () => dialogs.pickup() }] },
-    { label: "Cambiar el compás…", action: () => dialogs.time(), disabled: app.doc?.kind !== "score" },
-    { label: "Cambiar la armadura…", action: () => dialogs.keySig(), disabled: app.doc?.kind !== "score" },
-    { label: "Cambiar la clave…", action: () => dialogs.clef(), disabled: app.doc?.kind !== "score" },
-    { label: "Partes e instrumentos…", action: () => dialogs.parts(), disabled: app.doc?.kind !== "score" },
   ],
+  /* Cambiar la partitura en sí (notas, compases, partes); Editar queda para anotar encima */
+  partitura: () => {
+    const no = app.doc?.kind !== "score";
+    return [
+      T("notes", "Escribir notas", "N"), T("bars", "Seleccionar compases", "S"),
+      ...(app.tool === "bars" && bars.sel ? [{ sep: true }, ...bars.items()] : []),
+      ...(app.tool === "notes" && nt.sel ? [{ label: "Signos", sub: () => sg.items() }] : []),
+      { sep: true },
+      { label: "Compases", disabled: no, sub: () => [
+        { label: "Insertar compases…", action: () => dialogs.insertMeasures() },
+        { label: "Borrar compases…", action: () => dialogs.deleteMeasures() },
+        { label: "Anacrusa…", action: () => dialogs.pickup() }] },
+      { label: "Cambiar el compás…", action: () => dialogs.time(), disabled: no },
+      { label: "Cambiar la armadura…", action: () => dialogs.keySig(), disabled: no },
+      { label: "Cambiar la clave…", action: () => dialogs.clef(), disabled: no },
+      { sep: true },
+      { label: "Transportar…", action: () => dialogs.transpose(), disabled: no },
+      { label: "Intercambiar compases entre partes…", action: () => dialogs.swapMeasures(), disabled: no },
+      { label: "Partes e instrumentos…", action: () => dialogs.parts(), disabled: no },
+    ];
+  },
   ver: () => [
     { label: "Acercar", kbd: "Ctrl++", action: () => app.zoom(+0.15), disabled: !app.doc },
     { label: "Alejar", kbd: "Ctrl+−", action: () => app.zoom(-0.15), disabled: !app.doc },
@@ -2471,8 +2586,8 @@ const menus = {
     { sep: true },
     { label: "Páginas", sub: () => Object.entries(theme.VIEWS).map(([id, label]) => ({ label, hint: VIEW_HINTS[id], checked: theme.view === id, action: () => app.setView(id) })) },
     { label: "Paleta", hint: "al escribir notas y elegir compases", checked: theme.palette !== false, action: () => theme.set({ palette: theme.palette === false }) },
-    { label: "Ocultar pentagramas en silencio", hint: "partitura condensada", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
-    { label: "Estilo", sub: () => Object.entries(theme.STYLES).map(([id, label]) => ({ label, checked: theme.style === id, action: () => theme.set({ style: id }) })) },
+    { label: "Ocultar pentagramas en silencio", hint: "condensada", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
+    { label: "Estilo", sub: () => Object.entries(theme.STYLES).map(([id, label]) => ({ label, hint: STYLE_HINTS[id], checked: theme.style === id, action: () => theme.set({ style: id }) })) },
     { label: "Tema", sub: themeItems },
     ...(theme.canSeeThrough ? [{ label: "Ventana translúcida", hint: theme.style === "cristal" ? "" : "con el estilo Cristal", checked: theme.seeThrough, action: () => theme.set({ translucent: !theme.translucent }), disabled: theme.style !== "cristal" || theme.shown === "contraste" }] : []),
     { label: "Oscurecer también la partitura", hint: theme.isDark ? "" : "con tema oscuro", checked: theme.darkScore && theme.isDark, action: () => theme.set({ darkScore: !theme.darkScore }), disabled: !theme.isDark },
@@ -2486,6 +2601,7 @@ const menus = {
       { label: "Volver al principio", kbd: "Inicio", action: () => player.seek(0), disabled: !ok },
       { label: "Compás siguiente", kbd: "→", action: () => app.stepMeasure(1), disabled: !ok },
       { label: "Compás anterior", kbd: "←", action: () => app.stepMeasure(-1), disabled: !ok },
+      { label: "Ir al compás…", kbd: "Ctrl+G", action: () => dialogs.goTo(), disabled: !ok },
       { sep: true },
       { label: "Instrumentos…", action: () => toggleMixer(true), disabled: !ok },
       { label: "Cambiar el tempo…", action: () => { $("#tempo")?.focus(); $("#tempo")?.select(); }, disabled: !ok },
@@ -2522,6 +2638,7 @@ function ago(ts) {
 }
 
 /* ── Selector de grosor y tamaño ────────────────── */
+const COLORS = [{ v: "#3B3B3B", l: "Grafito" }, { v: "#C8323C", l: "Lápiz rojo" }, { v: "#2F6DB5", l: "Lápiz azul" }, { v: "#2E8B57", l: "Verde" }];
 const sizes = {
   pop: null,
   setThick(v) { ink.thick = v; this.sync(); },
@@ -2529,32 +2646,34 @@ const sizes = {
   setFill(v) { ink.fill = v; this.sync(); },
   step(d) { const i = THICK.findIndex(t => t.v === ink.thick); this.setThick(THICK[Math.max(0, Math.min(THICK.length - 1, (i < 0 ? 1 : i) + d))].v); toast(`Grosor: ${THICK.find(t => t.v === ink.thick).l}`, { ms: 1200 }); },
   sync() {
-    const dot = $("#btnSize .size-dot"), px = Math.max(4, Math.min(16, ink.thick * 0.9 + 2));
-    dot.style.width = dot.style.height = px + "px"; dot.style.background = ink.color;
+    document.querySelectorAll(".swatch").forEach(s => { const on = s.dataset.color === ink.color; s.setAttribute("aria-checked", on); s.tabIndex = on ? 0 : -1; });
     gallery.sync(); curs.key = null;
     if (!this.pop) return;
+    this.pop.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-checked", b.dataset.color === ink.color));
     this.pop.querySelectorAll("[data-thick]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.thick === ink.thick));
     this.pop.querySelectorAll("[data-text]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.text === ink.textSize));
     this.pop.querySelector("#rngThick").value = ink.thick; this.pop.querySelector("#valThick").textContent = ink.thick;
-    this.pop.querySelector("#chkFill").checked = ink.fill;
   },
   toggle() {
     if (this.pop) return this.close();
     gallery.close();
     const p = document.createElement("div"); p.className = "pop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Grosor y tamaño");
     p.innerHTML = `
+      <h3>Color</h3>
+      <div class="chips" role="radiogroup" aria-label="Color">${COLORS.map(c => `<button class="chip" role="radio" data-color="${c.v}" title="${c.l}" aria-label="${c.l}"><span class="size-dot" style="width:16px;height:16px;background:${c.v}"></span></button>`).join("")}</div>
       <h3>Grosor del trazo <span class="val" id="valThick"></span></h3>
       <div class="chips">${THICK.map(t => `<button class="chip" data-thick="${t.v}" title="${t.l}" aria-label="${t.l}"><span class="size-dot" style="width:${t.v * .9 + 2}px;height:${t.v * .9 + 2}px"></span></button>`).join("")}</div>
       <input type="range" id="rngThick" min="1" max="30" step="1" aria-label="Grosor exacto">
       <h3>Tamaño del texto</h3>
-      <div class="chips">${TEXT_SIZES.map(t => `<button class="chip" data-text="${t.v}" title="${t.l}" aria-label="${t.l}" style="font-size:${10 + t.v / 6}px;font-style:italic">Aa</button>`).join("")}</div>
-      <label class="check"><input type="checkbox" id="chkFill"> Rellenar rectángulos y elipses</label>`;
+      <div class="chips">${TEXT_SIZES.map(t => `<button class="chip" data-text="${t.v}" title="${t.l}" aria-label="${t.l}" style="font-size:${10 + t.v / 6}px;font-style:italic">Aa</button>`).join("")}</div>`;
     document.body.append(p);
     const a = $("#btnSize").getBoundingClientRect();
     p.style.left = Math.min(a.left, innerWidth - 300) + "px"; p.style.top = $(".top").getBoundingClientRect().bottom + 6 + "px";
-    p.addEventListener("click", e => { const b = e.target.closest("[data-thick],[data-text]"); if (!b) return; b.dataset.thick ? this.setThick(+b.dataset.thick) : this.setText(+b.dataset.text); });
+    p.addEventListener("click", e => {
+      const b = e.target.closest("[data-thick],[data-text],[data-color]"); if (!b) return;
+      if (b.dataset.color) setColor(b.dataset.color); else if (b.dataset.thick) this.setThick(+b.dataset.thick); else this.setText(+b.dataset.text);
+    });
     p.querySelector("#rngThick").oninput = e => this.setThick(+e.target.value);
-    p.querySelector("#chkFill").onchange = e => this.setFill(e.target.checked);
     p.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); this.close(); $("#btnSize").focus(); } });
     this.pop = p; $("#btnSize").setAttribute("aria-expanded", "true"); this.sync();
     p.querySelector("[aria-pressed=true]")?.focus();
@@ -2668,20 +2787,22 @@ const dialogs = {
       d.showModal(); d.querySelector(".solid")?.focus();
     });
   },
-  info(title, html, wide = false) {
+  info(title, html, wide = false, focus = null) {
     const d = document.createElement("dialog"); d.className = "dlg" + (wide ? " wide" : "");
     d.innerHTML = `<h2>${esc(title)}</h2>${html}<footer><button class="btn solid" data-close>Cerrar</button></footer>`;
     document.body.append(d);
     d.querySelector("[data-close]").onclick = () => d.close();
     d.addEventListener("close", () => d.remove());
-    d.showModal(); d.querySelector("[data-close]").focus();
+    d.showModal();
+    (focus && d.querySelector(focus) || d.querySelector("[data-close]")).focus({ preventScroll: !!focus });
+    return d;
   },
   async swapMeasures(prev = null) {
     const o = await app.api.score_outline();
     if (o.error) return toast(o.error, { err: true });
     if (o.parts.length < 2) return toast("La partitura solo tiene una parte", { err: true });
     const nums = o.measures.filter(n => n !== "");
-    const cur = (player.ev ? o.measures[player.measureAt(player.now())] : null) ?? nums[0];
+    const cur = (player.ev ? player.ev.measures[player.measureAt(player.now())]?.n : null) ?? nums[0];
     const p = prev || { a: o.parts[0].id, b: o.parts[1].id, from: nums.includes(cur) ? cur : nums[0], to: nums.includes(cur) ? cur : nums[0] };
     const sel = (id, v) => `<select id="${id}">${o.parts.map(x => `<option value="${esc(x.id)}"${x.id === v ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
     const num = (id, v) => `<select id="${id}">${nums.map(n => `<option${n === v ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
@@ -2798,6 +2919,53 @@ const dialogs = {
     const r = await st.run("time", v);
     if (r) toast(`Compás ${v.beats.includes("/") ? v.beats : v.beats + "/" + v.beatType} desde el compás ${i.measures[v.measure]}`, { detail: "Las notas se han repartido de nuevo. Ctrl+Z para deshacerlo." });
   },
+  /* Particellas: cada parte en su PDF (F11) */
+  async particellas() {
+    const info = await app.api.parts_for_export();
+    if (info.error) return toast(info.error, { err: true });
+    const d = document.createElement("dialog"); d.className = "dlg";
+    d.innerHTML = `<h2>Particellas</h2>
+      <p>Cada parte en su PDF, con el tempo, las letras de ensayo y los saltos. Se guardan como «${esc(info.name)} - Parte.pdf».</p>
+      <div class="pt-tools"><button class="btn" data-all="1">Todas</button><button class="btn" data-all="0">Ninguna</button><small class="pt-count"></small></div>
+      <div class="pt-list">${info.parts.map((n, i) => `<label><input type="checkbox" value="${i}" checked> ${esc(n)}</label>`).join("")}</div>
+      <footer><button class="btn" data-id="cancel">Cancelar</button><button class="btn solid" data-id="ok">Elegir carpeta y exportar…</button></footer>`;
+    document.body.append(d);
+    const boxes = [...d.querySelectorAll(".pt-list input")], ok = $("[data-id=ok]", d);
+    const count = () => { const n = boxes.filter(b => b.checked).length; $(".pt-count", d).textContent = `${n} de ${boxes.length}`; ok.disabled = !n; };
+    d.addEventListener("change", count); count();
+    d.addEventListener("click", e => {
+      const a = e.target.closest("[data-all]"); if (a) { boxes.forEach(b => b.checked = a.dataset.all === "1"); count(); return; }
+      const b = e.target.closest("[data-id]"); if (b) d.close(b.dataset.id);
+    });
+    const chosen = await new Promise(res => { d.addEventListener("close", () => { res(d.returnValue === "ok" ? boxes.filter(b => b.checked).map(b => +b.value) : null); d.remove(); }); d.showModal(); boxes[0]?.focus(); });
+    if (!chosen) return;
+    const f = await app.api.choose_folder(info.folder); if (f.cancelled) return;
+    const done = [], failed = [];
+    for (const [k, i] of chosen.entries()) {
+      toast(`Exportando particellas: ${k + 1} de ${chosen.length}`, { detail: info.parts[i], ms: 120000 });
+      const r = await app.api.export_part(i, f.path);
+      r.error ? failed.push(`${info.parts[i]}: ${r.error}`) : done.push(r.path);
+    }
+    if (failed.length) return toast(`${done.length} particellas exportadas; ${failed.length} con error`, { err: true, detail: failed.join(" · ") });
+    toast(`${done.length} ${done.length === 1 ? "particella exportada" : "particellas exportadas"}`, { detail: f.path, ms: 6000 });
+  },
+  /* Ir a un compás por su número impreso o a una letra de ensayo (F27). */
+  async goTo() {
+    if (app.doc?.kind !== "score" || !player.ev) return;
+    const ms = player.ev.measures, rehs = [...new Set(ms.map(m => m.reh).filter(Boolean))];
+    const cur = ms[player.measureAt(player.now())];
+    const v = await this.form({ title: "Ir al compás", ok: "Ir",
+      body: `<label for="goN">Compás${rehs.length ? " o letra" : ""}</label><input id="goN" type="text" list="goList" autocomplete="off" value="${esc(cur?.n || "")}" placeholder="${rehs.length ? `45, ${esc(rehs[0])}…` : "45"}">
+        <datalist id="goList">${rehs.map(r => `<option value="${esc(r)}">`).join("")}</datalist>`,
+      note: `Del ${esc(ms[0]?.n || "1")} al ${esc(ms[ms.length - 1]?.n || ms.length)}, con los números de la partitura impresa.`,
+      setup: d => setTimeout(() => $("#goN", d).select()),
+      read: d => $("#goN", d).value.trim() });
+    if (!v) return;
+    let i = ms.findIndex(m => m.reh && m.reh.toLowerCase() === v.toLowerCase());
+    if (i < 0) i = player.findPrinted(v);
+    if (i < 0) return toast(`No hay ningún compás ${/^\d/.test(v) ? "" : "ni letra "}«${v}» en esta obra`, { err: true, ms: 3000 });
+    player.seek(ms[i].t);
+  },
   async tempo(measure = null) {   // en la nota elegida o, desde la herramienta de compases, al principio del compás
     const fromBars = measure != null;
     if (!fromBars && !nt.sel) return toast("Elige antes una nota con el ratón", { ms: 2500 });
@@ -2892,7 +3060,7 @@ const dialogs = {
           <select id="paAt" aria-label="Dónde">${opt(0, i.parts.length, "Arriba del todo")}${i.parts.map((p, k) => opt(k + 1, i.parts.length, `Debajo de ${p.name}`)).join("")}</select>
           <button class="btn" data-a="add">Añadir</button></div></div>
         <p class="g-note">Cada cambio se deshace con Ctrl+Z, después de cerrar.</p>
-        <footer><button class="btn solid" data-a="close">Cerrar</button></footer>`;
+        <footer><button class="btn" data-a="close">Listo</button></footer>`;
     };
     const act = async (a, k, val) => {
       const nm = i.parts[k]?.name;
@@ -2914,14 +3082,17 @@ const dialogs = {
   async newScore() {   // partitura nueva: plantilla y asistente (etapa 4 de la 2.0)
     const data = await app.api.score_templates();
     if (data.error) return toast(data.error, { err: true });
-    const T = data.templates, I = data.instruments, byKey = Object.fromEntries(I.map(x => [x.key, x]));
+    // la banda y la charanga, primero (es para lo que más se usa); el resto, en su orden
+    const FIRST = ["banda", "charanga"];
+    const T = [...FIRST.map(id => data.templates.find(t => t.id === id)).filter(Boolean), ...data.templates.filter(t => !FIRST.includes(t.id))];
+    const I = data.instruments, byKey = Object.fromEntries(I.map(x => [x.key, x]));
     const groups = [...new Set(I.map(x => x.group))];
     const insts = groups.map(g => `<optgroup label="${esc(g)}">${I.filter(x => x.group === g).map(x => opt(x.key, "flauta", x.name)).join("")}</optgroup>`).join("");
     const TIMES = ["4/4", "3/4", "2/4", "2/2", "6/8", "9/8", "12/8", "3/8", "5/4", "7/8", "C", "C|"];
     const PICKUPS = [["", "Sin anacrusa"], ["1/2", "Una corchea"], ["1", "Una negra"], ["3/2", "Una negra con puntillo"], ["2", "Dos negras"], ["3", "Tres negras"]];
     const WORDS = ["Largo", "Lento", "Adagio", "Andante", "Moderato", "Allegretto", "Allegro", "Vivace", "Presto", "Tempo de pasodoble", "Tempo de marcha"];
     const keys = mode => KEYS.map(([f]) => opt(`${f},${mode}`, "0,major", keyName(f, mode))).join("");
-    let tpl = T.find(t => t.id === "piano") || T[0], parts = [];
+    let tpl = T.find(t => t.id === data.last) || T[0], parts = [];
     const pick = t => { tpl = t; parts = t.parts.map(p => ({ ...p })); };
     pick(tpl);
     const d = document.createElement("dialog"); d.className = "dlg wide newscore"; d.setAttribute("aria-labelledby", "nsH");
@@ -2932,8 +3103,7 @@ const dialogs = {
           <div class="form">
             <label for="nsTitle">Título</label><input id="nsTitle" type="text" placeholder="Sin título" maxlength="200">
             <label for="nsComp">Compositor</label><input id="nsComp" type="text" maxlength="200">
-          </div>
-          <div class="form">
+            <span class="ns-gap"></span><span class="ns-gap"></span>
             <label for="nsKey">Tonalidad</label><select id="nsKey"><optgroup label="Mayores">${keys("major")}</optgroup><optgroup label="Menores">${keys("minor")}</optgroup></select>
             <label for="nsTime">Compás</label><div class="row"><input id="nsTime" type="text" size="7" value="4/4" list="nsTimes" aria-describedby="nsTimeHelp"><datalist id="nsTimes">${TIMES.map(x => `<option value="${x}">`).join("")}</datalist><small id="nsTimeHelp">También C, C|, 3+2/8 o 6/8+3/4</small></div>
             <label for="nsPick">Anacrusa</label><select id="nsPick">${PICKUPS.map(([v, l]) => opt(v, "", l)).join("")}</select>
@@ -2945,7 +3115,7 @@ const dialogs = {
           <div class="row ns-add"><select id="nsAddI" aria-label="Instrumento para añadir">${insts}</select><button type="button" class="btn" data-a="add">Añadir</button></div>
         </div>
       </div>
-      <p class="g-note">Las partes salen con su clave, su transporte y la armadura que les toca. Todo se puede cambiar después (Editar → Partes e instrumentos, compás, armadura…).</p>
+      <p class="g-note">Las partes salen con su clave, su transporte y la armadura que les toca. Todo se puede cambiar después (menú Partitura: partes e instrumentos, compás, armadura…).</p>
       <footer><button class="btn" data-a="cancel">Cancelar</button><button class="btn solid" data-a="ok">Crear</button></footer>`;
     const shown = () => {   // como saldrán: los repetidos sin nombre propio, numerados
       const plain = parts.filter(p => p.name == null).map(p => p.key), seen = {};
@@ -2985,6 +3155,7 @@ const dialogs = {
       tempo: +$("#nsBpm", d).value || null, tempo_text: $("#nsWords", d).value.trim() };
     d.remove();
     if (!ok) return;
+    app.api.save_settings({ newTemplate: tpl.id });
     if (app.doc && !(await app.confirmLeave("crear una partitura nueva"))) return;
     app.busy("Creando la partitura…");
     const meta = await app.api.new_score(spec);
@@ -2993,10 +3164,14 @@ const dialogs = {
     app.setTool("notes");   // su aviso explica cómo empezar a escribir
   },
   shortcuts() {
-    const rows = r => `<table>${r.map(([k, v]) => `<tr><td>${k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</td><td>${v}</td></tr>`).join("")}</table>`;
-    this.info("Atajos de teclado", `<div class="cols">${rows([
+    // teclas separadas por espacios; las filas de ratón (texto) van sin <kbd>
+    const keys = k => /[a-záéíóúñ]{3,}/.test(k.replace(/Mayús|Ctrl|Alt|Supr|Insert|Esc|Espacio/g, "")) ? `<span class="how">${k}</span>`
+      : k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ");
+    const rows = r => `<table>${r.map(([k, v]) => `<tr><td>${keys(k)}</td><td>${v}</td></tr>`).join("")}</table>`;
+    const d = this.info("Atajos de teclado", `<input type="search" class="sc-find" placeholder="Buscar: tresillo, zoom, ligadura…" aria-label="Buscar un atajo">
+      <p class="sc-none" hidden>Ningún atajo coincide.</p><div class="cols">${rows([
       ["Ctrl+N", "Partitura nueva"], ["Ctrl+O", "Abrir"], ["Ctrl+S", "Guardar"], ["Ctrl+Mayús+S", "Guardar como"], ["Ctrl+W", "Cerrar"], ["Ctrl+Q", "Salir"],
-      ["Ctrl+Z", "Deshacer"], ["Ctrl+Mayús+Z", "Rehacer"], ["Ctrl++ Ctrl+− Ctrl+0", "Zoom"], ["F10", "Ir a la barra de menús"],
+      ["Ctrl+Z", "Deshacer"], ["Ctrl+Mayús+Z", "Rehacer"], ["Ctrl++ Ctrl+− Ctrl+0", "Zoom"], ["Ctrl+G", "Ir al compás o a una letra de ensayo"], ["F10", "Ir a la barra de menús"],
       ["Mayús+F10", "Menú contextual"]])}${rows([
       ["V", "Leer y desplazar"], ["S", "Seleccionar compases"], ["P M", "Lápiz · rotulador"], ["L A D", "Línea · flecha · flecha doble"], ["R O H", "Rectángulo · elipse · resaltado"], ["K C", "Llave · corchete"],
       ["Mayús", "Al dibujar: 45°, cuadrado, círculo"], ["T E", "Texto · goma"], ["[ ]", "Menos · más grosor"],
@@ -3006,9 +3181,9 @@ const dialogs = {
       ["3 4 5 6 7", "Semicorchea, corchea, negra, blanca, redonda"], [".", "Puntillo"], ["← →", "Nota anterior / siguiente"],
       ["Supr", "Borrar (queda silencio)"], ["Ctrl+C Ctrl+X", "Copiar · cortar la nota o el acorde"], ["Ctrl+V", "Pegarlo en el cursor"],
       ["Esc", "Soltar la nota elegida"]])}${rows([
-      ["↑ ↓", "Medio tono arriba / abajo"], ["Mayús+↑ ↓", "Un grado de la escala"], ["Ctrl+↑ ↓", "Una octava"],
+      ["↑ ↓", "Medio tono arriba / abajo"], ["Mayús+↑ Mayús+↓", "Un grado de la escala"], ["Ctrl+↑ Ctrl+↓", "Una octava"],
       ["+ − =", "Sostenido · bemol · becuadro"], ["J", "La misma nota con otro nombre (Do♯ / Re♭)"],
-      ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ ↓", "Moverse por el acorde"]])}</div>
+      ["Mayús+A-G", "Añadir esa nota al acorde"], ["Alt+2-9", "Añadir un intervalo encima (3 = tercera)"], ["Alt+↑ Alt+↓", "Moverse por el acorde"]])}</div>
       <h3>Signos, con la nota elegida (Mayús+clic o Mayús+← →: varias)</h3><div class="cols">${rows([
       ["S", "Ligadura de expresión"], ["< >", "Crescendo · diminuendo"], ["Mayús+S Mayús+N", "Picado · tenuto"], ["Mayús+V Mayús+O", "Acento · marcato"],
       ["Ctrl+3", "Tresillo (Ctrl+2, 4, 5, 6, 7: otros grupos)"]])}${rows([
@@ -3022,7 +3197,15 @@ const dialogs = {
       <h3>Seleccionar compases (S)</h3><div class="cols">${rows([
       ["Supr", "Vaciar (quedan silencios)"], ["Ctrl+Supr", "Borrar los compases en todas las partes"],
       ["Insert", "Insertar un compás detrás"], ["Ctrl+Insert", "Insertar un compás delante"]])}${rows([
-      ["Mayús+F10", "Más: barras, repeticiones, casillas, compás, armadura y clave"]])}</div>`, true);
+      ["Mayús+F10", "Más: barras, repeticiones, casillas, compás, armadura y clave"]])}</div>`, true, ".sc-find");
+    const find = $(".sc-find", d), fold = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    find.oninput = () => {
+      const q = fold(find.value.trim()); let any = false;
+      d.querySelectorAll("tr").forEach(tr => { const on = !q || fold(tr.textContent).includes(q); tr.hidden = !on; any ||= on; });
+      d.querySelectorAll("h3").forEach(h => { const c = h.nextElementSibling; h.hidden = !!q && !c?.querySelector("tr:not([hidden])"); if (c) c.hidden = h.hidden; });
+      d.querySelector(".cols").hidden = !!q && !d.querySelector(".cols tr:not([hidden])");
+      $(".sc-none", d).hidden = any;
+    };
   },
   async about() {
     const info = await app.api.info();
@@ -3172,27 +3355,22 @@ const guide = {
 
 /* ── Barra inferior del inicio: estilo y tema ───── */
 window.statusBar = {
+  // Un solo botón «Apariencia» en la barra del inicio: estilo y tema en un menú (lo mismo que Ver → Estilo / Tema)
+  items() {
+    return [{ head: "Estilo" }, ...Object.entries(theme.STYLES).map(([id, label]) => ({ label, hint: STYLE_HINTS[id], checked: theme.style === id, action: () => theme.set({ style: id }) })),
+      { sep: true }, { head: "Tema" }, ...themeItems()];
+  },
   build() {
-    $("#segStyle").innerHTML = Object.entries(theme.STYLES).map(([id, l]) => `<button role="radio" data-style="${id}">${l}</button>`).join("");
-    const all = [...document.querySelectorAll("#segStyle button")];
-    all.forEach((b, i) => {
-      b.onclick = () => theme.set({ style: b.dataset.style });
-      b.onkeydown = e => {
-        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-        e.preventDefault(); const n = all[(i + d + all.length) % all.length]; n.focus(); n.click();
-      };
-    });
     const b = $("#btnTheme");
-    b.onclick = () => { menu.closeAll(); menu.opener = b; menu.open(themeItems(), { anchor: b, align: "right", label: "Tema" }); };
+    b.onclick = () => { menu.closeAll(); menu.opener = b; menu.open(() => this.items(), { anchor: b, align: "right", label: "Apariencia" }); };
     this.sync();
   },
   sync() {
-    document.querySelectorAll("#segStyle button").forEach(b => {
-      const on = b.dataset.style === theme.style; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1;
-    });
-    const n = $("#themeName"); if (n) n.textContent = theme.NAMES[theme.name];
+    const n = $("#themeName"); if (n) n.textContent = `${theme.STYLES[theme.style]} · ${theme.NAMES[theme.name]}`;
+    $("#btnTheme")?.setAttribute("aria-label", `Apariencia: estilo ${theme.STYLES[theme.style]}, tema ${theme.NAMES[theme.name]}`);
   },
 };
+const STYLE_HINTS = { cristal: "redondo y translúcido", redondo: "redondo y opaco", clasico: "recto y sobrio" };
 statusBar.build();
 
 /* ── Pantalla de inicio ─────────────────────────── */
@@ -3223,6 +3401,11 @@ const start = {
             ${rest.length ? `<div class="rgrid">${rest.map(card).join("")}</div>` :
               `<p class="start-empty">${pinned.length ? "No hay más archivos recientes." : "Aquí aparecerán las partituras que abras, con una miniatura de su primera página. Haz clic derecho sobre una para fijarla o quitarla de la lista."}</p>`}
           </section>
+          ${app.recents.length < 4 ? `<section class="start-tips" aria-label="Para empezar"><h2>Para empezar</h2><ul>
+            <li><kbd>Ctrl+O</kbd><span>Abrir una partitura: MusicXML, MIDI, PDF o una foto de la hoja</span></li>
+            <li><kbd>Ctrl+N</kbd><span>Partitura nueva, con la plantilla de banda o de charanga</span></li>
+            <li><kbd>Arrastrar</kbd><span>Suelta aquí un audio para pasarlo a partitura, o una partitura para abrirla</span></li>
+            <li><kbd>F1</kbd><span>Todos los atajos de teclado</span></li></ul></section>` : ""}
         </div>
       </div>`;
     $("#btnOpenStart").onclick = () => app.open();
@@ -3337,24 +3520,28 @@ const trUI = {
     const p = this.prefs;
     const d = document.createElement("dialog"); d.className = "dlg";
     const opt = (v, l, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(l)}</option>`;
+    const adv = p.timeSignature !== "auto" || p.tempo !== "" || p.sensitivity !== 0.5 || +p.grid !== 4;   // ajustes cambiados: a la vista
     d.innerHTML = `<h2>Transcribir «${esc(meta.file)}»</h2>
-      <p>${this.fmtDur(meta.duration)} de audio. Se crea una partitura (MusicXML) y un MIDI al lado del archivo.
-        Con «Todos los instrumentos» se intenta reconocer cada instrumento (y la percusión) y darle su parte;
-        si sabes que es un solo instrumento, elígelo: el resultado es más fiable. Con «Solo la batería y la percusión»
-        se escribe solo eso, aunque suenen más instrumentos.</p>
+      <p>${this.fmtDur(meta.duration)} de audio. Se crea una partitura (MusicXML) y un MIDI junto al archivo.</p>
       <div class="form">
+        <label for="trInst">Qué suena</label>
+        <div class="lineup"><select id="trInst">${meta.instruments.map(i => opt(i.key, i.label, p.instrument)).join("")}</select>
+          <small>Si es un solo instrumento, elígelo: sale más fiable.</small></div>
+        <div class="tr-group">
+          <label for="trEns">Tipo de grupo</label>
+          <select id="trEns">${(meta.ensembles || []).map(e => opt(e.key, e.label, p.ensemble)).join("")}</select>
+          <label for="trLineup">Plantilla</label>
+          <div class="lineup"><input id="trLineup" type="text" maxlength="500" value="${esc(p.lineup)}"
+              placeholder="Opcional: 2 flautas, 3 clarinetes, tuba…">
+            <small id="trLineupHint">Si sabes qué instrumentos suenan, escríbelos: el resultado mejora mucho.</small></div>
+        </div>
         <label for="trEngine">Motor</label>
         <div class="lineup"><div class="row"><select id="trEngine">${opt("estandar", "Estándar (incluido, rápido)", p.engine)}${opt("muscriptor", "Alta calidad · MuScriptor", p.engine)}</select>
             <select id="trHqModel">${["small", "medium", "large"].map(k => opt(k, {small: "Modelo pequeño", medium: "Modelo mediano", large: "Modelo grande"}[k], p.hqModel)).join("")}</select></div>
           <small><span id="trEngineHint"></span> <button type="button" class="tr-help" id="trHelp">Cómo funciona</button></small></div>
-        <label for="trInst">Instrumento</label>
-        <select id="trInst">${meta.instruments.map(i => opt(i.key, i.label, p.instrument)).join("")}</select>
-        <label for="trEns">Tipo de grupo</label>
-        <select id="trEns">${(meta.ensembles || []).map(e => opt(e.key, e.label, p.ensemble)).join("")}</select>
-        <label for="trLineup">Plantilla</label>
-        <div class="lineup"><input id="trLineup" type="text" maxlength="500" value="${esc(p.lineup)}"
-            placeholder="Opcional: 2 flautas, 3 clarinetes, 2 trompetas, bombardino, tuba…">
-          <small id="trLineupHint">Si sabes qué instrumentos suenan, escríbelos: el resultado mejora mucho.</small></div>
+      </div>
+      <details class="tr-adv"${adv ? " open" : ""}><summary>Ajustes avanzados <small>compás, tempo, cuántas notas y ritmo</small></summary>
+      <div class="form">
         <label for="trTs">Compás</label>
         <select id="trTs">${opt("auto", "Automático", p.timeSignature)}${opt("cambios", "Automático, con cambios de compás", p.timeSignature)}${[["Habituales", ["2/4", "3/4", "4/4", "2/2", "3/8", "6/8", "9/8", "12/8", "6/4", "3/2"]], ["Irregulares", ["5/4", "7/4", "5/8", "7/8", "8/8", "10/8", "11/8"]]].map(([g, l]) => `<optgroup label="${g}">${l.map(t => opt(t, t, p.timeSignature)).join("")}</optgroup>`).join("")}</select>
         <label for="trTempo">Tempo</label>
@@ -3364,7 +3551,7 @@ const trUI = {
         <div class="row"><small>Solo las claras</small><input id="trSens" type="range" min="0" max="1" step="0.1" value="${p.sensitivity}"><small>Todas</small></div>
         <label for="trGrid">Ritmo</label>
         <select id="trGrid">${opt(4, "Hasta semicorcheas", p.grid)}${opt(2, "Hasta corcheas (más sencillo)", p.grid)}</select>
-      </div>
+      </div></details>
       <footer><button class="btn" data-id="cancel">Cancelar</button><button class="btn solid" data-id="go">Transcribir</button></footer>`;
     document.body.append(d);
     let hq = null;
@@ -3383,8 +3570,8 @@ const trUI = {
         : !hq.token ? "Falta tu cuenta de Hugging Face: acepta la licencia de MuScriptor (huggingface.co/MuScriptor/muscriptor-medium) y ejecuta «uvx hf auth login» en una terminal."
         : "Más preciso y nombra bien cada instrumento. Con tarjeta gráfica tarda minutos; con procesador, bastante más. La primera vez descarga varios GB.";
     };
-    const syncEns = () => { const all = $("#trInst", d).value === "todos";
-      $("#trLineup", d).disabled = !all; $("#trEns", d).disabled = !all || !!$("#trLineup", d).value.trim(); };
+    const syncEns = () => { const all = $("#trInst", d).value === "todos";   // grupo y plantilla, solo con «todos»
+      $(".tr-group", d).hidden = !all; $("#trLineup", d).disabled = !all; $("#trEns", d).disabled = !all || !!$("#trLineup", d).value.trim(); };
     let lt = null;
     const checkLineup = () => { clearTimeout(lt); lt = setTimeout(async () => {
       const v = $("#trLineup", d).value.trim(), h = $("#trLineupHint", d);
@@ -3410,7 +3597,7 @@ const trUI = {
       }
       d.remove();
     });
-    d.showModal(); d.querySelector(".solid").focus();
+    d.showModal(); $("#trInst", d).focus();   // no el botón: Intro no debe lanzar un trabajo de minutos
   },
   async start(meta) {
     const r = await app.api.transcribe_start(meta.path, { ...this.prefs, tempo: Number(this.prefs.tempo) || 0 });
@@ -3528,6 +3715,7 @@ const app = {
     $("#docName").innerHTML = (this.doc.dirty ? `<span class="dirty-dot" role="img" aria-label="Cambios sin guardar" title="Cambios sin guardar"></span>` : "") + esc(this.doc.file);
     $("#docMeta").textContent = this.doc.dirty ? "Cambios sin guardar"
       : `${FORMAT_NAMES[this.doc.format] || this.doc.format}, ${this.doc.pages.length} ${this.doc.pages.length === 1 ? "página" : "páginas"}`;
+    fitTop.run();
   },
   async show(meta, keepView = false) {
     if (meta.audio) return trUI.open(meta);   // se eligió un audio en «Abrir…»
@@ -3535,7 +3723,7 @@ const app = {
     $("#toast").classList.remove("show");
     const scrollTop = $("#atril").scrollTop, scrollLeft = $("#atril").scrollLeft;
     this.doc = meta; player.stop(true); bars.reset(); nt.stale = false;   // toda respuesta con meta viene maquetada de nuevo
-    if (!keepView) { player.muted.clear(); toggleMixer(false); ink.reset(meta.annotations); nt.reset(); if (this.tool === "notes") this.setTool("read"); }
+    if (!keepView) { player.muted.clear(); player.solo.clear(); player.vol.clear(); toggleMixer(false); ink.reset(meta.annotations); nt.reset(); if (this.tool === "notes") this.setTool("read"); }
     document.body.classList.add("has-doc");
     $("#docTitle").hidden = false; this.title();
     const scoreOnly = b => b.dataset.tool === "bars" || b.dataset.tool === "notes";
@@ -3609,6 +3797,7 @@ const app = {
     if (!this.doc && t !== "read" || (t === "bars" || t === "notes") && this.doc.kind !== "score") return;
     const was = this.tool;
     this.tool = t; document.body.dataset.tool = t; curs.key = null;
+    if (t !== was) { const tt = $("#toast"); if (!tt.classList.contains("err")) tt.classList.remove("show"); }
     if (!["pen", "marker", "eraser", "shape", "text"].includes(t)) curs.hide();
     document.querySelectorAll(".tool[data-tool]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t));
     if (t === "bars") bars.load().then(() => bars.paintAll()); else { bars.over = null; bars.paintAll(); }
@@ -3727,7 +3916,7 @@ const app = {
     menu.closeAll(); menu.opener = pageEl;
     const items = [];
     if (hit >= 0) items.push({ label: "Borrar esta anotación", action: () => ink.push({ type: "remove", page: n, index: hit, item: ink.items(n)[hit] }) }, { sep: true });
-    if (mIndex >= 0) items.push({ label: `Reproducir desde el compás ${mIndex + 1}`, action: () => { player.seek(player.ev.measures[mIndex].t); player.play(); } }, { sep: true });
+    if (mIndex >= 0) items.push({ label: `Reproducir desde el compás ${player.label(mIndex)}`, action: () => { player.seek(player.ev.measures[mIndex].t); player.play(); } }, { sep: true });
     if (!keyboard && this.doc.kind === "score") {
       const c = bars.grid && bars.hit({ clientX: x, clientY: y });
       if (this.tool === "bars" && c && !bars.has(bars.sel, c)) { bars.sel = bars.span(c, c); bars.paintAll(); }
@@ -3780,10 +3969,26 @@ $("#mixer").addEventListener("change", e => {
   const row = e.target.closest(".mix-row"); if (row && e.target.matches("select")) app.setInstrument(row.dataset.part, +e.target.value);
 });
 $("#mixer").addEventListener("click", e => {
-  const b = e.target.closest(".mute"); if (!b) return;
-  const id = b.closest(".mix-row").dataset.part, on = !player.muted.has(id);
-  for (const x of player.sameChannel(id)) on ? player.muted.add(x) : player.muted.delete(x);
+  const b = e.target.closest(".mute, .solo, .suggest"); if (!b) return;
+  const row = b.closest(".mix-row"), id = row.dataset.part;
+  if (b.matches(".suggest")) return app.setInstrument(id, +b.dataset.program);
+  if (b.matches(".mute")) {
+    const on = !player.muted.has(id);
+    for (const x of player.sameChannel(id)) on ? player.muted.add(x) : player.muted.delete(x);
+  } else {                  // solo: un clic deja solo esa (o la quita); Mayús+clic suma otra
+    const on = !player.solo.has(id);
+    if (!e.shiftKey) player.solo.clear();
+    for (const x of player.sameChannel(id)) on ? player.solo.add(x) : player.solo.delete(x);
+  }
   player.applyMutes(); mixer.render(player.parts);
+  $(`.mix-row[data-part="${CSS.escape(id)}"] .${b.className}`)?.focus();
+});
+$("#mixer").addEventListener("input", e => {
+  if (!e.target.matches(".vol")) return;
+  const id = e.target.closest(".mix-row").dataset.part, v = +e.target.value / 100;
+  for (const x of player.sameChannel(id)) v === 1 ? player.vol.delete(x) : player.vol.set(x, v);
+  e.target.title = `Volumen: ${e.target.value} %`;
+  player.applyMutes();
 });
 document.addEventListener("pointerdown", e => {
   if (!e.target.closest("#mixer, #btnMixer")) toggleMixer(false);
@@ -3805,16 +4010,41 @@ document.querySelectorAll(".menubar > button").forEach(b => {
 $("#btnHome").onclick = () => app.doc ? app.close() : ($("#atril").scrollTo({ top: 0 }), $(".start-main")?.scrollTo({ top: 0 }));
 $("#btnExport").onclick = e => {
   e.stopPropagation(); menu.closeAll(); menu.opener = $("#btnExport");
-  menu.open((app.doc?.outputs || []).map(o => ({ label: o.label, hint: o.ext, title: `Se pierde: ${o.losses}`, action: () => app.export(o.id) })), { anchor: $("#btnExport"), align: "right", label: "Exportar" });
+  const outs = app.doc?.outputs || [], item = o => ({ label: o.label, hint: o.ext, desc: `Se pierde: ${o.losses}`, action: () => app.export(o.id) });
+  const pick = ids => outs.filter(o => ids.includes(o.id)).map(item);
+  const score = app.doc?.kind === "score";
+  const groups = [
+    ["Imprimir o compartir", [...pick(["pdf"]), ...(score ? [{ label: "Particellas", hint: "un PDF por parte", desc: "Cada instrumento en su hoja, para repartir en el ensayo", action: () => dialogs.particellas() }] : []), ...pick(["svg"])]],
+    ["Para otros programas", pick(["mxl", "musicxml", "sibelius", "mei"])],
+    ["Para escuchar", pick(["midi"])]];
+  const items = groups.filter(([, xs]) => xs.length).flatMap(([h, xs], i) => [...(i ? [{ sep: true }] : []), { head: h }, ...xs]);
+  menu.open(items, { anchor: $("#btnExport"), align: "right", label: "Exportar" });
 };
 document.querySelectorAll(".tool[data-tool]").forEach(b => b.onclick = () => app.setTool(b.dataset.tool));
 $("#btnShapeMenu").onclick = e => { e.stopPropagation(); gallery.toggle(); };
 $("#btnSize").onclick = e => { e.stopPropagation(); sizes.toggle(); };
-document.querySelectorAll(".swatch").forEach(b => b.onclick = () => {
-  ink.color = b.dataset.color;
-  document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", s === b));
-  sizes.sync();
+/* Que la barra superior quepa siempre (F1): se esconde por orden lo que menos falta hace hasta que Exportar
+   quede dentro. Más fiable que cortes fijos por anchura, que dependen del estilo, del título y de la letra. */
+const fitTop = window.fitTop = {
+  STEPS: ["fit-brand", "fit-meta", "fit-lbl", "fit-colors", "fit-title", "fit-undo", "fit-tight"],
+  run() {
+    const top = $(".top"); if (!top) return;
+    top.classList.remove(...this.STEPS);
+    const over = () => { const r = top.getBoundingClientRect(), last = top.lastElementChild.getBoundingClientRect(); return last.right > r.right - 2; };
+    for (const c of this.STEPS) { if (!over()) break; top.classList.add(c); }
+  },
+};
+new ResizeObserver(() => fitTop.run()).observe($(".top"));
+/* Color de la tinta: desde los colores de la barra o desde el panel de grosor (los colores se esconden si no caben) */
+function setColor(c) {
+  ink.color = c; sizes.sync();
   if (["read", "eraser", "marker"].includes(app.tool)) app.setTool("pen");
+}
+document.querySelectorAll(".swatch").forEach(b => b.onclick = () => setColor(b.dataset.color));
+$(".swatches").addEventListener("keydown", e => {   // grupo de radio: las flechas cambian de color
+  const all = [...document.querySelectorAll(".swatch")], i = all.indexOf(document.activeElement);
+  const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (i < 0 || !d) return;
+  e.preventDefault(); e.stopPropagation(); const n = all[(i + d + all.length) % all.length]; setColor(n.dataset.color); n.focus();
 });
 $("#btnUndo").onclick = () => ink.doUndo();
 $("#btnRedo").onclick = () => ink.doRedo();
@@ -3837,6 +4067,7 @@ $("#atril").addEventListener("wheel", e => {
 $("#atril").addEventListener("contextmenu", e => { if (app.doc && e.target.closest(".page")) { e.preventDefault(); app.pageMenu(e); } });
 
 addEventListener("keydown", e => {
+  if (!(e.target instanceof Element)) return;   // teclas enviadas al documento (no a un elemento): nada que hacer
   if (e.target.matches("input, textarea, select") || e.target.closest("dialog")) return;
   if (e.key === "Escape" && !$("#mixer").hidden) { toggleMixer(false); $("#btnMixer")?.focus(); return; }
   const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
@@ -3854,6 +4085,7 @@ addEventListener("keydown", e => {
   else if (ctrl && k === "s") { e.preventDefault(); e.shiftKey ? app.saveAs() : app.save(); }
   else if (ctrl && k === "w") { e.preventDefault(); app.close(); }
   else if (ctrl && k === "q") { e.preventDefault(); app.requestQuit(); }
+  else if (ctrl && k === "g") { e.preventDefault(); dialogs.goTo(); }
   else if (ctrl && k === "z") { e.preventDefault(); e.shiftKey ? ink.doRedo() : ink.doUndo(); }
   else if (ctrl && k === "y") { e.preventDefault(); ink.doRedo(); }
   else if (ctrl && (k === "+" || k === "=")) { e.preventDefault(); app.zoom(+0.15); }

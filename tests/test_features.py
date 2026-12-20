@@ -231,7 +231,7 @@ def test_ui_script_syntax(tmp_path):
 def test_ui_assets_present():
     ui = Path(__file__).parents[1] / "src/partituras/ui"
     for f in ["vendor/spessasynth.js", "vendor/spessasynth_processor.min.js", "sounds/GeneralUserGS.sf3",
-              "sounds/LICENSE-GeneralUserGS.txt", "vendor/LICENSE-spessasynth.txt", "fonts/OFL.txt"]:
+              "sounds/LICENSE-GeneralUserGS.txt", "vendor/LICENSE-spessasynth.txt", "fonts/OFL-Jakarta.txt", "fonts/jakarta-var.woff2"]:
         assert (ui / f).exists(), f
     assert (ui / "sounds/GeneralUserGS.sf3").read_bytes()[8:12] == b"sfbk"
 

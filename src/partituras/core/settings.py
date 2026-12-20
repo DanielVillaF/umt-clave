@@ -13,7 +13,7 @@ THEMES = ("sistema", "claro", "oscuro", "sepia", "contraste")
 STYLES = ("cristal", "redondo", "clasico")
 VIEWS = ("vertical", "horizontal", "una", "dos")   # cómo se colocan las páginas en pantalla
 DEFAULTS = {"theme": "claro", "darkScore": False, "style": "cristal", "translucent": True, "palette": True, "condense": False,
-            "view": "vertical"}
+            "view": "vertical", "newTemplate": ""}   # newTemplate: la última plantilla de «Partitura nueva»
 CHOICES = {"theme": THEMES, "style": STYLES, "view": VIEWS}
 # Fondo de la ventana mientras carga la interfaz (el --blanco de cada tema)
 BACKGROUND = {"claro": "#FAFAFA", "oscuro": "#17110B", "sepia": "#F1E6CF", "contraste": "#000000"}
