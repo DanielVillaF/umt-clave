@@ -1140,6 +1140,8 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
                                    background_color=settings.BACKGROUND[shown])
     api.bind(window)
     window.events.closing += api.on_closing
+    if see_through:
+        window.events.before_show += _fix_tooltips
 
     def on_ready():
         if selftest:
@@ -1216,6 +1218,19 @@ def _pick_gui() -> str:
         print("⚠️ Qt no se pudo cargar; se usa Edge WebView2. Causa:", file=sys.stderr)
         traceback.print_exc()
         return "edgechromium"
+
+
+def _fix_tooltips(window) -> None:
+    """Con la ventana translúcida, pywebview pone «background: transparent» a la vista web sin selector, y Qt aplica la
+    hoja de estilo de un widget también a sus tooltips: salían como un recuadro negro sin texto (lo vio Daniel). Se
+    deja la transparencia en los widgets y los tooltips llevan su fondo. Corre en el hilo de Qt (before_show)."""
+    try:
+        view = getattr(window.native, "webview", None)
+        if view is not None:
+            view.setStyleSheet("QWidget { background: transparent; } "
+                               "QToolTip { background: #FFFFFF; color: #2A1A0C; border: 1px solid #947A52; padding: 4px 7px; }")
+    except Exception:  # noqa: BLE001 — solo estético
+        log.debug("no se pudo arreglar el estilo de los tooltips", exc_info=True)
 
 
 def _enable_drop(window) -> None:

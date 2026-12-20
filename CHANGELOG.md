@@ -18,7 +18,16 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   como una esfera verde y una variante nocturna con el tema oscuro.
 - El aviso «Reconocer notas…» de los PDF e imágenes se puede cerrar para siempre; Reconocer notas sigue en el menú
   Partitura y el aviso vuelve con Ver → Aviso de reconocer notas.
+- Vista «Dos páginas, en horizontal» (Ver → Páginas): el libro abierto se pasa hacia el lado, de dos en dos.
+- Zoom con Ctrl y la rueda del ratón (o pellizcando en el panel táctil), sin mover lo que hay bajo el puntero.
+### Cambiado
+- La línea de reproducción es más fina y discreta, y no sobresale tanto del sistema.
+- Las burbujas del estilo Aero, redondas y enteras, con su brillo aparte.
 ### Corregido
+- El modo Leer iba lento: cada arrastre y cada cambio de herramienta recalculaba la partitura entera (hasta 300 ms en
+  una obra de 14 páginas); ahora, menos de 25 ms.
+- Al pasar el ratón por un botón, el globo de ayuda salía como un recuadro negro vacío (en Linux, por la ventana
+  translúcida).
 - La paleta de signos, una vez oculta, solo volvía con Ver → Paleta: ahora queda una pestaña en el borde izquierdo.
 - La sombra de los botones principales era roja aunque el color de acción fuese otro; en tema oscuro ya no brilla.
 - En las segundas vueltas de las repeticiones no se marcaban en rojo las notas que suenan ni la partitura seguía a

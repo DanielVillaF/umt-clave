@@ -9,7 +9,7 @@ const theme = {
   NAMES: { sistema: "Según el sistema", claro: "Claro", oscuro: "Oscuro", sepia: "Sepia", contraste: "Alto contraste" },
   STYLES: { cristal: "Cristal", aero: "Aero", redondo: "Redondo", clasico: "Clásico" },
   name: "claro", darkScore: false, style: "cristal", translucent: true, palette: true, view: "vertical",
-  VIEWS: { vertical: "Vertical", horizontal: "Horizontal", una: "Página a página", dos: "Dos páginas" },
+  VIEWS: { vertical: "Vertical", horizontal: "Horizontal", una: "Página a página", dos: "Dos páginas", libro: "Dos páginas, en horizontal" },
   canSeeThrough: false,   // la ventana se ha creado con fondo transparente (Linux)
   media: matchMedia("(prefers-color-scheme: dark)"),
   system: null,   // lo que dice el escritorio (Python); null = no se sabe y decide el motor web
@@ -170,10 +170,19 @@ body:not(.has-doc) .tools, body:not(.has-doc) #btnExport { visibility: hidden; }
 :root[data-vista="dos"] body.has-doc .atril { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 28px 24px; scroll-snap-type: y mandatory; }
 :root[data-vista="dos"] body.has-doc .page { flex: none; margin: 0; width: calc(min(var(--vista-h, 800px) * var(--ar, .7071), (var(--vista-w, 1000px) - 24px) / 2) * var(--zoom, 1)); }
 :root[data-vista="dos"] body.has-doc .page:nth-child(odd of .page) { scroll-snap-align: start; }
+/* Dos páginas en horizontal (pedido por Daniel): el libro abierto pasa hacia el lado, de dos en dos. La pareja queda
+   centrada con el margen de desplazamiento (se calcula con la proporción A4: casi todas las obras la tienen) */
+:root[data-vista="libro"] body.has-doc .atril { --pag: calc(min(var(--vista-h, 800px) * .7071, (var(--vista-w, 1000px) - 24px) / 2) * var(--zoom, 1));
+  display: flex; flex-direction: row; align-items: flex-start; gap: 24px; scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(0px, (var(--vista-w, 1000px) - 2 * var(--pag) - 24px) / 2); }
+:root[data-vista="libro"] body.has-doc .atril::after { content: ""; flex: none; width: calc(var(--vista-w, 1000px) / 2); }
+:root[data-vista="libro"] body.has-doc .page { flex: none; margin: 0; width: calc(min(var(--vista-h, 800px) * var(--ar, .7071), (var(--vista-w, 1000px) - 24px) / 2) * var(--zoom, 1)); }
+:root[data-vista="libro"] body.has-doc .page:nth-child(odd of .page) { scroll-snap-align: start; }
+:root[data-vista="libro"] body.has-doc .page:first-of-type { margin-left: max(0px, (var(--vista-w, 1000px) - 2 * var(--pag) - 24px) / 2); }
 .page { position: relative; width: min(100%, calc(820px * var(--zoom, 1))); margin: 0 auto 28px; background: var(--papel); border-radius: 2px; box-shadow: 0 0 0 1px var(--linea), var(--sombra-s); }
 .page > .content, .page > .content > svg, .page > .content > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .page { isolation: isolate; }
-.playline { position: absolute; z-index: 3; left: -1.5px; top: 0; width: 3px; border-radius: 2px; background: var(--suena); opacity: .7; box-shadow: 0 0 6px color-mix(in srgb, var(--suena) 60%, transparent); pointer-events: none; will-change: transform; }
+.playline { position: absolute; z-index: 3; left: -1px; top: 0; width: 2px; border-radius: 1px; background: var(--suena); opacity: .55; pointer-events: none; will-change: transform; }
 .playline[hidden] { display: none; }
 .page > .content { mix-blend-mode: var(--mezcla); }
 .page > .content, .page > .ink-input { filter: var(--filtro); }
@@ -687,10 +696,15 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
   --brillo: linear-gradient(180deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .2) 49%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .14) 100%);
   --brillo-panel: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 120px);
   --boton: linear-gradient(180deg, #FFFFFF 0%, #EEF8FF 47%, #D7EDFB 53%, #F0FAFF 100%);
-  --burbuja: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .95) 0 7%, rgba(255, 255, 255, .28) 20%, rgba(190, 235, 255, .1) 52%, rgba(255, 255, 255, .6) 67%, transparent 70%);
+  /* Burbujas: el aro ajustado a su recuadro (closest-side) y el brillo, una capa aparte, arriba a la izquierda */
+  --burbuja: radial-gradient(circle closest-side, rgba(255, 255, 255, 0) 0 56%, rgba(214, 242, 255, .2) 74%, rgba(255, 255, 255, .66) 92%, rgba(255, 255, 255, 0) 100%);
+  --brillo-burbuja: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0));
   --ambiente:
-    var(--burbuja) 7% 64% / 120px 120px no-repeat, var(--burbuja) 13% 79% / 54px 54px no-repeat,
-    var(--burbuja) 91% 58% / 150px 150px no-repeat, var(--burbuja) 84% 75% / 62px 62px no-repeat, var(--burbuja) 56% 88% / 40px 40px no-repeat,
+    var(--burbuja) left 7vw top 64vh / 120px 120px no-repeat, var(--brillo-burbuja) left calc(7vw + 24px) top calc(64vh + 16px) / 41px 29px no-repeat,
+    var(--burbuja) left 13vw top 80vh / 54px 54px no-repeat, var(--brillo-burbuja) left calc(13vw + 11px) top calc(80vh + 7px) / 18px 13px no-repeat,
+    var(--burbuja) left 88vw top 56vh / 150px 150px no-repeat, var(--brillo-burbuja) left calc(88vw + 30px) top calc(56vh + 20px) / 51px 36px no-repeat,
+    var(--burbuja) left 83vw top 76vh / 62px 62px no-repeat, var(--brillo-burbuja) left calc(83vw + 12px) top calc(76vh + 8px) / 21px 15px no-repeat,
+    var(--burbuja) left 55vw top 88vh / 40px 40px no-repeat, var(--brillo-burbuja) left calc(55vw + 8px) top calc(88vh + 5px) / 14px 10px no-repeat,
     radial-gradient(38vw 34vh at 80% 6%, rgba(255, 255, 255, .9), transparent 62%),
     radial-gradient(30vw 8vh at 18% 20%, rgba(255, 255, 255, .78), transparent 70%), radial-gradient(24vw 7vh at 30% 26%, rgba(255, 255, 255, .6), transparent 70%),
     radial-gradient(26vw 7vh at 62% 31%, rgba(255, 255, 255, .55), transparent 70%),
@@ -711,10 +725,13 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
   --brillo: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 49%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .04) 100%);
   --brillo-panel: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 120px);
   --boton: linear-gradient(180deg, #2A5578 0%, #1B4264 47%, #133654 53%, #1C4466 100%);
-  --burbuja: radial-gradient(circle at 34% 30%, rgba(200, 240, 255, .6) 0 7%, rgba(160, 220, 255, .14) 20%, rgba(120, 200, 255, .05) 52%, rgba(160, 225, 255, .3) 67%, transparent 70%);
+  --burbuja: radial-gradient(circle closest-side, rgba(160, 225, 255, 0) 0 56%, rgba(140, 210, 255, .08) 74%, rgba(170, 228, 255, .34) 92%, rgba(170, 228, 255, 0) 100%);
+  --brillo-burbuja: radial-gradient(closest-side, rgba(210, 242, 255, .6), rgba(210, 242, 255, 0));
   --ambiente:
-    var(--burbuja) 7% 64% / 120px 120px no-repeat, var(--burbuja) 13% 79% / 54px 54px no-repeat,
-    var(--burbuja) 91% 58% / 150px 150px no-repeat, var(--burbuja) 84% 75% / 62px 62px no-repeat,
+    var(--burbuja) left 7vw top 64vh / 120px 120px no-repeat, var(--brillo-burbuja) left calc(7vw + 24px) top calc(64vh + 16px) / 41px 29px no-repeat,
+    var(--burbuja) left 13vw top 80vh / 54px 54px no-repeat, var(--brillo-burbuja) left calc(13vw + 11px) top calc(80vh + 7px) / 18px 13px no-repeat,
+    var(--burbuja) left 88vw top 56vh / 150px 150px no-repeat, var(--brillo-burbuja) left calc(88vw + 30px) top calc(56vh + 20px) / 51px 36px no-repeat,
+    var(--burbuja) left 83vw top 76vh / 62px 62px no-repeat, var(--brillo-burbuja) left calc(83vw + 12px) top calc(76vh + 8px) / 21px 15px no-repeat,
     radial-gradient(60vw 30vh at 70% 12%, rgba(60, 220, 200, .28), transparent 70%), radial-gradient(50vw 26vh at 25% 22%, rgba(80, 160, 255, .24), transparent 70%),
     radial-gradient(95vw 40vh at 22% 116%, rgba(40, 140, 70, .7), transparent 70%), radial-gradient(85vw 36vh at 88% 120%, rgba(30, 120, 60, .65), transparent 70%),
     linear-gradient(180deg, #04122B 0%, #0A2D5C 45%, #0E4C6E 78%, #0F4A3A 100%);
@@ -818,7 +835,12 @@ dialog.colors footer .grow { flex: 1; }
 body.pal-tab-on .atril { padding-left: 52px; }
 /* Moverse por la partitura: en Leer se arrastra la hoja (y con el botón central, en cualquier herramienta) */
 body[data-tool="read"] .atril { cursor: grab; user-select: none; }
-body.panning, body.panning .atril, body.panning .atril * { cursor: grabbing !important; }
+/* El cursor y user-select se heredan: si cambian en el atril, Chromium recalcula los miles de nodos de cada SVG de la
+   partitura (250-300 ms en una obra de 14 páginas: el modo Leer «iba lento», cada arrastre se atascaba al empezar y al
+   acabar). Con valores propios en el SVG el cambio se queda arriba. Sobre la partitura solo se llega a él en Leer: las
+   demás herramientas tienen su capa encima (.ink, .bars, .nlayer) con su cursor. */
+.page > .content svg { cursor: grab; -webkit-user-select: none; user-select: none; }
+.pan-shield { position: fixed; inset: 0; z-index: 90; cursor: grabbing; }
 .nav-arrow { position: fixed; z-index: 28; top: calc(50% + var(--barra) / 2 - 26px); width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--linea); border-radius: 50%; background: var(--fondo-panel); color: var(--tinta); box-shadow: var(--sombra-s); cursor: pointer; opacity: 0; transition: opacity .25s ease, transform .15s ease, background-color .15s ease; }
 .nav-arrow[hidden] { display: none; }
 .nav-arrow.prev { left: calc(var(--hueco, 10px) + 10px); }
@@ -2509,7 +2531,7 @@ const player = {
     if (L.parentNode !== page) page.append(L);
     L.hidden = false;
     L.style.transform = `translateX(${(ax + (bx - ax) * f - pr.left).toFixed(1)}px)`;
-    L.style.top = (sr.top - pr.top - 8).toFixed(1) + "px"; L.style.height = (sr.height + 16).toFixed(1) + "px";
+    L.style.top = (sr.top - pr.top - 3).toFixed(1) + "px"; L.style.height = (sr.height + 6).toFixed(1) + "px";
   },
   async follow(force = false) {
     const i = this.measureAt(this.now()); if (i === this.lastMeasure && !force) return; this.lastMeasure = i;
@@ -2521,6 +2543,9 @@ const player = {
     const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", v = theme.view;
     if (v === "horizontal") {
       if (force || r.left < a.left + 60 || r.right > a.right - 60) el.scrollIntoView({ inline: "center", block: "nearest", behavior });
+    } else if (v === "libro") {   // se pasa la pareja entera hacia el lado
+      const pg = el.closest(".page"), first = +pg.dataset.n % 2 ? pg : pg.previousElementSibling || pg;
+      if (force || r.left < a.left || r.right > a.right) first.scrollIntoView({ inline: "start", block: "nearest", behavior });
     } else if (v === "una" || v === "dos") {   // se pasa la página entera, como en un atril
       const pg = el.closest(".page"), fits = pg.getBoundingClientRect().height <= a.height - 2 * bars;
       if (force || r.top < a.top + bars || r.bottom > a.bottom - bars) (fits ? pg : el).scrollIntoView({ block: fits ? "start" : "center", behavior });
@@ -2696,7 +2721,7 @@ const bar = {
 const T = (id, label, kbd) => ({ label, kbd, checked: app.tool === id && (id !== "shape"), action: () => app.setTool(id), disabled: !app.doc || (id === "bars" || id === "notes") && app.doc.kind !== "score" });
 const SHAPE_ITEMS = () => Object.keys(SHAPES).map(s => S(s, SHAPE_KEYS[s]));
 const S = (shape, kbd) => ({ label: SHAPES[shape], kbd, checked: app.tool === "shape" && ink.shape === shape, action: () => app.setShape(shape), disabled: !app.doc });
-const VIEW_HINTS = { vertical: "una debajo de otra", horizontal: "una al lado de otra", una: "ajustada a la ventana", dos: "como un libro abierto" };
+const VIEW_HINTS = { vertical: "una debajo de otra", horizontal: "una al lado de otra", una: "ajustada a la ventana", dos: "como un libro abierto", libro: "un libro abierto que pasa hacia el lado" };
 const themeItems = () => Object.entries(theme.NAMES).map(([id, label]) => ({ label, checked: theme.name === id, action: () => theme.set({ theme: id }) }));
 const menus = {
   archivo: () => [
@@ -4126,13 +4151,15 @@ const app = {
     let best = null, far = Infinity;
     for (const p of document.querySelectorAll(".page")) {
       const r = p.getBoundingClientRect(), dy = Math.max(r.top - cy, 0, cy - r.bottom);
-      const dx = theme.view === "dos" ? 0 : Math.max(r.left - cx, 0, cx - r.right);   // en dos páginas, la primera de la pareja
+      const qx = theme.view === "libro" ? a.left + a.width / 4 : cx;   // en el libro, la página de la izquierda
+      const dx = theme.view === "dos" ? 0 : Math.max(r.left - qx, 0, qx - r.right);   // en dos páginas, la primera de la pareja
       if (dx * dx + dy * dy < far) { far = dx * dx + dy * dy; best = p; }
       if (!far) break;
     }
     return +best?.dataset.n || 1;
   },
   goPage(n) {
+    if (theme.view === "libro" && !(n % 2)) n -= 1;   // el libro se abre por la página impar
     document.querySelector(`.page[data-n="${n}"]`)?.scrollIntoView({ block: "start", inline: theme.view === "horizontal" ? "center" : "start", behavior: "instant" });
   },
   async setView(v) {   // Ver > Páginas: se sigue en la misma página
@@ -4420,7 +4447,8 @@ const nav = {
   count() { return document.querySelectorAll("#atril .page").length; },
   step(d) {
     if (!app.doc) return;
-    const by = theme.view === "dos" ? 2 : 1, n = Math.min(this.count(), Math.max(1, app.currentPage() + d * by));
+    const two = theme.view === "dos" || theme.view === "libro", by = two ? 2 : 1;
+    let n = Math.min(this.count(), Math.max(1, app.currentPage() + d * by)); if (two && !(n % 2)) n -= 1;
     document.querySelector(`.page[data-n="${n}"]`)?.scrollIntoView({ block: "start", inline: theme.view === "horizontal" ? "center" : "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     this.wake(); setTimeout(() => this.sync(), 450);
   },
@@ -4428,7 +4456,7 @@ const nav = {
     const on = !!app.doc && app.tool === "read" && this.count() > 1;
     $("#navPrev").hidden = $("#navNext").hidden = !on;
     if (!on) return;
-    const n = app.currentPage(), last = this.count() - (theme.view === "dos" ? 1 : 0);
+    const n = app.currentPage(), last = this.count() - (theme.view === "dos" || theme.view === "libro" ? 1 : 0);
     $("#navPrev").disabled = n <= 1; $("#navNext").disabled = n >= last;
   },
   wake() { document.body.classList.add("nav-awake"); clearTimeout(this.idle); this.idle = setTimeout(() => document.body.classList.remove("nav-awake"), 1800); },
@@ -4449,7 +4477,9 @@ const nav = {
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.moved) {
       if (Math.hypot(dx, dy) < 4) return;
-      d.moved = true; try { atril.setPointerCapture(e.pointerId); } catch {} document.body.classList.add("panning");
+      d.moved = true; try { atril.setPointerCapture(e.pointerId); } catch {}
+      // la mano cerrada, con una capa encima (cambiar el cursor del atril recalcularía toda la partitura)
+      d.shield = document.body.appendChild(Object.assign(document.createElement("div"), { className: "pan-shield" }));
       atril.style.scrollSnapType = "none"; atril.style.scrollBehavior = "auto";   // sin imán ni suavizado mientras se arrastra
     }
     atril.scrollLeft = d.l - dx; atril.scrollTop = d.t - dy;
@@ -4458,7 +4488,7 @@ const nav = {
   const end = e => {
     const d = nav.drag; if (!d || e.pointerId !== d.id) return;
     nav.drag = null; if (!d.moved) return;
-    document.body.classList.remove("panning"); nav.justPanned = true; setTimeout(() => nav.justPanned = false, 0);
+    d.shield?.remove(); nav.justPanned = true; setTimeout(() => nav.justPanned = false, 0);
     // Un poco de inercia al soltar, como al arrastrar una hoja de verdad
     const [a, b] = [d.v[0], d.v[d.v.length - 1]], dt = b && a ? b[0] - a[0] : 0;
     let vx = dt > 0 && e.timeStamp - b[0] < 80 ? (b[1] - a[1]) / dt : 0, vy = dt > 0 && e.timeStamp - b[0] < 80 ? (b[2] - a[2]) / dt : 0;
@@ -4476,6 +4506,18 @@ const nav = {
   atril.addEventListener("click", e => { if (nav.justPanned) { e.stopPropagation(); e.preventDefault(); } }, true);
   atril.addEventListener("auxclick", e => { if (e.button === 1) e.preventDefault(); });
   atril.addEventListener("wheel", () => nav.stopGlide(), { passive: true });
+  // Ctrl + rueda (o pellizcar en el panel táctil): zoom de la partitura, sin mover lo que hay bajo el ratón
+  atril.addEventListener("wheel", e => {
+    if (!(e.ctrlKey || e.metaKey) || !app.doc) return;
+    e.preventDefault();
+    const zoomNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--zoom")) || 1;
+    const r = atril.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z0 = zoomNow();
+    app.zoom(Math.max(-.15, Math.min(.15, -e.deltaY * (e.deltaMode === 1 ? .05 : .0015))));
+    const k = zoomNow() / z0; if (k === 1) return;
+    atril.style.scrollBehavior = "auto"; atril.style.scrollSnapType = "none";
+    atril.scrollLeft = (atril.scrollLeft + mx) * k - mx; atril.scrollTop = (atril.scrollTop + my) * k - my;
+    clearTimeout(nav.zoomT); nav.zoomT = setTimeout(() => nav.settle(), 250);
+  }, { passive: false });
   atril.addEventListener("scroll", () => { if (!nav.raf) nav.raf = requestAnimationFrame(() => { nav.raf = 0; nav.sync(); }); }, { passive: true });
   atril.addEventListener("pointermove", () => { if (app.tool === "read" && !nav.drag) nav.wake(); }, { passive: true });
   $("#navPrev").onclick = () => nav.step(-1);

@@ -12,7 +12,7 @@ from pathlib import Path
 
 THEMES = ("sistema", "claro", "oscuro", "sepia", "contraste")
 STYLES = ("cristal", "aero", "redondo", "clasico")
-VIEWS = ("vertical", "horizontal", "una", "dos")   # cómo se colocan las páginas en pantalla
+VIEWS = ("vertical", "horizontal", "una", "dos", "libro")   # cómo se colocan las páginas en pantalla
 DEFAULTS = {"theme": "claro", "darkScore": False, "style": "cristal", "translucent": True, "palette": True, "condense": False,
             "view": "vertical", "newTemplate": "", "pdfHint": True,
             "playLine": True, "colorPrincipal": "", "colorAccion": ""}

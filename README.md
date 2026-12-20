@@ -91,7 +91,7 @@ Ayuda → Guía de transcripción.
   ensayo y los saltos de la obra.
 - 🗂️ **Menús** Archivo · Editar · Partitura · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
-- 📖 **Páginas** (Ver → Páginas): una debajo de otra, una al lado de otra, página a página o dos a la vez como un libro.
+- 📖 **Páginas** (Ver → Páginas): una debajo de otra, una al lado de otra, página a página, o dos a la vez como un libro (hacia abajo o hacia el lado).
 - 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Aero (cielo, vidrio y brillo, al estilo Frutiger Aero),
   Redondo (sin transparencias) o Clásico (recto), con la misma letra en todos.
 - 🖌️ **Colores** (Ver → Colores…): el principal y el de acción, de una lista de habituales o con una rueda de color; el
@@ -116,7 +116,7 @@ Ayuda → Guía de transcripción.
 | `←` `→` / `Re Pág` `Av Pág` | Página anterior / siguiente (en Leer) | Arrastrar (en Leer) o botón central | Mover la hoja |
 | `V` | Leer (desplazar) | `←` `→` (en la regla) | Compás anterior / siguiente |
 | `P` / `M` | Lápiz / rotulador | `Ctrl+Z` / `Ctrl+Mayús+Z` | Deshacer / rehacer |
-| `T` / `E` | Texto / goma | `Ctrl` `+` `-` `0` | Zoom |
+| `T` / `E` | Texto / goma | `Ctrl` `+` `-` `0`, `Ctrl` + rueda | Zoom |
 
 ## 🚀 Uso desde el código
 ```bash
