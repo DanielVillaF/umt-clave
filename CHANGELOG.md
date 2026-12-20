@@ -3,6 +3,13 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
+## [Sin publicar]
+### Añadido
+- Pantallas táctiles: pellizcar con dos dedos amplía o reduce la partitura, entre los dedos, como Ctrl + rueda. La
+  ventana ya no se puede ampliar entera por accidente.
+### Corregido
+- Al pellizcar con el lápiz o el rotulador, el primer dedo dejaba un trazo.
+
 ## [2.0.1] - 2026-12-20
 ### Corregido
 - Los paquetes de Windows y Linux de la 2.0.0 no llegaron a construirse: Verovio 6.5, publicado ese mismo día, ya

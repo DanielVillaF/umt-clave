@@ -158,7 +158,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 body:not(.has-doc) .tools, body:not(.has-doc) #btnExport { visibility: hidden; }
 
 /* ── Atril ──────────────────────────────────────── */
-.atril { overflow: auto; scrollbar-color: var(--borde) transparent; padding: 28px 24px 40px; position: relative; scroll-behavior: smooth; will-change: scroll-position, transform; /* capa propia: sin ella se repinta la hoja en cada paso (47 fps en vez de 60) */ }
+.atril { overflow: auto; scrollbar-color: var(--borde) transparent; padding: 28px 24px 40px; position: relative; touch-action: pan-x pan-y; scroll-behavior: smooth; will-change: scroll-position, transform; /* capa propia: sin ella se repinta la hoja en cada paso (47 fps en vez de 60) */ }
 @media (prefers-reduced-motion: reduce) { .atril { scroll-behavior: auto; } }
 /* Formatos de la vista (Ver > Páginas). Las páginas son las mismas: solo cambia cómo se colocan. --vista-h y --vista-w
    son el hueco libre del atril (los pone vista.measure); --ar, la proporción de cada página; --zoom, el de Ctrl+/−. */
@@ -1252,10 +1252,14 @@ const ink = {
   },
   attach(pageEl, n) {
     const svg = pageEl.querySelector(".ink");
-    let live = null;
+    let live = null, finger = null;   // finger: el dedo que traza, en una pantalla táctil
     svg.addEventListener("pointerdown", e => {
       const tool = app.tool; if (tool === "read" || e.button !== 0) return;
       e.preventDefault();
+      if (e.pointerType === "touch" && live && finger !== e.pointerId) {   // otro dedo: es un pellizco, no un trazo
+        live.el?.remove(); live = null; return;
+      }
+      finger = e.pointerType === "touch" ? e.pointerId : null;
       const pt = this.point(svg, e), f = this.scale(n);
       if (tool === "pen" || tool === "marker") {
         svg.setPointerCapture(e.pointerId);
@@ -4558,17 +4562,37 @@ const nav = {
   atril.addEventListener("auxclick", e => { if (e.button === 1) e.preventDefault(); });
   atril.addEventListener("wheel", () => nav.stopGlide(), { passive: true });
   // Ctrl + rueda (o pellizcar en el panel táctil): zoom de la partitura, sin mover lo que hay bajo el ratón
-  atril.addEventListener("wheel", e => {
-    if (!(e.ctrlKey || e.metaKey) || !app.doc) return;
-    e.preventDefault();
-    const zoomNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--zoom")) || 1;
-    const r = atril.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z0 = zoomNow();
-    app.zoom(Math.max(-.15, Math.min(.15, -e.deltaY * (e.deltaMode === 1 ? .05 : .0015))));
+  const zoomNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--zoom")) || 1;
+  const zoomAt = (cx, cy, d) => {   // cambia el zoom en d sin mover lo que hay en (cx, cy)
+    const r = atril.getBoundingClientRect(), mx = cx - r.left, my = cy - r.top, z0 = zoomNow();
+    app.zoom(d);
     const k = zoomNow() / z0; if (k === 1) return;
     atril.style.scrollBehavior = "auto"; atril.style.scrollSnapType = "none";
     atril.scrollLeft = (atril.scrollLeft + mx) * k - mx; atril.scrollTop = (atril.scrollTop + my) * k - my;
     clearTimeout(nav.zoomT); nav.zoomT = setTimeout(() => nav.settle(), 250);
+  };
+  atril.addEventListener("wheel", e => {
+    if (!(e.ctrlKey || e.metaKey) || !app.doc) return;
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.max(-.15, Math.min(.15, -e.deltaY * (e.deltaMode === 1 ? .05 : .0015))));
   }, { passive: false });
+  // Pellizcar con dos dedos en una pantalla táctil: zoom de la partitura, entre los dedos. El atril solo deja al
+  // navegador desplazar (touch-action: pan-x pan-y): su propio pellizco ampliaría la ventana entera
+  let pinch = null;
+  const spread = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+  atril.addEventListener("touchstart", e => {
+    if (e.touches.length !== 2 || !app.doc) return;
+    if (nav.drag) { nav.drag.shield?.remove(); nav.drag = null; }
+    nav.stopGlide(); pinch = { d: spread(e.touches), z: zoomNow() };
+  }, { passive: true });
+  atril.addEventListener("touchmove", e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();   // dos dedos: ni desplazar ni otra cosa, solo el zoom
+    const [a, b] = e.touches;
+    zoomAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, pinch.z * spread(e.touches) / pinch.d - zoomNow());
+  }, { passive: false });
+  const endPinch = e => { if (pinch && e.touches.length < 2) { pinch = null; nav.settle(); nav.sync(); } };
+  atril.addEventListener("touchend", endPinch); atril.addEventListener("touchcancel", endPinch);
   atril.addEventListener("scroll", () => { if (!nav.raf) nav.raf = requestAnimationFrame(() => { nav.raf = 0; nav.sync(); }); }, { passive: true });
   atril.addEventListener("pointermove", () => { if (app.tool === "read" && !nav.drag) nav.wake(); }, { passive: true });
   $("#navPrev").onclick = () => nav.step(-1);

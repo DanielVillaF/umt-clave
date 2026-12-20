@@ -331,6 +331,24 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      iconos) ni `Leipzig.css` (fuente incrustada). Rompió los flujos de la Release 2.0.0 (se quedó sin paquetes; no se movió su etiqueta): `pyproject.toml`
      fija `<6.5` y los paquetes salen con la **2.0.1**.
      Pendiente: adaptarse (sacar los contornos de los woff2 con fontTools, por ejemplo) y subir el tope.
+     **Lo que quedó sin probar, probado después (20-12-2026, tras la 2.0.1)**:
+     - Reconocimiento completo desde la interfaz, con escaneos simulados (200 ppp, giro, grano y desenfoque) de obras
+       del corpus: coral BWV 66.6 en PNG (22 s) y 32 compases del cuarteto K. 80 de Mozart en PDF de 3 páginas de
+       imagen (63 s). `tools/omr-benchmark/compare.py`: 100 % de alturas y duraciones en los dos (165 y 626 notas),
+       con repeticiones; la salida es de homr, no una copia. Es el caso fácil (grabado Verovio); los escaneos
+       reales de ediciones antiguas son más difíciles (`docs/omr-benchmark.md`).
+     - Tacto por CDP (`Input.dispatchTouchEvent`): deslizar en Leer mueve la hoja 1:1, tocar menús, la regla y
+       notas funciona y el dedo dibuja. **Pellizcar no hacía nada**: ahora el atril lleva `touch-action: pan-x pan-y`
+       (el navegador desplaza pero no amplía la ventana) y dos dedos llaman al mismo `zoomAt` que Ctrl + rueda; con
+       el lápiz, un segundo dedo anula el trazo del primero. Mantener pulsado (menú contextual) no se pudo simular.
+       Ojo: `Input.synthesizeScrollGesture` cuelga Qt WebEngine sin pantalla (SIGSEGV en el compositor): no usarlo.
+     - Sonido: salida virtual muda (`pactl load-module module-null-sink`, `PULSE_SINK` solo para la app de pruebas,
+       grabada con `parec` desde su `.monitor`; nunca por los altavoces de Daniel). El `AudioContext` solo arranca
+       con un gesto real: ▶ con un clic de verdad (`mouse.mjs`), no `player.play()` por código (se queda esperando).
+       Resultado: sin recortes ni cortes, arranca en ~0,3 s, el solo de soprano suena en C♯5 (552 Hz) y el de bajo
+       en F♯3 (185 Hz), soprano al 15 % baja el total lo que aporta ella (−31,0 dB esperado, −30,7 medido), cada voz
+       en su lado del estéreo, y a tempo 60 la melodía va a la mitad (10 notas en 8 s frente a 17). La melodía
+       detectada coincide con la partitura. Si suena bonito, solo lo puede decir Daniel.
      Corrección de la auditoría: una blanca en la anacrusa no «falla callando», se reescribe ligada al compás
      siguiente (`set_length`), que es lo previsto.
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
