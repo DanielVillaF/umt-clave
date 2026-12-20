@@ -3,7 +3,7 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [2.0.0] - 2026-12-20
 ### Añadido
 - Moverse por la partitura: en Leer se arrastra la hoja con el ratón (con un poco de inercia al soltar), y con el
   botón central en cualquier herramienta. Flechas de página a los lados, que aparecen al mover el ratón, y

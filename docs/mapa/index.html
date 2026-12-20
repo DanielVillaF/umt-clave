@@ -38,7 +38,7 @@ html{scroll-padding-top:72px}
 <header class="band hero">
  <div class="in">
   <h1>Mapa de UMT - Clave</h1>
-  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 20 de diciembre de 2026, versión <b id="ver">1.4.0</b>.</p>
+  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 20 de diciembre de 2026, versión <b id="ver">2.0.0</b>.</p>
   <div class="figs" id="figs"></div>
   <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#dos">La 2.0</a><a href="#interfaz">Interfaz nueva</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
  </div>
@@ -87,7 +87,7 @@ html{scroll-padding-top:72px}
 </style>
 <section class="band" id="ruta">
  <div class="in">
-  <h2>Siguiente: probar la 1.4.0 y la 2.0.0</h2>
+  <h2>Siguiente: usar la 2.0.0 y lo que vaya saliendo</h2>
   <p>La hoja de ruta, de lo inmediato a lo que puede esperar. Lo que hace Daniel lleva su nombre; el resto es trabajo con Claude Code.</p>
   <div class="lanes" id="lanes"></div>
  </div>
@@ -99,7 +99,7 @@ html{scroll-padding-top:72px}
    viable con lo que ya hay: la partitura vive en MusicXML, el deshacer ya es de verdad y los compases ya se seleccionan con
    el ratón. Cada etapa sale como versión de prueba para ir usándola.</p>
   <div class="lanes" id="lanes2"></div>
-  <p><b>Las seis etapas y la mejora visual están hechas (del 18 al 20 de diciembre); la 1.4.0 es la candidata y la 2.0.0 llevará los comentarios de Daniel.</b> Lo que más podía alargarlo, que
+  <p><b>Publicada como 2.0.0 el 20 de diciembre: las seis etapas, la mejora visual, los comentarios de Daniel y una auditoría completa.</b> Lo que más podía alargarlo, que
    una banda grande responda al instante al escribir, quedó resuelto en la etapa 1: cada cambio redibuja solo su página. Las partituras en PDF o imagen se editan tras reconocerlas, no sobre el propio PDF.</p>
  </div>
 </section>
@@ -173,7 +173,7 @@ cd /run/media/daniel/HDD/PROYECTOS/repo
 git clone https://github.com/DanielVillaF/umt-clave.git
 cd umt-clave
 bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 1.4.0 (Ayuda → Acerca de).</p>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 2.0.0 (Ayuda → Acerca de).</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
@@ -189,7 +189,7 @@ claude</pre><button type="button" data-c="c2">Copiar</button></div>
 
 <script>
 {
-const F=[['21','versiones'],['428','pruebas'],['16.560','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const F=[['22','versiones'],['444','pruebas'],['16.829','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
 const B=[
  {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Cifra de compás en imagen y PDF','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
  {t:'Escuchar',x:40,y:250,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes, con solo y volumen','ok'],['Compás impreso e Ir al compás','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
@@ -212,8 +212,8 @@ const M=[
  ['Batería en canciones: charles, frente a MuScriptor',22,'0,22','F1 medio (antes 0,06); caja 0,32. Pequeña percusión inventada: de 185 a 20 golpes/min',1]
 ];
 const L=[
- {t:'1.4 · Publicada, candidata a la 2.0',c:'',s:[['Mejora visual','compás como en el papel, menú Partitura, barra que siempre cabe, una sola letra y Cristal más translúcido'],['Particellas','cada parte en su PDF, con el tempo, las letras de ensayo y los saltos'],['Solo y volumen','en el mezclador, para estudiar una parte']]},
- {t:'Ahora',c:'now',s:[['Probar la 1.4.0','Daniel · también en Windows; sus comentarios van a la 2.0.0'],['2.0.0','los comentarios de Daniel, paquetes y Release'],['Batería en música de banda','los picados de los vientos salen como charles: más clips de banda sin charles'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
+ {t:'2.0 · Publicada',c:'',s:[['Moverse y leer','arrastrar la hoja, flechas de página, ← → por compases, Ctrl + rueda y dos páginas hacia el lado'],['A su gusto','colores elegidos con rueda, estilo Aero y línea que sigue la música'],['Batería','corcheas de 4 en 4, como se escribe el charles'],['Auditoría','alto contraste en todos los estilos, cancioneros ABC, avisos claros y ventana estrecha']]},
+ {t:'Ahora',c:'now',s:[['Usar la 2.0.0','Daniel · también en Windows; lo que vea se arregla según lo cuente'],['Batería en música de banda','los picados de los vientos salen como charles: más clips de banda sin charles'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
  {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes'],['Mejoras que vaya viendo Daniel','se hacen según las cuenta, sin esperar al final']]}
 ];
 const R=[
@@ -225,7 +225,7 @@ const R=[
  {t:'Etapa 5 · Dibujo · publicada en la 1.3',c:'',s:[['Galería de formas','cada herramienta con su dibujo, no con una letra'],['Previsualización','la forma, el color y el grosor se ven antes de trazar, y junto al cursor'],['Más formas','flecha doble, llave, corchete y resaltado, también en el PDF']]},
  {t:'Etapa 6 · Batería · publicada en la 1.3',c:'',s:[['Modelo de percusión reentrenado','12 000 clips sintéticos: banda alineada, kits, vientos, mezcla y ride'],['Charles en canciones','de 0,06 a 0,22 de F1 frente a MuScriptor; bombo y caja algo mejor'],['Menos percusión inventada','de 185 a 20 golpes por minuto'],['Banco y receta','reproducibles y reanudables, con canciones reales en /tmp']]},
  {t:'Mejora visual · publicada en la 1.4',c:'',s:[['Crítica de la interfaz','38 hallazgos arreglados: de 28 a 38 sobre 40'],['Para el ensayo','compás impreso, Ir al compás, particellas, solo y volumen'],['Orden','menú Partitura, Exportar agrupado, Transcribir y Partitura nueva más cortos']]},
- {t:'Siguiente · 2.0.0',c:'now',s:[['Comentarios de Daniel','los que tiene apuntados desde la etapa 1 y los de la 1.4 (2-4 h)'],['Paquetes y Release','Windows y Linux (1 h)']]}
+ {t:'Comentarios y auditoría · publicados en la 2.0',c:'',s:[['Dos rondas de Daniel','moverse por la hoja, colores, Aero, línea de reproducción, zoom y vista de libro'],['Barras de las corcheas','de medio compás o por pulsos; unir y separar'],['Auditoría completa','interfaz, formatos, teclado y diálogos: 0 avisos del detector en los 32 estilos y temas']]}
 ];
 const C=[
  ['Blanco base','#FAFAFA',55,'Fondo de la ventana, barras, menús y diálogos. La partitura se separa con sombra y un borde fino.'],
@@ -242,6 +242,7 @@ const N=[
  ['ok','Visto bueno','Daniel, 14 de diciembre']
 ];
 const H=[
+ ['2.0.0','20-dic','Moverse por la hoja (arrastrar, flechas, compases con ← →, Ctrl + rueda), vista de libro hacia el lado, colores a elegir, estilo Aero, línea de reproducción, barras de las corcheas para batería y los arreglos de una auditoría completa.'],
  ['1.4.0','20-dic','Mejora visual: compás impreso e Ir al compás, particellas en PDF, solo y volumen, menú Partitura, barra que siempre cabe, una sola letra y Cristal más translúcido. Candidata a la 2.0.0.'],
  ['1.3.0','20-dic','Dibujo con galería de formas, formas nuevas y vista previa (etapa 5 de la 2.0), batería reentrenada (etapa 6) e instalador de Windows de nuevo.'],
  ['1.2.0','19-dic','Estructura y signos (etapas 2 y 3 de la 2.0) con paleta y ratón, partituras nuevas con plantillas (etapa 4), páginas en cuatro formatos, transcribir solo la batería, y bandas que caben en la página.'],

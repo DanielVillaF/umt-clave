@@ -2,8 +2,9 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **20 de diciembre de
-2026, versión 1.4.0**: las seis etapas de la 2.0, las mejoras que pidió Daniel y la mejora visual. Es la candidata a
-la 2.0.0. Lo siguiente: que Daniel la pruebe (también en Windows) y cuente sus comentarios, que van a la 2.0.0.
+2026, versión 2.0.0** (publicada): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel,
+las barras de las corcheas y los arreglos de una auditoría completa. Lo siguiente: que la use y cuente lo que vea; en
+la hoja de ruta (punto 6) quedan MuScriptor en Windows, datos reales de timbre y renombrar el paquete.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -310,7 +311,23 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      `user-select`, propiedades heredadas: cambiarlos en el atril recalculaba los ~10 000 nodos SVG (200-300 ms en
      cada arrastre y cambio de herramienta). El SVG lleva valores propios y la mano cerrada va en `.pan-shield`. No
      poner reglas que cambien propiedades heredadas por encima de `.page` según el estado.
-   - Siguiente: que Daniel pruebe estos cambios; con su visto bueno, 2.0.0 (paquetes con la etiqueta, mapa).
+   - **Barras de las corcheas** (20-12-2026, Daniel preguntó cómo agrupar de 4 en 4 el charles): `notes.BEAM_MODES`
+     = pulso | medio. El modo no se guarda en el archivo: se deduce de las barras que ya hay (`_mode_seen`, de la
+     propia voz, de las otras y de hasta 3 compases atrás); si no hay pistas, «medio» en percusión y «pulso» en lo
+     demás. Medio compás: en 4/4 [0, 2, 4] negras; 2/4 y 3/4, el compás entero; semicorcheas siempre por pulsos.
+     Signo `beams` (medio, pulso, unir, separar); la batería transcrita sale de medio compás (`_drum_beams_xml`).
+   - **Auditoría antes de la 2.0.0** (20-12-2026, skill `impeccable` + pruebas con la app sin pantalla por CDP): 16/20.
+     Arreglado: Aero imponía sus colores con alto contraste (el bloque de Aero va con `:not([data-tema="contraste"])`
+     y `test_high_contrast_keeps_its_colours_in_every_style` lo vigila en cualquier estilo); halo de los botones en
+     alto contraste; ← → por compases (en PDF, por páginas) e Inicio; música de la obra anterior al abrir un PDF
+     (`playback` trabaja con la obra del momento y la interfaz descarta respuestas de otro documento); cancioneros ABC
+     (`first_abc_tune`: Verovio con muchas piezas aborta el proceso en C++ y music21 da un `Opus`); reciente que ya
+     no está (`missing`, con botón «Quitar de Recientes» en el aviso: no se quita solo, puede ser un disco sin
+     conectar); mensajes de archivo dañado sin jerga; barra a 760 px (paso `fit-ink`); `aria-labelledby` de todos los
+     diálogos (envoltura de `showModal`). El detector de `impeccable` da 0 avisos en los 32 estilo × tema × vista.
+     Lo que la auditoría no probó: sonido real, OMR completo, exportar con diálogos nativos, Windows y pantallas táctiles.
+     Corrección de la auditoría: una blanca en la anacrusa no «falla callando», se reescribe ligada al compás
+     siguiente (`set_length`), que es lo previsto.
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
      MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
      golpes/min de güiro, cencerro, maracas y claves que MuScriptor no oye. Plan: más clips de `gen_drums.py` con
