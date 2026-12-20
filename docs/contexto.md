@@ -2,8 +2,8 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **20 de diciembre de
-2026, versión 1.3.0** (las seis etapas de la 2.0 y las mejoras que pidió Daniel). Lo siguiente: la mejora visual, los
-paquetes y la 2.0.0.
+2026, versión 1.3.0** (las seis etapas de la 2.0 y las mejoras que pidió Daniel) más la mejora visual, hecha y sin
+publicar (`[Sin publicar]` del CHANGELOG). Lo siguiente: que Daniel la pruebe, los paquetes y la 2.0.0.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -254,10 +254,34 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      toms 0,18 → 0,17, pequeña percusión inventada 185 → 20 golpes/min. En clips sintéticos con MuseScore General (no
      visto): 0,51-0,86 → 0,74-0,90. d4g (512 y 256) no compensa. Detalle en `docs/transcripcion-audio.md`.
      **Pendiente de la batería**: en música de banda (Seis Manuel) inventa ~110 charles/min por los picados de los
-     vientos (el anterior, 5); el charles sigue lejos de MuScriptor. Ideas: más clips de banda de viento sin charles,
-     o que con `--grupo banda` el umbral del charles suba.
-   - Siguiente (ver el mapa): la mejora visual, los paquetes y la 2.0.0. Si Daniel tiene más mejoras apuntadas, se
-     hacen cuando las diga.
+     vientos (el anterior, 5); el charles sigue lejos de MuScriptor. Probado y descartado el 20-12-2026: quitar los
+     golpes de charles que coinciden con ataques afinados. En pop baja el F1 del charles a la mitad (0,41 → 0,11) y en
+     la banda coinciden en la misma proporción (57-60 %), así que la regla no los distingue. Lo que hace falta es
+     reentrenar con clips de banda de viento sin charles.
+   - **Mejora visual, hecha el 20-12-2026, sin publicar** (commits «Mejora visual (1)» y «(2)»). Crítica con la skill
+     impeccable (28/40, 38 hallazgos; informe en `.impeccable/critique/`, fuera de Git). Daniel eligió: arreglar todo,
+     añadir particellas y solo/volumen, y la misma letra en los tres estilos. Lo hecho:
+     - Compases como en el papel: `Renderer.playback` da en cada compás `n` (número impreso, del MEI), `vez` (2 en la
+       repetición) y `reh` (letra de ensayo). Reloj «compás 45 de 155», regla con números impresos, Ir al compás
+       (Ctrl+G, número o letra).
+     - Particellas: `core/particellas.py` (`extract` copia a cada parte el tempo, las letras de ensayo y los saltos,
+       que solo van en la primera; `export_part` escribe «Obra - Parte.pdf»). Diálogo en Exportar > Particellas.
+     - Mezclador: solo («S», Mayús+clic suma) y volumen por parte (CC11 con `lockController`); sugiere el sonido si
+       no casa con el nombre. El canal de percusión ya se silencia.
+     - Menú Partitura (escribir la partitura) aparte de Editar (anotar). Menús con cabeceras y segunda línea (`head`,
+       `desc`) y que nunca pasan de la ventana. Exportar dice lo que pierde cada formato.
+     - Barra de arriba que siempre cabe (`fitTop`, quita por pasos), herramientas con nombre desde 1500 px, colores
+       también en el panel de grosor. Un solo botón «Apariencia» (estilo y tema).
+     - Una sola letra (Plus Jakarta Sans): fuera IBM Plex Condensed y Cormorant. Cristal más translúcido (claro 52/80 %,
+       sepia 58 %); el oscuro se queda en 80/92 % porque con menos el bronce no llega a 4,5:1 (`test_themes`).
+     - Transcribir, Partitura nueva (recuerda la última plantilla, ajuste `newTemplate`), atajos con buscador, inicio
+       con pistas, barra de notas con la figura y la letra de la nota, halo en la nota que suena, archivo dañado con
+       mensaje en vez de «Abriendo…» colgado.
+     Pendiente de la crítica (menor): el escudo del inicio con más contraste en el tema claro (es un SVG con capas
+     translúcidas: haría falta otra versión), y quitar el CSS `.segment` que ya no se usa.
+   - Siguiente (ver el mapa): que Daniel pruebe la mejora visual, los paquetes (probar los dos flujos con
+     `gh workflow run`, porque cambiaron las fuentes) y la 2.0.0. Si Daniel tiene más mejoras apuntadas, se hacen
+     cuando las diga.
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
      MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
      golpes/min de güiro, cencerro, maracas y claves que MuScriptor no oye. Plan: más clips de `gen_drums.py` con
