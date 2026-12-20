@@ -1438,12 +1438,52 @@ def rehearsal_in(root, measure: int) -> str | None:
 
 # ───────────────────────────── entrada única para la app ─────────────────────────────
 
-OPS = {"articulation", "slur", "dynamic", "hairpin", "tuplet", "tuplet_remove", "grace", "lyric", "harmony", "text",
+# ───────────────────────────── barras de las corcheas ─────────────────────────────
+
+def beams(root, nid: str, how: str, patch: Patch, to: str | None = None) -> Result:
+    """Barras de las corcheas de los compases elegidos. how: «medio» (de medio compás: en 4/4 de 4 en 4, como en
+    batería), «pulso» (por pulsos; en todas las voces de esos compases), «unir» (las notas elegidas, con una barra)
+    o «separar» (las elegidas, fuera de su barra)."""
+    if how not in ("medio", "pulso", "unir", "separar"):
+        raise NoteError(f"Agrupación desconocida: {how}")
+    pi, evs, key = span(root, nid, to)
+    part = _parts(root)[pi]
+    ms = part.findall("measure")
+    first, last = evs[0][0], evs[-1][0]
+    ctx = N.Context()
+    for m in ms[:first]:
+        N.advance(ctx, m)
+    res, done = Result(select=nid, cursor=nid), False
+    for mi in range(first, last + 1):
+        N.advance(ctx, ms[mi])
+        patch.measure(pi, mi)
+        bar = Bar(root, pi, mi, N.copy_context(ctx))
+        before = ET.tostring(bar.m)
+        if how in N.BEAM_MODES:
+            for k in bar.order:
+                N.fix_beams(bar, k, how)
+        else:
+            chosen = {id(e.els[0]) for m, e in evs if m == mi}
+            N.regroup_beams(bar, key, chosen, join=how == "unir")
+        if ET.tostring(bar.m) != before:
+            res.changed.add((pi, mi))
+            done = True
+    if not done:
+        patch.items.clear()
+        if how == "unir":
+            raise NoteError("Elige con Mayús+clic dos corcheas (o más cortas) seguidas del mismo compás para unirlas")
+        raise NoteError("Las corcheas de esas notas ya estaban así")
+    return res
+
+
+OPS = {"beams", "articulation", "slur", "dynamic", "hairpin", "tuplet", "tuplet_remove", "grace", "lyric", "harmony", "text",
        "tempo", "rehearsal", "jump", "span_end", "mark_move"}
 
 
 def apply(root, op: str, a: dict, nid: str, patch: Patch) -> Result:
     to = a.get("to") or None
+    if op == "beams":
+        return beams(root, nid, str(a.get("how") or ""), patch, to)
     if op == "articulation":
         return articulation(root, nid, str(a["kind"]), patch, to)
     if op == "slur":

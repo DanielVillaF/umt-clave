@@ -624,33 +624,105 @@ def fix_accidentals(bar: Bar, staves: set[str] | None = None) -> None:
                     el.remove(acc)
 
 
-def fix_beams(bar: Bar, key: tuple[str, str]) -> None:
-    """Barras de las corcheas por pulsos (los grupos de los irregulares; en 3/8 todo el compás). Una nota suelta
-    con más barras que su vecina lleva el trozo hacia dentro del grupo."""
+# Barras de las corcheas. Por pulsos, como en cualquier edición; «de medio compás» (en 4/4 las corcheas de 4 en 4,
+# sin cruzar la mitad; en 2/4 y 3/4, el compás entero) es lo habitual en batería, y en cualquier parte si se pide.
+# No hace falta guardar la elección aparte: se ve en las propias barras, y al rehacerlas tras un cambio se mira
+# cómo estaban (o las del compás de antes); sin pistas, medio compás en percusión y pulsos en lo demás.
+BEAM_MODES = ("pulso", "medio")
+
+
+def half_edges(m: Meter | None) -> list[F] | None:
+    """Dónde se puede cortar un grupo de corcheas de medio compás (None: en este compás no cambia nada)."""
+    if m is None or m.groups or m.den != 4:
+        return None
+    if m.num == 4:
+        return [F(0), F(2), F(4)]
+    if m.num in (2, 3):
+        return [F(0), m.bar]
+    return None
+
+
+def _level(ev: Ev) -> int:
+    if not ev.els or ev.rest:
+        return 0
+    return BEAM_LEVEL.get((ev.els[0].findtext("type") or "").strip(), 0)
+
+
+def _only_eighths(evs: list[Ev], a: F, b: F) -> bool:
+    """Entre a y b no hay nada más corto que una corchea ni grupos irregulares: ahí se unen de medio compás."""
+    return not any(e.start < b and e.end > a and (_level(e) > 1 or (_level(e) and e.tuplet)) for e in evs)
+
+
+def beam_edges(bar: Bar, evs: list[Ev], mode: str) -> list[F]:
     edges = beat_edges(bar.ctx, bar.length)
+    halves = half_edges(meter_of(bar.ctx)) if mode == "medio" and bar.m.get("implicit") != "yes" else None
+    if not halves or halves[-1] != edges[-1]:
+        return edges
+    out = [F(0)]
+    for a, b in zip(halves, halves[1:]):
+        out += [b] if _only_eighths(evs, a, b) else [x for x in edges if a < x <= b]
+    return out
 
-    def beat(t: F) -> int:
-        return max(i for i, e in enumerate(edges) if e <= t) if t >= edges[0] else 0
 
-    evs = [e for e in bar.voices.get(key, []) if e.els]
+def _beam1(el: ET.Element) -> str | None:
+    b = next((b for b in el.findall("beam") if b.get("number", "1") == "1"), None)
+    return None if b is None else (b.text or "").strip()
+
+
+def _mode_seen(bar: Bar, evs: list[Ev]) -> str | None:
+    """Cómo están unidas ahora las corcheas de la voz: dos corcheas seguidas a los lados de un pulso, dentro de la
+    misma mitad, unidas (medio compás) o no (pulsos). Las notas recién escritas, sin barra, no cuentan."""
+    halves = half_edges(meter_of(bar.ctx))
+    if not halves or bar.m.get("implicit") == "yes":
+        return None
+    beats = set(beat_edges(bar.ctx, bar.length))
+    for p, n in zip(evs, evs[1:]):
+        if p.end != n.start or n.start not in beats or n.start in halves or _level(p) != 1 or _level(n) != 1:
+            continue
+        if p.tuplet or n.tuplet:
+            continue
+        a = max((h for h in halves if h <= p.start), default=None)
+        b = min((h for h in halves if h > p.start), default=None)
+        bp, bn = _beam1(p.els[0]), _beam1(n.els[0])
+        if a is None or b is None or bp is None or bn is None or not _only_eighths(evs, a, b):
+            continue
+        return "medio" if bp in ("begin", "continue") else "pulso"
+    return None
+
+
+def _voice_evs(bar: Bar, key) -> list[Ev]:
+    return [e for e in bar.voices.get(key, []) if e.els]
+
+
+def beam_mode(bar: Bar, key: tuple[str, str]) -> str:
+    """La agrupación que rige en esta voz: la que ya tiene, la de sus otras voces, la de los compases de antes."""
+    keys = [key] + [k for k in bar.order if k != key]
+    for k in keys:
+        seen = _mode_seen(bar, _voice_evs(bar, k))
+        if seen:
+            return seen
+    own = any(at.find("time") is not None or at.find("divisions") is not None for at in bar.m.iter("attributes"))
+    mi = bar.mi
+    while not own and mi > 0 and bar.mi - mi < 3:
+        mi -= 1
+        prev = Bar(bar.root, bar.pi, mi, bar.ctx)
+        for k in [key] + [k for k in prev.order if k != key]:
+            seen = _mode_seen(prev, _voice_evs(prev, k))
+            if seen:
+                return seen
+        own = any(at.find("time") is not None or at.find("divisions") is not None for at in prev.m.iter("attributes"))
+    return "medio" if bar.ctx.percussion else "pulso"
+
+
+def _write_beams(evs: list[Ev], groups: list[list[tuple[Ev, int]]]) -> None:
+    """Quita las barras de la voz y pone las de cada grupo [(ataque, nº de barras)], con sus barras de dentro."""
     for ev in evs:
         for el in ev.els:
             for b in el.findall("beam"):
                 el.remove(b)
-    groups, cur = [], []
-    for ev in evs:
-        t = ev.els[0].findtext("type")
-        lv = 0 if ev.rest else BEAM_LEVEL.get((t or "").strip(), 0)
-        ok = lv and beat(ev.start) == beat(ev.end - F(1, 1024))
-        if ok and cur and cur[-1][0].end == ev.start and beat(cur[-1][0].start) == beat(ev.start):
-            cur.append((ev, lv))
-        else:
-            if len(cur) > 1:
-                groups.append(cur)
-            cur = [(ev, lv)] if ok else []
-    if len(cur) > 1:
-        groups.append(cur)
     for g in groups:
+        if len(g) < 2:
+            continue
         top = max(lv for _, lv in g)
         for level in range(1, top + 1):
             i = 0
@@ -671,6 +743,79 @@ def fix_beams(bar: Bar, key: tuple[str, str]) -> None:
                 i = j + 1
         for ev, _ in g:
             _reorder(ev.els[0])
+
+
+def fix_beams(bar: Bar, key: tuple[str, str], mode: str | None = None) -> None:
+    """Barras de las corcheas por pulsos o de medio compás (mode None: la que ya llevaba; ver beam_mode), con los
+    grupos de los irregulares y, en 3/8, todo el compás. Una nota suelta con más barras que su vecina lleva el
+    trozo hacia dentro del grupo."""
+    evs = _voice_evs(bar, key)
+    edges = beam_edges(bar, evs, mode or beam_mode(bar, key))
+
+    def beat(t: F) -> int:
+        return max(i for i, e in enumerate(edges) if e <= t) if t >= edges[0] else 0
+
+    groups, cur = [], []
+    for ev in evs:
+        lv = _level(ev)
+        ok = lv and beat(ev.start) == beat(ev.end - F(1, 1024))
+        if ok and cur and cur[-1][0].end == ev.start and beat(cur[-1][0].start) == beat(ev.start):
+            cur.append((ev, lv))
+        else:
+            if len(cur) > 1:
+                groups.append(cur)
+            cur = [(ev, lv)] if ok else []
+    if len(cur) > 1:
+        groups.append(cur)
+    _write_beams(evs, groups)
+
+
+def regroup_beams(bar: Bar, key: tuple[str, str], chosen: set[int], join: bool) -> bool:
+    """A mano: une con una barra los ataques elegidos (seguidos, sin silencios) o los saca de su barra. Los que
+    quedan de cada grupo siguen unidos si son dos o más seguidos. chosen: id() del primer elemento de cada ataque.
+    Devuelve si ha cambiado algo."""
+    evs = _voice_evs(bar, key)
+    groups, cur = [], []
+    for ev in evs:                      # los grupos de ahora, leídos de sus barras
+        b = _beam1(ev.els[0])
+        if b == "begin":
+            cur = [ev]
+        elif b in ("continue", "end") and cur and cur[-1].end == ev.start:
+            cur.append(ev)
+            if b == "end":
+                groups.append(cur)
+                cur = []
+        else:
+            cur = []
+    sel = [e for e in evs if id(e.els[0]) in chosen]
+    out_ids = {id(e) for e in sel}
+
+    def runs(g):                        # lo que queda de un grupo al sacar los elegidos, en trozos seguidos
+        res, part = [], []
+        for e in g:
+            if id(e) in out_ids:
+                res.append(part)
+                part = []
+            else:
+                part.append(e)
+        return [r for r in res + [part] if len(r) > 1]
+
+    new = [r for g in groups for r in runs(g)]
+    if join:
+        if len(sel) < 2:
+            return False
+        if any(not _level(e) for e in sel):
+            raise NoteError("Solo se unen con barra corcheas o figuras más cortas, sin silencios ni negras en medio")
+        idx = [evs.index(e) for e in sel]
+        if any(b != a + 1 or evs[a].end != evs[b].start for a, b in zip(idx, idx[1:])):
+            raise NoteError("Las notas que se unen con barra tienen que ir seguidas, sin silencios en medio")
+        new.append(sel)
+    before = [[id(e) for e in g] for g in groups]
+    new.sort(key=lambda g: g[0].start)
+    if [[id(e) for e in g] for g in new] == before:
+        return False
+    _write_beams(evs, [[(e, _level(e)) for e in g] for g in new])
+    return True
 
 
 def fix_stems(bar: Bar, key: tuple[str, str]) -> None:

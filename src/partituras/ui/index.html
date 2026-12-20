@@ -2035,6 +2035,14 @@ const sg = {
     return r;
   },
   art(kind) { return this.run("articulation", { kind }); },
+  beams(how) {   // barras de las corcheas: de medio compás (batería), por pulsos, o unir y separar a mano
+    const say = {
+      medio: ["Corcheas de medio compás", "En 4/4, de 4 en 4 sin cruzar la mitad; las semicorcheas, por pulsos. Se mantiene al cambiar notas."],
+      pulso: ["Corcheas por pulsos", "En 4/4, de 2 en 2. Se mantiene al cambiar notas."],
+      unir: ["Notas unidas con barra", "Si cambias las figuras de ese compás, vuelve a la agrupación del compás."],
+      separar: ["Notas fuera de su barra", "Si cambias las figuras de ese compás, vuelve a la agrupación del compás."] }[how];
+    return this.run("beams", { how }, say[0], `${say[1]} Ctrl+Z para deshacerlo.`);
+  },
   dyn(kind) { return this.run("dynamic", { kind }); },
   tuplet(n) {
     const name = (TUPS.find(t => t[0] === n) || [, "Grupo"])[1];
@@ -2077,6 +2085,12 @@ const sg = {
         { label: "Crescendo", kbd: "<", checked: i.wedge === "crescendo", action: () => nt.q(() => this.run("hairpin", { kind: "crescendo" })) },
         { label: "Diminuendo", kbd: ">", checked: i.wedge === "diminuendo", action: () => nt.q(() => this.run("hairpin", { kind: "diminuendo" })) }] },
       { label: "Ligadura de expresión", kbd: "S", checked: !!i.slur, action: () => nt.q(() => this.run("slur")) },
+      { label: "Barras de las corcheas", sub: () => [
+        { label: "De medio compás", hint: "en 4/4, de 4 en 4: lo habitual en batería", action: () => nt.q(() => this.beams("medio")) },
+        { label: "Por pulsos", hint: "en 4/4, de 2 en 2", action: () => nt.q(() => this.beams("pulso")) },
+        { sep: true },
+        { label: "Unir con una barra", hint: "las notas elegidas", action: () => nt.q(() => this.beams("unir")), disabled: !many || rest },
+        { label: "Separar de su barra", hint: "las notas elegidas", action: () => nt.q(() => this.beams("separar")), disabled: rest }] },
       { label: "Tresillo y otros grupos", sub: () => [...TUPS.map(([n, label]) => ({ label, kbd: `Ctrl+${n}`, action: () => nt.q(() => this.tuplet(n)), disabled: i.tuplet || many })),
         { sep: true }, { label: "Quitar el grupo", action: () => nt.q(() => this.run("tuplet_remove")), disabled: !i.tuplet }] },
       { sep: true },
@@ -2182,6 +2196,9 @@ const PI = {   // dibujos propios (a trazo) de lo que no es un glifo
   del: '<rect x="5" y="5" width="14" height="14" rx="1.5"/><path d="m9 9 6 6m0-6-6 6"/>',
   clear: '<rect x="5" y="5" width="14" height="14" rx="1.5" stroke-dasharray="3 2.4"/>',
   transpose: '<path d="M8 19V5M5 8l3-3 3 3M16 5v14M13 16l3 3 3-3"/>',
+  // corcheas: plicas en xs, barras [[primera, última]] (índices) o, con flags, cada una con su corchete
+  beams: (xs, groups, flags = false) => xs.map(x => `<ellipse cx="${x - 2.2}" cy="18.4" rx="2.5" ry="1.8" transform="rotate(-20 ${x - 2.2} 18.4)" fill="currentColor" stroke="none"/><path d="M${x} 18V5${flags ? `c0 2.4 3.6 3.2 3.6 6.6` : ""}"/>`).join("") +
+    groups.map(([a, b]) => `<path d="M${xs[a]} 5.4H${xs[b]}" stroke-width="2.6" stroke-linecap="butt"/>`).join(""),
 };
 const pal = {
   kind: "", gl: null, map: new Map(), closed: new Set(),
@@ -2228,6 +2245,11 @@ const pal = {
       { id: "tup", title: "Tresillos y grupos", items: [...TUPS.map(([n, label]) => ({ k: "tup" + n, label, kbd: `Ctrl+${n}`, html: `<span class="tupl">${n}</span>`, drag: true,
         off: !!i.tuplet || many, run: () => nt.q(() => sg.tuplet(n)) })),
         { k: "tup-x", label: "Quitar el grupo", text: "Quitar", sans: true, span: 2, off: !i.tuplet, run: () => nt.q(() => sg.run("tuplet_remove")) }] },
+      { id: "bm", title: "Barras de corcheas", items: [
+        { k: "bm-medio", label: "Corcheas de medio compás", hint: "en 4/4, de 4 en 4: lo habitual en batería", svg: PI.beams([4, 9, 14, 19], [[0, 3]]), run: () => nt.q(() => sg.beams("medio")) },
+        { k: "bm-pulso", label: "Corcheas por pulsos", hint: "en 4/4, de 2 en 2", svg: PI.beams([4, 9, 14, 19], [[0, 1], [2, 3]]), run: () => nt.q(() => sg.beams("pulso")) },
+        { k: "bm-unir", label: "Unir con una barra", hint: "las notas elegidas (con Mayús+clic)", svg: PI.beams([7, 17], [[0, 1]]), off: !many || rest, run: () => nt.q(() => sg.beams("unir")) },
+        { k: "bm-sep", label: "Separar de su barra", hint: "las notas elegidas", svg: PI.beams([7, 17], [], true), off: rest, run: () => nt.q(() => sg.beams("separar")) }] },
       { id: "txt", title: "Texto", items: [
         { k: "lyric", label: "Letra de canción", kbd: "Ctrl+L", text: "la", drag: true, off: rest, run: () => sg.startInline("lyric") },
         { k: "chord", label: "Acorde cifrado", kbd: "Ctrl+K", text: "C7", sans: true, drag: true, run: () => sg.startInline("chord") },

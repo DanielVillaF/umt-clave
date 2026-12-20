@@ -19,6 +19,11 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - El aviso «Reconocer notas…» de los PDF e imágenes se puede cerrar para siempre; Reconocer notas sigue en el menú
   Partitura y el aviso vuelve con Ver → Aviso de reconocer notas.
 - Vista «Dos páginas, en horizontal» (Ver → Páginas): el libro abierto se pasa hacia el lado, de dos en dos.
+- Barras de las corcheas (Signos → Barras de las corcheas, también en la paleta): de medio compás (en 4/4, de 4 en
+  4 sin cruzar la mitad, como se escribe el charles o el ride en batería; las semicorcheas siguen por pulsos) o por
+  pulsos, en los compases de las notas elegidas; y unir con una barra o separar las notas elegidas. La agrupación
+  se mantiene al cambiar notas: se ve en las propias barras, sin nada aparte en el archivo. Las partes de
+  percusión, nuevas o transcritas, van de medio compás.
 - Zoom con Ctrl y la rueda del ratón (o pellizcando en el panel táctil), sin mover lo que hay bajo el puntero.
 ### Cambiado
 - La línea de reproducción es más fina y discreta, y no sobresale tanto del sistema.

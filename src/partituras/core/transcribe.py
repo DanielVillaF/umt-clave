@@ -959,6 +959,7 @@ def transcribe(src: str | Path, opts: Options | None = None, progress: Progress 
     xml = _normalize_beams_xml(xml)
     if parts:
         xml = _percussion_instruments(xml)
+    xml = _drum_beams_xml(xml)
     poly_v = _polyphony(notes)
     if poly_v > 4 and inst.key != "todos":
         warnings.append("Audio muy denso (muchas notas a la vez): la partitura será aproximada")
@@ -1245,6 +1246,31 @@ def _normalize_beams_xml(xml: str) -> str:
                         e = ET.Element("beam", number=str(k))
                         e.text = typ
                         n.insert(pos + off, e)
+    return xml[:m.start()] + ET.tostring(root, encoding="unicode") + xml[m.end():]
+
+
+def _drum_beams_xml(xml: str) -> str:
+    """En las partes de percusión, las corcheas de medio compás (en 4/4, de 4 en 4: el charles o el ride se leen
+    así en batería); las semicorcheas siguen por pulsos. Lo mismo que «Barras de medio compás» en la app."""
+    import re
+    import xml.etree.ElementTree as ET
+    from . import notes as N
+    m = re.search(r"<score-partwise.*</score-partwise>", xml, re.S)
+    if not m or "<sign>percussion</sign>" not in m.group(0):
+        return xml
+    try:
+        root = ET.fromstring(m.group(0))
+    except ET.ParseError:
+        return xml
+    for pi, part in enumerate(root.findall("part")):
+        ctx = N.Context()
+        for mi, meas in enumerate(part.findall("measure")):
+            N.advance(ctx, meas)
+            if not ctx.percussion:
+                continue
+            bar = N.Bar(root, pi, mi, N.copy_context(ctx))
+            for key in bar.order:
+                N.fix_beams(bar, key, "medio")
     return xml[:m.start()] + ET.tostring(root, encoding="unicode") + xml[m.end():]
 
 
