@@ -2,7 +2,7 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **20 de diciembre de
-2026, versión 2.0.0** (publicada): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel,
+2026, versión 2.0.1** (publicada): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel,
 las barras de las corcheas y los arreglos de una auditoría completa. Lo siguiente: que la use y cuente lo que vea; en
 la hoja de ruta (punto 6) quedan MuScriptor en Windows, datos reales de timbre y renombrar el paquete.
 
@@ -326,6 +326,11 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      conectar); mensajes de archivo dañado sin jerga; barra a 760 px (paso `fit-ink`); `aria-labelledby` de todos los
      diálogos (envoltura de `showModal`). El detector de `impeccable` da 0 avisos en los 32 estilo × tema × vista.
      Lo que la auditoría no probó: sonido real, OMR completo, exportar con diálogos nativos, Windows y pantallas táctiles.
+     **Verovio 6.5** (salió el 20-12-2026, el día de la 2.0.0) cambia `verovio/data/`: solo `fonts/*.woff2` y
+     `*_metadata.json`, sin `Leipzig.xml` (contornos de los glifos, que usan `fonts.py` y `smufl.py` para el PDF y los
+     iconos) ni `Leipzig.css` (fuente incrustada). Rompió los flujos de la Release 2.0.0 (se quedó sin paquetes; no se movió su etiqueta): `pyproject.toml`
+     fija `<6.5` y los paquetes salen con la **2.0.1**.
+     Pendiente: adaptarse (sacar los contornos de los woff2 con fontTools, por ejemplo) y subir el tope.
      Corrección de la auditoría: una blanca en la anacrusa no «falla callando», se reescribe ligada al compás
      siguiente (`set_length`), que es lo previsto.
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra

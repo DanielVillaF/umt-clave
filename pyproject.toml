@@ -1,12 +1,13 @@
 [project]
 name = "partituras"
-version = "2.0.0"
+version = "2.0.1"
 description = "Lector, visor y conversor de partituras (MusicXML, MIDI, ABC, MEI → PDF, MIDI, MusicXML…)"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 dependencies = [
-  "verovio>=6.0",      # LGPL-3.0 — motor de grabado y MIDI
+  "verovio>=6.0,<6.5", # LGPL-3.0 — motor de grabado y MIDI. La 6.5 quitó data/<fuente>.xml y .css (contornos
+                       # SMuFL para el PDF y los iconos, y la fuente incrustada): adaptarse antes de subir el tope
   "music21>=9.1",      # BSD-3   — MIDI/ABC/MEI → MusicXML
   "cairosvg>=2.7",     # LGPL-3.0 — SVG → PDF
   "pypdf>=5.0",        # BSD-3   — unir páginas PDF, capa de anotaciones

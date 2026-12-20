@@ -38,7 +38,7 @@ html{scroll-padding-top:72px}
 <header class="band hero">
  <div class="in">
   <h1>Mapa de UMT - Clave</h1>
-  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 20 de diciembre de 2026, versión <b id="ver">2.0.0</b>.</p>
+  <p class="lead">App personal de escritorio para leer, escuchar, anotar y convertir partituras, y para pasar grabaciones a partitura. Estado a 20 de diciembre de 2026, versión <b id="ver">2.0.1</b>.</p>
   <div class="figs" id="figs"></div>
   <nav class="nav scroll" aria-label="Secciones"><a href="#mapa">Mapa mental</a><a href="#cifras">Cifras</a><a href="#ruta">Hoja de ruta</a><a href="#dos">La 2.0</a><a href="#interfaz">Interfaz nueva</a><a href="#historia">Versiones</a><a href="#trabajar">Trabajar desde el PC</a></nav>
  </div>
@@ -173,7 +173,7 @@ cd /run/media/daniel/HDD/PROYECTOS/repo
 git clone https://github.com/DanielVillaF/umt-clave.git
 cd umt-clave
 bash tools/actualizar_instalacion.sh /run/media/daniel/HDD/PROYECTOS/umt-clave</pre><button type="button" data-c="c1">Copiar</button></div>
-    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 2.0.0 (Ayuda → Acerca de).</p>
+    <p>Abre «UMT - Clave» desde el menú y comprueba que es la 2.0.1 (Ayuda → Acerca de).</p>
    </div>
    <div>
     <h3>Cada sesión de trabajo</h3>
@@ -189,7 +189,7 @@ claude</pre><button type="button" data-c="c2">Copiar</button></div>
 
 <script>
 {
-const F=[['22','versiones'],['444','pruebas'],['16.829','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
+const F=[['23','versiones'],['444','pruebas'],['16.829','líneas de Python'],['2','motores de audio'],['28','instrumentos que reconoce'],['15','sonidos de percusión']];
 const B=[
  {t:'Leer',x:40,y:40,side:'l',h:[['MusicXML · MIDI · ABC · MEI','ok'],['PDF de editor, exacto','ok'],['PDF escaneado y fotos (homr)','ok'],['Cifra de compás en imagen y PDF','ok'],['Manuscritos','pen'],['.mscz y Guitar Pro','pen']]},
  {t:'Escuchar',x:40,y:250,side:'l',h:[['Reproductor con SoundFont','ok'],['Mezclador por partes, con solo y volumen','ok'],['Compás impreso e Ir al compás','ok'],['Notas resaltadas y regla','ok'],['Sin choques de canales','ok']]},
@@ -214,7 +214,7 @@ const M=[
 const L=[
  {t:'2.0 · Publicada',c:'',s:[['Moverse y leer','arrastrar la hoja, flechas de página, ← → por compases, Ctrl + rueda y dos páginas hacia el lado'],['A su gusto','colores elegidos con rueda, estilo Aero y línea que sigue la música'],['Batería','corcheas de 4 en 4, como se escribe el charles'],['Auditoría','alto contraste en todos los estilos, cancioneros ABC, avisos claros y ventana estrecha']]},
  {t:'Ahora',c:'now',s:[['Usar la 2.0.0','Daniel · también en Windows; lo que vea se arregla según lo cuente'],['Batería en música de banda','los picados de los vientos salen como charles: más clips de banda sin charles'],['Cambios de compás en audio','58 % del tiempo bien: hay que cambiar cómo aprende el modelo'],['Escuchar Seis Manuel y apuntar fallos','Daniel · qué pasajes lleva el instrumento equivocado']]},
- {t:'Más adelante',c:'',s:[['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes'],['Mejoras que vaya viendo Daniel','se hacen según las cuenta, sin esperar al final']]}
+ {t:'Más adelante',c:'',s:[['Verovio 6.5','cambió cómo trae las fuentes musicales: adaptarse y quitar el tope de versión'],['MuScriptor en Windows y modelo por defecto','según la velocidad real de cada equipo'],['Entrenar el timbre con grabaciones reales','URMP, MusicNet o Slakh, en la RTX 3060'],['Paquete interno partituras → clave','con migración de ajustes'],['Mejoras que vaya viendo Daniel','se hacen según las cuenta, sin esperar al final']]}
 ];
 const R=[
  {t:'Etapa 1 · Notas · publicada en la 1.1',c:'',s:[['Escribir con ratón y teclado','figuras, silencios, puntillo, alteraciones y acordes; lo que no cabe pasa ligado'],['Cambiar lo escrito','altura, duración, enarmonía, transportar, cortar y pegar por notas'],['Dibujo inmediato','solo se redibuja la página tocada, también en una banda entera']]},
@@ -242,6 +242,7 @@ const N=[
  ['ok','Visto bueno','Daniel, 14 de diciembre']
 ];
 const H=[
+ ['2.0.1','20-dic','Los paquetes de Windows y Linux de la 2.0.0: Verovio se queda en la serie 6.4 (la 6.5, del mismo día, cambió sus fuentes).'],
  ['2.0.0','20-dic','Moverse por la hoja (arrastrar, flechas, compases con ← →, Ctrl + rueda), vista de libro hacia el lado, colores a elegir, estilo Aero, línea de reproducción, barras de las corcheas para batería y los arreglos de una auditoría completa.'],
  ['1.4.0','20-dic','Mejora visual: compás impreso e Ir al compás, particellas en PDF, solo y volumen, menú Partitura, barra que siempre cabe, una sola letra y Cristal más translúcido. Candidata a la 2.0.0.'],
  ['1.3.0','20-dic','Dibujo con galería de formas, formas nuevas y vista previa (etapa 5 de la 2.0), batería reentrenada (etapa 6) e instalador de Windows de nuevo.'],
