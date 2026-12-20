@@ -283,8 +283,25 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      GitHub Actions ni tiempo en Windows si no hace falta: no lanzar los flujos a mano salvo que cambie el empaquetado.
      Capturas del mapa: en modo sin pantalla el secuenciador no avanza y no se marcan las notas que suenan; se marcan a
      mano con la misma lógica de `player.tick` (notas con `t <= T < t + d`).
-   - Siguiente (ver el mapa): Daniel prueba la 1.4.0 y cuenta sus comentarios (tiene una lista desde la etapa 1);
-     se hacen y sale la 2.0.0.
+   - **Comentarios de Daniel tras la 1.4.0 (20-12-2026), hechos sin publicar**:
+     - La paleta oculta (`palette: false`, por el botón de su cabecera) solo volvía con Ver → Paleta: ahora queda una
+       pestaña en el borde (`#palTab`).
+     - Moverse: `nav` arrastra la hoja en Leer (y con el botón central siempre), con inercia; flechas de página que
+       aparecen al mover el ratón; ← → y Re Pág / Av Pág.
+     - Aviso del PDF que se cierra (ajuste `pdfHint`); Reconocer notas también en el menú Partitura.
+     - Línea de reproducción (`player.line`, ajuste `playLine`): interpola entre la nota que suena y la siguiente del
+       mismo sistema. De paso, en las repeticiones los ids de Verovio llevan `-rendN` y no existen en la página:
+       no se marcaba lo que suena ni se seguía la música en las segundas vueltas (`baseId`).
+     - Colores elegidos (`colorPrincipal`, `colorAccion`, «#RRGGBB» o vacío): `window.paintColors` escribe un
+       `<style id="colorsCss">` con `!important` (hace falta para ganar a las reglas por tema y a `--cara`, que va en el
+       propio `.start-side`). Lo de encima se calcula con `hue.on` (el peor caso del degradado) y los tonos de texto con
+       `hue.readable`. Diálogo `dialogs.colors()`: habituales (`COLOR_PRESETS`), rueda en canvas (HSV), luz y código.
+     - Estilo Aero (`data-estilo="aero"`): comparte el vidrio con Cristal por `data-vidrio="si"`; los brillos van en
+       `data-aero` (no con alto contraste). Cielo, nubes y burbujas solo con degradados CSS. Vidrio claro 50/58 % con
+       bronce `#164E78`; oscuro 74/82 % con bronce `#B8E0FA` (`test_aero_stays_readable`). Daniel lo pidió con una
+       captura de un reproductor de música en ese estilo: se toma el estilo, no la marca.
+     Daniel dijo que su lista son estas cosas y que contaría más al tener la versión completa.
+   - Siguiente: que Daniel pruebe estos cambios; con su visto bueno, 2.0.0 (paquetes con la etiqueta, mapa).
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
      MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
      golpes/min de güiro, cencerro, maracas y claves que MuScriptor no oye. Plan: más clips de `gen_drums.py` con
