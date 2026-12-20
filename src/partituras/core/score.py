@@ -31,6 +31,7 @@ class Score:
         self._tree: ET.Element | None = None
         self._stale = False               # el árbol tiene cambios que el texto aún no
         self.lock = threading.RLock()     # el árbol se cambia y se escribe desde hilos distintos
+        self.notice = ""                  # algo que contar al abrirla (p. ej., de un cancionero ABC, solo la 1.ª pieza)
 
     def __repr__(self) -> str:
         return f"Score(name={self.name!r}, source_fmt={self.source_fmt!r}, vrv_fmt={self.vrv_fmt!r})"
@@ -93,13 +94,31 @@ def load(path: str | Path) -> Score:
             converter = _m21()
             xml = _m21_to_musicxml(converter.parseData(raw, format="midi"))
             return Score(p.stem, fmt, xml, "musicxml", xml)
-        if fmt in ("abc", "mei", "humdrum"):
+        if fmt == "abc":
+            text, tunes = first_abc_tune(_decode(raw))
+            sc = Score(p.stem, fmt, text, fmt)
+            if tunes > 1:
+                sc.notice = (f"«{p.name}» es un cancionero con {tunes} piezas: se abre la primera. Para otra, "
+                             "guárdala sola en su propio archivo .abc.")
+            return sc
+        if fmt in ("mei", "humdrum"):
             return Score(p.stem, fmt, _decode(raw), fmt)
     except LoadError:
         raise
     except Exception as e:  # cualquier fallo de parser → error legible
         raise LoadError(f"No se pudo leer {p.name}: {e}") from e
     raise LoadError(f"Sin cargador para {fmt}")
+
+
+def first_abc_tune(text: str) -> tuple[str, int]:
+    """Un archivo ABC puede ser un cancionero (cada pieza empieza por «X:»). Verovio y music21 solo leen una: con
+    varias, Verovio termina el proceso de golpe (un error de C++ que Python no puede atrapar) y music21 devuelve un
+    «Opus» que no es una partitura. Se queda la cabecera común y la primera pieza; devuelve también cuántas hay."""
+    lines = text.splitlines(keepends=True)
+    starts = [i for i, ln in enumerate(lines) if ln.startswith("X:")]
+    if len(starts) <= 1:
+        return text, len(starts)
+    return "".join(lines[:starts[1]]), len(starts)
 
 
 def _decode(raw: bytes) -> str:

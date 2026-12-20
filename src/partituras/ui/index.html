@@ -305,6 +305,8 @@ body.has-doc .status { display: none; }
 body:has(.selbar:not([hidden])) .toast { bottom: calc(var(--barra) + var(--hueco) + 76px); }
 .toast.err { background: var(--rojo); color: var(--sobre-rojo); }
 .toast small { display: block; font-size: 13px; }
+.toast-act { display: block; margin-top: 8px; padding: 5px 12px; border: 1px solid currentColor; border-radius: var(--r-s); background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.toast-act:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 @media (max-width: 1100px) { .doc-title small, .btn .lbl { display: none; } }
 @media (max-width: 980px) { .swatches, .brand-name { display: none; } .top { gap: 6px; padding: 0 8px; } .menubar { margin-left: 0; } .menubar > button { padding: 0 8px; } .doc-title { display: none; } .tools { flex: none; } }
 @media (max-width: 860px) { .status-hint { visibility: hidden; } .tool { width: 29px; } .sep { margin: 0 1px; } .menubar > button { padding: 0 6px; } }
@@ -378,6 +380,8 @@ body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index:
 .top.fit-brand .brand-name, .top.fit-meta .doc-title small, .top.fit-lbl .btn .lbl, .top.fit-colors .swatches,
 .top.fit-title .doc-title, .top.fit-undo #btnUndo, .top.fit-undo #btnRedo, .top.fit-undo #btnSize + .sep { display: none; }
 .top.fit-tight { gap: 4px; padding: 0 8px; }
+/* Lo último, en la ventana más estrecha: las herramientas de anotar se quedan en Editar y en sus teclas (P M T E) */
+.top.fit-ink :is(.tool[data-tool="pen"], .tool[data-tool="marker"], .split, .tool[data-tool="text"], .tool[data-tool="eraser"], #btnSize, .tools > .sep) { display: none; }
 .tool .tl { display: none; }
 @media (min-width: 1500px) { .top:not(.fit-tl) .tool:has(.tl) { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; }
   .top:not(.fit-tl) .tool .tl { display: inline; font-size: 13px; color: var(--tinta); } }
@@ -389,7 +393,7 @@ body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index:
 /* ── Formas y grosor ────────────────────────────── */
 .split { display: flex; }
 .split .tool:first-child { border-radius: var(--r-s) 0 0 var(--r-s); }
-.tool.caret { width: 16px; border-radius: 0 var(--r-s) var(--r-s) 0; }
+.tool.caret { width: 24px; border-radius: 0 var(--r-s) var(--r-s) 0; }   /* 24 px: el mínimo para acertar con el ratón (WCAG 2.5.8) */
 .tool.caret svg.i { width: 11px; height: 11px; }
 .size-dot { display: block; border-radius: 50%; background: currentColor; }
 .pop { position: fixed; z-index: 55; width: 290px; padding: 12px 14px 14px; background: var(--fondo-panel); border: 1px solid var(--linea); border-radius: var(--r-m); box-shadow: var(--sombra-m); }
@@ -597,6 +601,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-forma="redonda"] .btn.solid:hover:not(:disabled) { filter: brightness(1.08); }
 [data-forma="redonda"] .play { background: var(--grad-rojo); box-shadow: 0 4px 14px color-mix(in srgb, var(--rojo-hondo) 36%, transparent); }
 [data-forma="redonda"][data-tema="oscuro"] :is(.btn.solid, .play) { box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+[data-forma="redonda"][data-tema="contraste"] :is(.btn.solid, .play) { box-shadow: none; }   /* sin halo: en alto contraste, solo el borde */
 [data-forma="redonda"] .play:hover:not(:disabled) { filter: brightness(1.08); }
 [data-forma="redonda"] .ruler { --r-s: 14px; height: 38px; }
 [data-forma="redonda"] .tempo { height: 38px; border-radius: 19px; padding: 0 8px 0 14px; border-color: color-mix(in srgb, var(--borde) 60%, transparent); }
@@ -677,7 +682,7 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 /* ═══ Aero (pedido por Daniel): Frutiger Aero, el de los años 2000. Cielo con nubes y burbujas, vidrio con brillo,
    aguamarina para la selección y verde glaseado para la acción. Comparte con Cristal el vidrio (data-vidrio); los
    brillos van en data-aero, que no se pone con alto contraste. Contrastes comprobados en tests/test_themes.py ═══ */
-:root[data-estilo="aero"] {
+:root[data-estilo="aero"]:not([data-tema="contraste"]) {   /* con alto contraste mandan sus colores */
   --oro: #3DB4F2; --rojo: #3DB843; --verde: #2E9E36; --bronce: #164E78;
   --tinta: #0D2B45; --superficie: #FFFFFF; --hundido: #E4F3FC; --linea: #B9DDF2; --borde: #5C9CC6;
   --rojo-hondo: #34A83A; --oro-suave: rgba(61, 180, 242, .26); --paso: rgba(27, 94, 140, .09);
@@ -953,8 +958,8 @@ body.pal-on #noteSigns, body.pal-on .notebar .sep:has(+ #noteSigns) { display: n
 </header>
 
 <main class="atril" id="atril" aria-label="Partitura"></main>
-<button class="nav-arrow prev" id="navPrev" hidden aria-label="Página anterior" title="Página anterior (← o Re Pág)"><svg class="i"><use href="#i-left"/></svg></button>
-<button class="nav-arrow next" id="navNext" hidden aria-label="Página siguiente" title="Página siguiente (→ o Av Pág)"><svg class="i"><use href="#i-right"/></svg></button>
+<button class="nav-arrow prev" id="navPrev" hidden aria-label="Página anterior" title="Página anterior (Re Pág)"><svg class="i"><use href="#i-left"/></svg></button>
+<button class="nav-arrow next" id="navNext" hidden aria-label="Página siguiente" title="Página siguiente (Av Pág)"><svg class="i"><use href="#i-right"/></svg></button>
 
 <footer class="status" id="status">
   <span class="status-hint"><svg class="i"><use href="#i-open"/></svg><span>Arrastra aquí una partitura o un audio</span></span>
@@ -1030,11 +1035,27 @@ let toastTimer;
 /* Letra inglesa de un nombre de nota en solfeo («Re4» → D), la que se teclea */
 const SOLFEO = { Do: "C", Re: "D", Mi: "E", Fa: "F", Sol: "G", La: "A", Si: "B" };
 function letterOf(name) { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec(name || ""); return m ? SOLFEO[m[1]] : ""; }
-function toast(msg, { err = false, detail = "", ms = 3800 } = {}) {
+/* Todo diálogo se anuncia con su título (los lectores de pantalla dicen «diálogo» y nada más si no tiene nombre):
+   si al abrirse no lo tiene, lo toma de su primer encabezado */
+{
+  const showModal = HTMLDialogElement.prototype.showModal; let seq = 0;
+  HTMLDialogElement.prototype.showModal = function () {
+    if (!this.hasAttribute("aria-labelledby") && !this.hasAttribute("aria-label")) {
+      const h = this.querySelector("h1, h2, h3");
+      if (h) { h.id ||= `dlgTitle${++seq}`; this.setAttribute("aria-labelledby", h.id); }
+    }
+    return showModal.call(this);
+  };
+}
+function toast(msg, { err = false, detail = "", ms = 3800, action = null } = {}) {   // action: { label, run }
   const t = $("#toast");
   t.className = "toast show" + (err ? " err" : "");
   t.innerHTML = ""; t.append(msg);
   if (detail) { const s = document.createElement("small"); s.textContent = detail; t.append(s); }
+  if (action) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = action.label;
+    b.onclick = () => { t.classList.remove("show"); action.run(); }; t.append(b);
+  }
   if (t.matches(":popover-open")) t.hidePopover();
   t.showPopover();   // capa superior: se ve también con un diálogo abierto, por encima de su velo
   clearTimeout(toastTimer);
@@ -3491,7 +3512,7 @@ const dialogs = {
   },
   shortcuts() {
     // teclas separadas por espacios; las filas de ratón (texto) van sin <kbd>
-    const keys = k => /[a-záéíóúñ]{3,}/.test(k.replace(/Mayús|Ctrl|Alt|Supr|Insert|Esc|Espacio/g, "")) ? `<span class="how">${k}</span>`
+    const keys = k => /[a-záéíóúñ]{3,}/.test(k.replace(/Mayús|Ctrl|Alt|Supr|Insert|Esc|Espacio|Inicio|RePág|AvPág/g, "")) ? `<span class="how">${k}</span>`
       : k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ");
     const rows = r => `<table>${r.map(([k, v]) => `<tr><td>${keys(k)}</td><td>${v}</td></tr>`).join("")}</table>`;
     const d = this.info("Atajos de teclado", `<input type="search" class="sc-find" placeholder="Buscar: tresillo, zoom, ligadura…" aria-label="Buscar un atajo">
@@ -3501,7 +3522,8 @@ const dialogs = {
       ["Mayús+F10", "Menú contextual"]])}${rows([
       ["V", "Leer y desplazar"], ["S", "Seleccionar compases"], ["P M", "Lápiz · rotulador"], ["L A D", "Línea · flecha · flecha doble"], ["R O H", "Rectángulo · elipse · resaltado"], ["K C", "Llave · corchete"],
       ["Mayús", "Al dibujar: 45°, cuadrado, círculo"], ["T E", "Texto · goma"], ["[ ]", "Menos · más grosor"],
-      ["Espacio", "Reproducir / pausa"], ["← →", "Compás anterior / siguiente"]])}</div>
+      ["Espacio", "Reproducir / pausa"], ["← →", "Compás anterior / siguiente (en un PDF, página)"], ["Inicio", "Volver al principio"],
+      ["RePág AvPág", "Página anterior / siguiente"], ["Arrastrar la hoja", "Moverla (en Leer; con el botón central, siempre)"], ["Ctrl+rueda", "Zoom"]])}</div>
       <h3>Escribir notas (N): pulsa una nota o un silencio</h3><div class="cols">${rows([
       ["A-G", "Escribir esa nota (C = Do, D = Re… A = La, B = Si)"], ["0", "Escribir un silencio"],
       ["3 4 5 6 7", "Semicorchea, corchea, negra, blanca, redonda"], [".", "Puntillo"], ["← →", "Nota anterior / siguiente"],
@@ -4112,7 +4134,11 @@ const app = {
   },
   async show(meta, keepView = false) {
     if (meta.audio) return trUI.open(meta);   // se eligió un audio en «Abrir…»
-    if (meta.error) return toast("No se pudo abrir el archivo", { err: true, detail: meta.error });
+    if (meta.error) {   // un reciente que ya no está: se ofrece quitarlo (sin hacerlo solo: puede ser un disco sin conectar)
+      const listed = meta.missing && this.recents?.some(r => r.path === meta.path);
+      return toast("No se pudo abrir el archivo", { err: true, detail: meta.error,
+        action: listed ? { label: "Quitar de Recientes", run: () => this.removeRecent(meta.path) } : null });
+    }
     $("#toast").classList.remove("show");
     const scrollTop = $("#atril").scrollTop, scrollLeft = $("#atril").scrollLeft;
     this.doc = meta; player.stop(true); bars.reset(); nt.stale = false;   // toda respuesta con meta viene maquetada de nuevo
@@ -4132,14 +4158,17 @@ const app = {
       mixer.render(meta.parts || []);
       audio.init();   // carga los sonidos en segundo plano para que el primer ▶ sea inmediato
       const ev = await this.api.playback();
+      if (this.doc !== meta) return;   // mientras tanto se ha abierto otro archivo: esta música ya no es suya
       if (ev.error) toast(ev.error, { err: true }); else await player.load(ev, meta.parts || []);
     } else {
+      player.ev = null;   // un PDF o una imagen no suenan: nada de la obra anterior
       tr.dataset.full ||= tr.innerHTML;
       omrUI.resumeOrBar(meta);
     }
     tr.classList.toggle("pages", meta.kind !== "score");
     nav.sync(); nav.wake();
     if (!keepView) this.refreshRecents();
+    if (meta.notice && !keepView) toast("Se abre solo una parte del archivo", { detail: meta.notice, ms: 9000 });
   },
   buildPages() {
     const atril = $("#atril"); atril.replaceChildren(); this.loaded.clear();
@@ -4422,7 +4451,7 @@ $("#btnSize").onclick = e => { e.stopPropagation(); sizes.toggle(); };
 /* Que la barra superior quepa siempre (F1): se esconde por orden lo que menos falta hace hasta que Exportar
    quede dentro. Más fiable que cortes fijos por anchura, que dependen del estilo, del título y de la letra. */
 const fitTop = window.fitTop = {
-  STEPS: ["fit-tl", "fit-brand", "fit-meta", "fit-lbl", "fit-colors", "fit-title", "fit-undo", "fit-tight"],
+  STEPS: ["fit-tl", "fit-brand", "fit-meta", "fit-lbl", "fit-colors", "fit-title", "fit-undo", "fit-tight", "fit-ink"],
   run() {
     const top = $(".top"); if (!top) return;
     top.classList.remove(...this.STEPS);
@@ -4579,8 +4608,14 @@ addEventListener("keydown", e => {
     else if (shapes[k]) app.setShape(shapes[k]);
     else if (e.key === "[") sizes.step(-1);
     else if (e.key === "]") sizes.step(1);
-    else if (!e.target.closest("#ruler, .pmenu, .menubar, .mixer, .palette, .notebar, .selbar") && (e.key === "PageDown" || e.key === "PageUp" || (app.tool === "read" && (e.key === "ArrowRight" || e.key === "ArrowLeft")))) {
-      e.preventDefault(); nav.step(e.key === "PageDown" || e.key === "ArrowRight" ? 1 : -1);
+    else if (!e.target.closest("#ruler, .pmenu, .menubar, .mixer, .palette, .notebar, .selbar")) {
+      // ← → por compases en una partitura (como dicen el menú Reproducción y F1); en un PDF, por páginas.
+      // Las páginas, con Re Pág / Av Pág, las flechas de la pantalla o arrastrando la hoja
+      const fwd = e.key === "PageDown" || e.key === "ArrowRight", arrow = e.key === "ArrowRight" || e.key === "ArrowLeft";
+      if (e.key === "PageDown" || e.key === "PageUp") { e.preventDefault(); nav.step(fwd ? 1 : -1); }
+      else if (arrow && app.doc?.kind === "score" && player.ev) { e.preventDefault(); app.stepMeasure(fwd ? 1 : -1); }
+      else if (arrow && app.tool === "read") { e.preventDefault(); nav.step(fwd ? 1 : -1); }
+      else if (e.key === "Home" && app.doc?.kind === "score" && player.ev) { e.preventDefault(); player.seek(0); }
     }
   }
 });

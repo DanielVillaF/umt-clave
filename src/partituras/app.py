@@ -133,6 +133,10 @@ class Api:
         return self.open_path(res[0])
 
     def open_path(self, path: str) -> dict:
+        if not Path(path).is_file():     # un reciente que se movió o se borró: no es un archivo dañado
+            return {"error": f"«{Path(path).name}» ya no está en su sitio: se ha movido, cambiado de nombre o "
+                             "borrado. Si estaba en un disco externo, conéctalo y vuelve a intentarlo.", "missing": True,
+                    "path": str(path)}
         if Path(path).suffix.lower() in tr.AUDIO_EXT:
             return self.audio_info(path)   # el audio no se abre: se ofrece transcribirlo
         try:
@@ -145,7 +149,7 @@ class Api:
         except Exception as e:  # noqa: BLE001 — archivo dañado (XML mal formado…): se explica, no se cuelga
             log.exception("No se pudo abrir %s", path)
             return {"error": f"No se puede abrir «{Path(path).name}»: el archivo está dañado o no es lo que dice "
-                             f"su extensión ({type(e).__name__}: {e})"}
+                             "su extensión."}
         old = self._doc
         self._doc, self._renderer, self._path = doc, renderer, Path(path)
         self._new = False
@@ -158,7 +162,10 @@ class Api:
         recent.add(path, doc.source_fmt, renderer.pages if renderer else doc.pages)
         self._refresh_thumb()
         self._window.title = f"{doc.name} — UMT - Clave"
-        return self._meta()
+        meta = self._meta()
+        if getattr(doc, "notice", ""):
+            meta["notice"] = doc.notice
+        return meta
 
     # --- partituras nuevas (etapa 4 de la 2.0) -------------------------
     def score_templates(self) -> dict:
@@ -252,19 +259,22 @@ class Api:
 
     # --- reproductor y tempo -------------------------------------------
     def playback(self) -> dict:
-        if not self._renderer:
+        # Se trabaja con la obra y el dibujo de este momento: si mientras tanto se abre otro archivo (un PDF, por
+        # ejemplo), self._renderer cambia o se queda en None a mitad, y la respuesta ya no sirve a nadie.
+        doc, renderer = self._doc, self._renderer
+        if not renderer or not isinstance(doc, Score):
             return {"error": "La reproducción necesita una partitura con notas (no un PDF o una imagen)"}
-        relayout = self._renderer.stale
+        relayout = renderer.stale
         if relayout:                     # se han escrito notas: la maquetación y los tiempos de antes no valen
-            self._renderer = Renderer(self._doc)
-        doc, pitches = self._doc, None
+            renderer = self._renderer = Renderer(doc)
+        pitches = None
         if doc.vrv_fmt == "musicxml":
             with doc.lock:
                 pitches = notes_engine.sounding_pitches(doc.tree())
-        data = self._renderer.playback(pitches)
+        data = renderer.playback(pitches)
         if relayout:
             data["meta"] = self._meta()
-        data["midi"] = base64.b64encode(self._renderer.midi()).decode()
+        data["midi"] = base64.b64encode(renderer.midi()).decode()
         return data
 
     def set_tempo(self, bpm: float) -> dict:

@@ -6,8 +6,9 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 ## [Sin publicar]
 ### Añadido
 - Moverse por la partitura: en Leer se arrastra la hoja con el ratón (con un poco de inercia al soltar), y con el
-  botón central en cualquier herramienta. Flechas de página a los lados, que aparecen al mover el ratón, y ← → o
-  Re Pág / Av Pág para pasar de página.
+  botón central en cualquier herramienta. Flechas de página a los lados, que aparecen al mover el ratón, y
+  Re Pág / Av Pág para pasar de página; ← → van de compás en compás (en un PDF, de página en página) e Inicio vuelve
+  al principio.
 - Línea de reproducción: una línea vertical acompaña a la música de nota en nota, a lo alto del sistema. Se quita en
   Ver → Línea de reproducción.
 - Colores a elegir (Ver → Colores…, o el botón Apariencia del inicio): el principal (marca y selección) y el de
@@ -25,9 +26,17 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   se mantiene al cambiar notas: se ve en las propias barras, sin nada aparte en el archivo. Las partes de
   percusión, nuevas o transcritas, van de medio compás.
 - Zoom con Ctrl y la rueda del ratón (o pellizcando en el panel táctil), sin mover lo que hay bajo el puntero.
+- Los cancioneros ABC (un archivo con muchas piezas) se abren por su primera pieza, con un aviso de cuántas hay.
+- Un archivo reciente que ya no está (movido, borrado o en un disco sin conectar) lo dice así, y el aviso ofrece
+  quitarlo de Recientes.
 ### Cambiado
 - La línea de reproducción es más fina y discreta, y no sobresale tanto del sistema.
 - Las burbujas del estilo Aero, redondas y enteras, con su brillo aparte.
+- En una ventana muy estrecha, la barra superior deja las herramientas de anotar en el menú Editar (y en sus teclas)
+  para que no se salgan de la pantalla.
+- La lista de atajos (F1) incluye Re Pág / Av Pág, Inicio, arrastrar la hoja y Ctrl + rueda.
+- Los archivos dañados se explican sin nombres de errores internos ni mensajes en inglés.
+- Cada diálogo se anuncia con su título en los lectores de pantalla, y el botón de las formas es más ancho.
 ### Corregido
 - El modo Leer iba lento: cada arrastre y cada cambio de herramienta recalculaba la partitura entera (hasta 300 ms en
   una obra de 14 páginas); ahora, menos de 25 ms.
@@ -37,6 +46,11 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - La sombra de los botones principales era roja aunque el color de acción fuese otro; en tema oscuro ya no brilla.
 - En las segundas vueltas de las repeticiones no se marcaban en rojo las notas que suenan ni la partitura seguía a
   la música.
+- Aero con alto contraste ponía sus propios colores: textos oscuros sobre negro en el inicio y una barra blanca.
+  Con alto contraste mandan siempre sus colores, en cualquier estilo, y los botones ya no brillan.
+- Al abrir un PDF justo después de una partitura podía quedar cargada la música de la anterior (y salir un error
+  de fondo).
+- Con un cancionero ABC, la orden `info` terminaba de golpe (un fallo de Verovio) y la app lo daba por dañado.
 
 ## [1.4.0] - 2026-12-20
 ### Añadido

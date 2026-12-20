@@ -113,8 +113,8 @@ Ayuda → Guía de transcripción.
 | `F10` | Barra de menús | `Mayús+F10` | Menú contextual |
 | `F1` | Atajos de teclado (con buscador) | `K` `C` `H` | Llave, corchete, resaltado |
 | `Ctrl+G` | Ir al compás | `N` / `S` | Escribir notas / seleccionar compases |
-| `←` `→` / `Re Pág` `Av Pág` | Página anterior / siguiente (en Leer) | Arrastrar (en Leer) o botón central | Mover la hoja |
-| `V` | Leer (desplazar) | `←` `→` (en la regla) | Compás anterior / siguiente |
+| `Re Pág` `Av Pág` | Página anterior / siguiente | Arrastrar (en Leer) o botón central | Mover la hoja |
+| `V` | Leer (desplazar) | `←` `→` · `Inicio` | Compás anterior / siguiente (en un PDF, página) · al principio |
 | `P` / `M` | Lápiz / rotulador | `Ctrl+Z` / `Ctrl+Mayús+Z` | Deshacer / rehacer |
 | `T` / `E` | Texto / goma | `Ctrl` `+` `-` `0`, `Ctrl` + rueda | Zoom |
 

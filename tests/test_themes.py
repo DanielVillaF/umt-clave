@@ -74,6 +74,21 @@ def _mix(a, b, k) -> tuple:
     return tuple(x * k + y * (1 - k) for x, y in zip(a[:3], b[:3]))
 
 
+AERO = ':root[data-estilo="aero"]:not([data-tema="contraste"])'
+
+
+def test_high_contrast_keeps_its_colours_in_every_style():
+    """Alto contraste manda en cualquier estilo: un bloque de estilo que pone colores no se aplica con él (Aero lo
+    hacía: textos oscuros sobre negro en el inicio, barra blanca)."""
+    colours = {"tinta", "superficie", "oro", "rojo", "bronce", "panel", "sobre-panel", "borde", "linea", "aviso"}
+    for sel, body in re.findall(r"(:root\[data-estilo=\"\w+\"\][^{]*)\{(.*?)\n?\}", HTML, re.S):
+        if "data-tema" in sel.replace(':not([data-tema="contraste"])', "") or "data-papel" in sel:
+            continue
+        names = set(re.findall(r"--([\w-]+):", body))
+        if names & colours:
+            assert ':not([data-tema="contraste"])' in sel, sel.strip()
+
+
 def _style_vars(style: str, theme: str) -> dict:
     v = {**CSS[theme], **_vars(f':root[data-estilo="{style}"]')}
     extra = f':root[data-estilo="{style}"][data-tema="{theme}"]'
@@ -121,7 +136,7 @@ def test_gradients_stay_readable():
 def test_aero_stays_readable(theme):
     """Aero: texto sobre su vidrio delante del cielo (lo más oscuro, arriba) y la hierba; y lo que va sobre sus
     botones glaseados, en todo el degradado."""
-    v = {**CSS[theme], **_vars(':root[data-estilo="aero"]')}
+    v = {**CSS[theme], **_vars(AERO)}
     if theme == "oscuro":
         v.update(_vars(':root[data-estilo="aero"][data-tema="oscuro"]'))
     sky = [_rgb(c) for c in re.findall(r"#[0-9A-Fa-f]{6}", v["ambiente"].split("linear-gradient")[-1])]

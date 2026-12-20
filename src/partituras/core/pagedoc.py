@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import logging
 import threading
 from pathlib import Path
 
@@ -11,6 +12,8 @@ import pypdfium2 as pdfium
 from PIL import Image
 
 from .formats import detect
+
+log = logging.getLogger(__name__)
 
 # PDFium NO admite llamadas desde varios hilos a la vez. Todo uso pasa por este cerrojo, incluido el cierre:
 # las páginas y documentos se cierran explícitamente dentro de él, porque si se dejan al recolector de basura
@@ -42,10 +45,15 @@ class PageDoc:
                     page = self._pdf[i]
                     self.sizes.append(tuple(page.get_size()))
                     page.close()
-        except pdfium.PdfiumError as e:
-            raise PageDocError(f"No se pudo abrir {self.path.name}: {e} (¿PDF protegido o dañado?)") from e
+        except pdfium.PdfiumError as e:   # el detalle de PDFium (en inglés) no ayuda a quien lo lee: al registro
+            log.warning("PDFium no abre %s: %s", self.path, e)
+            pw = "password" in str(e).lower()
+            raise PageDocError(f"No se pudo abrir {self.path.name}: " + (
+                "el PDF está protegido con contraseña." if pw else "el PDF está dañado o no es un PDF.")) from e
         except (OSError, Image.UnidentifiedImageError) as e:
-            raise PageDocError(f"No se pudo abrir {self.path.name}: {e}") from e
+            log.warning("No se abre %s: %s", self.path, e)
+            raise PageDocError(f"No se pudo abrir {self.path.name}: la imagen está dañada o no es lo que dice su "
+                               "extensión.") from e
         if not self.sizes:
             raise PageDocError(f"{self.path.name} no tiene páginas")
 
