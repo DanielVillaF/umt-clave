@@ -7,7 +7,7 @@
 /* Tema: se aplica antes de pintar nada (llega en la dirección) y, al conectar con Python, desde los ajustes */
 const theme = {
   NAMES: { sistema: "Según el sistema", claro: "Claro", oscuro: "Oscuro", sepia: "Sepia", contraste: "Alto contraste" },
-  STYLES: { cristal: "Cristal", redondo: "Redondo", clasico: "Clásico" },
+  STYLES: { cristal: "Cristal", aero: "Aero", redondo: "Redondo", clasico: "Clásico" },
   name: "claro", darkScore: false, style: "cristal", translucent: true, palette: true, view: "vertical",
   VIEWS: { vertical: "Vertical", horizontal: "Horizontal", una: "Página a página", dos: "Dos páginas" },
   canSeeThrough: false,   // la ventana se ha creado con fondo transparente (Linux)
@@ -25,6 +25,8 @@ const theme = {
     if (typeof s.condense === "boolean") this.condense = s.condense;
     if (typeof s.pdfHint === "boolean") this.pdfHint = s.pdfHint;
     if (typeof s.playLine === "boolean") this.playLine = s.playLine;
+    if (typeof s.colorPrincipal === "string") this.colorPrincipal = s.colorPrincipal;
+    if (typeof s.colorAccion === "string") this.colorAccion = s.colorAccion;
     if (this.VIEWS[s.view]) this.view = s.view;
     const d = document.documentElement.dataset;
     d.vista = this.view;
@@ -32,8 +34,11 @@ const theme = {
     d.papel = this.darkScore && this.isDark ? "oscuro" : "normal";
     d.estilo = this.style;
     d.forma = this.style === "clasico" ? "recta" : "redonda";
+    d.vidrio = this.style === "cristal" || this.style === "aero" ? "si" : "no";   // Aero comparte el vidrio de Cristal
+    if (this.style === "aero" && this.shown !== "contraste") d.aero = "si"; else delete d.aero;
     d.ventana = this.seeThrough ? "translucida" : "opaca";
     window.statusBar?.sync();
+    window.paintColors?.();
     if (typeof pal !== "undefined") pal.sync();
     window.fitTop?.run();
   },
@@ -67,7 +72,7 @@ addEventListener("focus", () => { if (theme.name === "sistema" && window.pywebvi
   --sombra-s: 0 1px 2px rgba(42, 26, 12, .14), 0 6px 18px rgba(42, 26, 12, .12);
   --sombra-m: 0 2px 6px rgba(42, 26, 12, .14), 0 18px 48px rgba(42, 26, 12, .24);
   /* Lo que va encima de cada color, y colores que cambian de tono según el tema */
-  --sobre-oro: #2A1A0C; --sobre-bronce: #FFFFFF; --sobre-verde: #FFFFFF; --rojo-texto: #B81D24; --sonado: rgba(184, 29, 36, .13);
+  --sobre-oro: #2A1A0C; --sobre-rojo: #FFFFFF; --sobre-bronce: #FFFFFF; --sobre-verde: #FFFFFF; --rojo-texto: #B81D24; --sonado: rgba(184, 29, 36, .13);
   --panel: #B69918; --sobre-panel: #2A1A0C;
   --aviso: #2A1A0C; --sobre-aviso: #FFFFFF; --velo: rgba(42, 26, 12, .45);
   /* El papel de la partitura: igual en todos los temas salvo sepia y «oscurecer también la partitura» */
@@ -131,7 +136,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .btn:hover:not(:disabled) { background: var(--hundido); border-color: var(--bronce); }
 .btn:active:not(:disabled) { background: var(--linea); }
 .btn:disabled { opacity: .4; cursor: default; }
-.btn.solid { background: var(--rojo); color: #fff; border-color: var(--rojo); font-weight: 600; }
+.btn.solid { background: var(--rojo); color: var(--sobre-rojo); border-color: var(--rojo); font-weight: 600; }
 .btn.solid svg.i { color: inherit; }
 .btn.solid:hover:not(:disabled), .btn.solid:active:not(:disabled) { background: var(--rojo-hondo); border-color: var(--rojo-hondo); }
 .doc-title { min-width: 7em; display: flex; flex-direction: column; line-height: 1.15; margin-left: 4px; }
@@ -229,7 +234,7 @@ body[data-tool="eraser"] .ink { cursor: cell; }
 body.has-doc .status { display: none; }
 .status-hint { display: flex; align-items: center; gap: 9px; color: var(--bronce); min-width: 0; }
 .status-hint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--rojo); color: #fff; transition: background-color .15s ease; display: grid; place-items: center; cursor: pointer; }
+.play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--rojo); color: var(--sobre-rojo); transition: background-color .15s ease; display: grid; place-items: center; cursor: pointer; }
 .play svg.i { width: 18px; height: 18px; fill: currentColor; stroke: none; }
 .play:hover:not(:disabled) { background: var(--rojo-hondo); }
 .play:disabled { opacity: .4; cursor: default; }
@@ -289,7 +294,7 @@ body.has-doc .status { display: none; }
 .toast { position: fixed; inset: auto; margin: 0; border: 0; left: 50%; bottom: calc(var(--barra) + var(--hueco) + 20px); transform: translateX(-50%); max-width: min(720px, 90vw); padding: 10px 14px; border-radius: var(--r-m); background: var(--aviso); color: var(--sobre-aviso); box-shadow: var(--sombra-m); opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 40; }
 .toast.show { opacity: 1; pointer-events: auto; }
 body:has(.selbar:not([hidden])) .toast { bottom: calc(var(--barra) + var(--hueco) + 76px); }
-.toast.err { background: var(--rojo); color: #fff; }
+.toast.err { background: var(--rojo); color: var(--sobre-rojo); }
 .toast small { display: block; font-size: 13px; }
 @media (max-width: 1100px) { .doc-title small, .btn .lbl { display: none; } }
 @media (max-width: 980px) { .swatches, .brand-name { display: none; } .top { gap: 6px; padding: 0 8px; } .menubar { margin-left: 0; } .menubar > button { padding: 0 8px; } .doc-title { display: none; } .tools { flex: none; } }
@@ -333,7 +338,7 @@ body:not(.has-doc) .atril:has(> .start) { padding: 0; }
 .start-side h1 { font: 800 30px/1.12 var(--titulo); letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
 .start-side p { margin: 0 0 24px; line-height: 1.45; }
 .start-side .btn { display: flex; width: 100%; height: 42px; justify-content: center; margin-bottom: 10px; font-size: 16px; color: var(--tinta); border-color: var(--sobre-panel); }
-.start-side .btn.solid { border-color: var(--rojo); color: #fff; }
+.start-side .btn.solid { border-color: var(--rojo); color: var(--sobre-rojo); }
 .start-side :focus-visible { outline-color: var(--sobre-panel); }
 @media (min-width: 861px) { .start-side { position: sticky; top: 0; align-self: start; height: calc(100vh - 2 * var(--barra)); overflow: auto; } }   /* el escudo, siempre a la vista */
 body.dragging::after { content: "Suelta para abrirlo"; position: fixed; z-index: 50; inset: calc(var(--barra) + 2 * var(--hueco)) var(--hueco); display: grid; place-items: center; font: 700 26px/1.2 var(--titulo);
@@ -579,9 +584,10 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
 [data-forma="redonda"] .tool[aria-pressed="true"] { background: var(--grad-oro); box-shadow: 0 2px 6px rgba(112, 66, 20, .28); }
 [data-forma="redonda"] .btn { height: 38px; padding: 0 17px; border-radius: 19px; border-color: var(--filo); font-weight: 600; }
 [data-forma="redonda"] .btn:not(.solid) { border-color: color-mix(in srgb, var(--borde) 60%, transparent); }
-[data-forma="redonda"] .btn.solid { background: var(--grad-rojo); border-color: transparent; box-shadow: 0 4px 14px rgba(160, 20, 27, .32); }
+[data-forma="redonda"] .btn.solid { background: var(--grad-rojo); border-color: transparent; box-shadow: 0 4px 14px color-mix(in srgb, var(--rojo-hondo) 32%, transparent); }
 [data-forma="redonda"] .btn.solid:hover:not(:disabled) { filter: brightness(1.08); }
-[data-forma="redonda"] .play { background: var(--grad-rojo); box-shadow: 0 4px 14px rgba(160, 20, 27, .36); }
+[data-forma="redonda"] .play { background: var(--grad-rojo); box-shadow: 0 4px 14px color-mix(in srgb, var(--rojo-hondo) 36%, transparent); }
+[data-forma="redonda"][data-tema="oscuro"] :is(.btn.solid, .play) { box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
 [data-forma="redonda"] .play:hover:not(:disabled) { filter: brightness(1.08); }
 [data-forma="redonda"] .ruler { --r-s: 14px; height: 38px; }
 [data-forma="redonda"] .tempo { height: 38px; border-radius: 19px; padding: 0 8px 0 14px; border-color: color-mix(in srgb, var(--borde) 60%, transparent); }
@@ -647,18 +653,97 @@ dialog.wide .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; 
     radial-gradient(46vw 52vh at 78% 104%, rgba(184, 29, 36, .38), transparent 70%), radial-gradient(38vw 40vh at 46% -8%, rgba(10, 133, 56, .22), transparent 70%), #120D08;
 }
 :root[data-estilo="cristal"][data-tema="contraste"] { --alfa: 100%; --alfa-panel: 100%; --filo: #FFFFFF; --ficha: #000000; --desenfoque: none; --ambiente: #000000; }
-[data-estilo="cristal"] body::before { content: ""; position: fixed; inset: 0; background: var(--ambiente); pointer-events: none; }
-[data-estilo="cristal"] body { background: var(--blanco); }
+[data-vidrio="si"] body::before { content: ""; position: fixed; inset: 0; background: var(--ambiente); pointer-events: none; }
+[data-vidrio="si"] body { background: var(--blanco); }
 [data-ventana="translucida"], [data-ventana="translucida"] body { background: transparent; }
 [data-ventana="translucida"] body::before { opacity: .72; }
-[data-estilo="cristal"] .atril { background: none; }
-[data-estilo="cristal"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, .selbar, .palette, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
-[data-estilo="cristal"] .tools, [data-estilo="cristal"] .ruler::before { background: color-mix(in srgb, var(--hundido) 72%, transparent); }
-[data-estilo="cristal"] .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 62%, transparent); }
-[data-estilo="cristal"] .btn:not(.solid):hover:not(:disabled) { background: var(--superficie); }
-[data-estilo="cristal"] .start-side { background: var(--cara); }
-[data-estilo="cristal"] .start-side .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 78%, transparent); }
-@media (prefers-reduced-transparency: reduce) { :root[data-estilo="cristal"] { --alfa: 100%; --alfa-panel: 100%; --desenfoque: none; } }
+[data-vidrio="si"] .atril { background: none; }
+[data-vidrio="si"] :is(.top, .transport, .status, .start-main, .pmenu, .pop, .mixer, .selbar, .palette, dialog.dlg) { -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); }
+[data-vidrio="si"] .tools, [data-vidrio="si"] .ruler::before { background: color-mix(in srgb, var(--hundido) 72%, transparent); }
+[data-vidrio="si"] .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 62%, transparent); }
+[data-vidrio="si"] .btn:not(.solid):hover:not(:disabled) { background: var(--superficie); }
+[data-vidrio="si"] .start-side { background: var(--cara); }
+[data-vidrio="si"] .start-side .btn:not(.solid) { background: color-mix(in srgb, var(--superficie) 78%, transparent); }
+@media (prefers-reduced-transparency: reduce) { :root[data-vidrio="si"] { --alfa: 100%; --alfa-panel: 100%; --desenfoque: none; } }
+/* ═══ Aero (pedido por Daniel): Frutiger Aero, el de los años 2000. Cielo con nubes y burbujas, vidrio con brillo,
+   aguamarina para la selección y verde glaseado para la acción. Comparte con Cristal el vidrio (data-vidrio); los
+   brillos van en data-aero, que no se pone con alto contraste. Contrastes comprobados en tests/test_themes.py ═══ */
+:root[data-estilo="aero"] {
+  --oro: #3DB4F2; --rojo: #3DB843; --verde: #2E9E36; --bronce: #164E78;
+  --tinta: #0D2B45; --superficie: #FFFFFF; --hundido: #E4F3FC; --linea: #B9DDF2; --borde: #5C9CC6;
+  --rojo-hondo: #34A83A; --oro-suave: rgba(61, 180, 242, .26); --paso: rgba(27, 94, 140, .09);
+  --sobre-oro: #062038; --sobre-rojo: #062A0C; --sobre-bronce: #FFFFFF; --sobre-verde: #FFFFFF;
+  --rojo-texto: #1D7A24; --sonado: rgba(61, 184, 67, .16); --suena: #1F8F2B;
+  --sombra-s: 0 1px 2px rgba(10, 60, 110, .16), 0 8px 22px rgba(10, 60, 110, .18);
+  --sombra-m: 0 2px 6px rgba(10, 60, 110, .18), 0 22px 54px rgba(10, 60, 110, .3);
+  --panel: #3DB4F2; --sobre-panel: #062038; --escudo: #0A3557;
+  --aviso: #0D2B45; --sobre-aviso: #FFFFFF; --velo: rgba(6, 32, 56, .42);
+  --alfa: 50%; --alfa-panel: 58%; --filo: rgba(255, 255, 255, .92); --ficha: rgba(255, 255, 255, .6);
+  --fondo-barra: color-mix(in srgb, var(--superficie) var(--alfa), transparent);
+  --fondo-panel: color-mix(in srgb, var(--superficie) var(--alfa-panel), transparent);
+  --desenfoque: blur(18px) saturate(1.6);
+  --grad-oro: linear-gradient(180deg, #B4E7FF 0%, #66C8F8 47%, #36AAEB 53%, #6CCDFA 100%);
+  --grad-rojo: linear-gradient(180deg, #C2F5B5 0%, #6AD465 47%, #41BA47 53%, #74DA70 100%);
+  --brillo: linear-gradient(180deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .2) 49%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .14) 100%);
+  --brillo-panel: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 120px);
+  --boton: linear-gradient(180deg, #FFFFFF 0%, #EEF8FF 47%, #D7EDFB 53%, #F0FAFF 100%);
+  --burbuja: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .95) 0 7%, rgba(255, 255, 255, .28) 20%, rgba(190, 235, 255, .1) 52%, rgba(255, 255, 255, .6) 67%, transparent 70%);
+  --ambiente:
+    var(--burbuja) 7% 64% / 120px 120px no-repeat, var(--burbuja) 13% 79% / 54px 54px no-repeat,
+    var(--burbuja) 91% 58% / 150px 150px no-repeat, var(--burbuja) 84% 75% / 62px 62px no-repeat, var(--burbuja) 56% 88% / 40px 40px no-repeat,
+    radial-gradient(38vw 34vh at 80% 6%, rgba(255, 255, 255, .9), transparent 62%),
+    radial-gradient(30vw 8vh at 18% 20%, rgba(255, 255, 255, .78), transparent 70%), radial-gradient(24vw 7vh at 30% 26%, rgba(255, 255, 255, .6), transparent 70%),
+    radial-gradient(26vw 7vh at 62% 31%, rgba(255, 255, 255, .55), transparent 70%),
+    radial-gradient(95vw 40vh at 22% 114%, rgba(116, 204, 58, .95), rgba(116, 204, 58, 0) 70%), radial-gradient(85vw 36vh at 88% 118%, rgba(78, 178, 44, .92), transparent 70%),
+    linear-gradient(180deg, #1C7FD6 0%, #4FB0EE 34%, #A6DCFA 60%, #DCF3EA 80%, #A7D978 100%);
+}
+:root[data-estilo="aero"][data-tema="oscuro"] {
+  color-scheme: dark;
+  --oro: #3DB4F2; --rojo: #4CC851; --verde: #4CC851; --bronce: #B8E0FA;
+  --tinta: #E6F4FF; --superficie: #0D2236; --hundido: #13304A; --linea: #24496A; --borde: #5B8DB5;
+  --rojo-hondo: #5AD45F; --oro-suave: rgba(61, 180, 242, .24); --paso: rgba(230, 244, 255, .09);
+  --sobre-bronce: #0D2236; --sobre-verde: #062A0C; --rojo-texto: #86E585; --sonado: rgba(134, 229, 133, .2);
+  --sombra-s: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 22px rgba(0, 10, 30, .45);
+  --sombra-m: 0 2px 6px rgba(0, 0, 0, .5), 0 22px 54px rgba(0, 10, 30, .6);
+  --panel: #0F3A5C; --sobre-panel: #E6F4FF; --escudo: #BFE6FF;
+  --aviso: #E6F4FF; --sobre-aviso: #0D2236; --velo: rgba(0, 6, 16, .62);
+  --alfa: 74%; --alfa-panel: 82%; --filo: rgba(170, 225, 255, .3); --ficha: rgba(200, 235, 255, .08);
+  --brillo: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 49%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, .04) 100%);
+  --brillo-panel: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 120px);
+  --boton: linear-gradient(180deg, #2A5578 0%, #1B4264 47%, #133654 53%, #1C4466 100%);
+  --burbuja: radial-gradient(circle at 34% 30%, rgba(200, 240, 255, .6) 0 7%, rgba(160, 220, 255, .14) 20%, rgba(120, 200, 255, .05) 52%, rgba(160, 225, 255, .3) 67%, transparent 70%);
+  --ambiente:
+    var(--burbuja) 7% 64% / 120px 120px no-repeat, var(--burbuja) 13% 79% / 54px 54px no-repeat,
+    var(--burbuja) 91% 58% / 150px 150px no-repeat, var(--burbuja) 84% 75% / 62px 62px no-repeat,
+    radial-gradient(60vw 30vh at 70% 12%, rgba(60, 220, 200, .28), transparent 70%), radial-gradient(50vw 26vh at 25% 22%, rgba(80, 160, 255, .24), transparent 70%),
+    radial-gradient(95vw 40vh at 22% 116%, rgba(40, 140, 70, .7), transparent 70%), radial-gradient(85vw 36vh at 88% 120%, rgba(30, 120, 60, .65), transparent 70%),
+    linear-gradient(180deg, #04122B 0%, #0A2D5C 45%, #0E4C6E 78%, #0F4A3A 100%);
+}
+:root[data-estilo="aero"][data-papel="oscuro"] { --suena: #59E35A; }
+:root[data-estilo="aero"][data-tema="contraste"] { --alfa: 100%; --alfa-panel: 100%; --filo: #FFFFFF; --ficha: #000000; --desenfoque: none; --ambiente: #000000;
+  --fondo-barra: var(--superficie); --fondo-panel: var(--superficie); --grad-oro: var(--oro); --grad-rojo: var(--rojo); --cara: #000000; }
+/* Brillos: barras y paneles con su reflejo arriba, botones glaseados, el ▶ como una esfera */
+[data-aero] :is(.top, .transport, .status) { background: var(--brillo), var(--fondo-barra); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), var(--sombra-s); }
+[data-aero][data-tema="oscuro"] :is(.top, .transport, .status) { box-shadow: inset 0 1px 0 rgba(170, 225, 255, .25), var(--sombra-s); }
+[data-aero] :is(.start-main, .pmenu, .pop, .mixer, .palette, .selbar, .notebar, dialog.dlg) { background: var(--brillo-panel), var(--fondo-panel); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), var(--sombra-m); }
+[data-aero][data-tema="oscuro"] :is(.start-main, .pmenu, .pop, .mixer, .palette, .selbar, .notebar, dialog.dlg) { box-shadow: inset 0 1px 0 rgba(170, 225, 255, .2), var(--sombra-m); }
+[data-aero] .btn:not(.solid), [data-aero] .start-side .btn:not(.solid) { background: var(--boton); border-color: color-mix(in srgb, var(--borde) 55%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 3px rgba(10, 60, 110, .14); }
+[data-aero] .btn:not(.solid):hover:not(:disabled) { background: var(--boton); filter: brightness(1.04) saturate(1.2); }
+[data-aero] .btn.solid, [data-aero] .start-side .btn.solid { background: var(--grad-rojo); color: var(--sobre-rojo); border-color: rgba(20, 110, 30, .45); text-shadow: 0 1px 0 rgba(255, 255, 255, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 4px 12px rgba(30, 140, 40, .32); }
+[data-aero] .btn.solid:hover:not(:disabled) { background: var(--grad-rojo); filter: brightness(1.06) saturate(1.1); }
+[data-aero] :is(.tool[aria-pressed="true"], .menubar > button[aria-expanded="true"], .chip[aria-pressed="true"]) { background: var(--grad-oro); color: var(--sobre-oro); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 2px 6px rgba(20, 110, 180, .3); }
+[data-aero] .play { position: relative; color: var(--sobre-rojo); background: radial-gradient(circle at 50% 30%, #E9FFE2 0 8%, #8AE57F 34%, #3DB843 62%, #1E8E25 100%); box-shadow: inset 0 -3px 6px rgba(0, 60, 0, .25), 0 4px 12px rgba(30, 140, 40, .4); }
+[data-aero] .play::before, [data-aero] .brand-mark::before { content: ""; position: absolute; left: 18%; right: 18%; top: 5%; height: 44%; border-radius: 50%; background: linear-gradient(rgba(255, 255, 255, .92), rgba(255, 255, 255, .08)); pointer-events: none; }
+[data-aero] .play svg { position: relative; }
+[data-aero] .play:hover:not(:disabled) { background: radial-gradient(circle at 50% 30%, #F2FFEE 0 8%, #9BEB90 34%, #4CC851 62%, #23962A 100%); }
+[data-aero] .brand-mark { position: relative; background: radial-gradient(circle at 50% 30%, #E4F7FF 0 8%, #8ED8FF 34%, #3DB4F2 62%, #1678BE 100%); box-shadow: inset 0 -3px 6px rgba(0, 40, 80, .22), 0 3px 10px rgba(20, 110, 180, .35); }
+[data-aero] .brand-mark svg { position: relative; }
+[data-aero] .start-side { --cara: linear-gradient(165deg, rgba(150, 220, 255, .82), rgba(46, 156, 228, .72)); }
+[data-aero][data-tema="oscuro"] .start-side { --cara: linear-gradient(165deg, rgba(26, 92, 140, .85), rgba(10, 48, 84, .85)); }
+[data-aero] .start-side { background: var(--brillo-panel), var(--cara); -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-color: var(--filo); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), var(--sombra-m); }
+[data-aero] .page { box-shadow: 0 0 0 1px rgba(255, 255, 255, .7), var(--sombra-m); }
+[data-aero] ::selection { background: rgba(61, 180, 242, .35); }
+[data-aero] .atril { scrollbar-color: rgba(27, 94, 140, .45) transparent; }
 ::selection { background: rgba(182, 153, 24, .38); color: var(--tinta); }
 input { caret-color: var(--rojo-texto); }
 ::placeholder { color: var(--bronce); opacity: .9; }
@@ -700,6 +785,36 @@ dialog.dlg[open], .pmenu, .pop, .mixer:not([hidden]) { animation: entra .16s cub
 body.pal-on .atril { padding-left: calc(var(--pal-w) + 34px); }
 .pal-tab { position: fixed; z-index: 29; left: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 10px; border: 1px solid var(--linea); border-left: 0; border-radius: 0 var(--r-m) var(--r-m) 0; background: var(--fondo-panel); color: var(--tinta); box-shadow: var(--sombra-s); cursor: pointer; font: inherit; font-weight: 600; }
 .pal-tab[hidden] { display: none; }
+/* Diálogo de colores */
+dialog.colors { width: min(640px, calc(100vw - 40px)); }
+.cl-intro { margin-top: 0; }
+.cl-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 16px; }
+.cl-roles [role=tab] { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--r-caja); background: transparent; color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.cl-roles [role=tab] small { display: block; color: var(--bronce); font-size: 12.5px; }
+.cl-roles [role=tab][aria-selected=true] { border-color: var(--oro); box-shadow: 0 0 0 2px var(--oro-suave); background: var(--paso); }
+.cl-chip { flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.cl-body { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 22px; align-items: start; }
+.cl-body h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--bronce); }
+.cl-sw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.cl-sw [role=radio] { aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); transition: transform .12s ease; }
+.cl-sw [role=radio]:hover { transform: scale(1.08); }
+.cl-sw [role=radio][aria-checked=true] { box-shadow: 0 0 0 2px var(--superficie), 0 0 0 4px var(--tinta); }
+.cl-fields { display: flex; align-items: end; gap: 10px; margin: 16px 0 14px; flex-wrap: wrap; }
+.cl-fields label { display: grid; gap: 4px; font-size: 13px; color: var(--bronce); }
+.cl-hex { width: 9em; padding: 7px 10px; border: 1px solid var(--borde); border-radius: var(--r-campo); background: var(--superficie); color: var(--tinta); font: inherit; text-transform: uppercase; }
+.cl-sample { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--linea); border-radius: var(--r-caja); }
+.cl-s-sel { padding: 5px 12px; border-radius: 999px; background: var(--grad-oro, var(--oro)); color: var(--sobre-oro); font-weight: 600; }
+.cl-s-btn { padding: 5px 14px; border-radius: 999px; background: var(--grad-rojo, var(--rojo)); color: var(--sobre-rojo); font-weight: 600; }
+.cl-s-txt { color: var(--rojo-texto); font-weight: 600; }
+.cl-wheel-box { display: grid; gap: 12px; justify-items: center; }
+.cl-wheel { position: relative; width: 216px; height: 216px; }
+.cl-wheel canvas { display: block; width: 216px; height: 216px; border-radius: 50%; cursor: crosshair; touch-action: none; }
+.cl-wheel canvas:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
+.cl-knob { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .35); pointer-events: none; }
+.cl-light { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; width: 100%; font-size: 13px; color: var(--bronce); }
+.cl-light input { width: 100%; accent-color: var(--oro); }
+dialog.colors footer .grow { flex: 1; }
+@media (max-width: 620px) { .cl-body { grid-template-columns: 1fr; } }
 body.pal-tab-on .atril { padding-left: 52px; }
 /* Moverse por la partitura: en Leer se arrastra la hoja (y con el botón central, en cualquier herramienta) */
 body[data-tool="read"] .atril { cursor: grab; user-select: none; }
@@ -2644,6 +2759,7 @@ const menus = {
     { sep: true },
     { label: "Páginas", sub: () => Object.entries(theme.VIEWS).map(([id, label]) => ({ label, hint: VIEW_HINTS[id], checked: theme.view === id, action: () => app.setView(id) })) },
     { label: "Paleta", hint: "al escribir notas y elegir compases", checked: theme.palette !== false, action: () => theme.set({ palette: theme.palette === false }) },
+    { label: "Colores…", hint: "principal y de acción", action: () => dialogs.colors() },
     { label: "Línea de reproducción", hint: "sigue a las notas al escuchar", checked: theme.playLine !== false, action: () => { theme.set({ playLine: theme.playLine === false }); if (player.ev) player.line(player.now()); } },
     { label: "Aviso de reconocer notas", hint: "en PDF e imágenes", checked: theme.pdfHint !== false, action: () => { theme.set({ pdfHint: theme.pdfHint === false }); if (app.doc?.kind === "pages" && !omrUI.running) omrUI.idleBar(app.doc); } },
     { label: "Ocultar pentagramas en silencio", hint: "condensada", checked: !!theme.condense, action: () => app.setCondense(!theme.condense) },
@@ -3008,6 +3124,109 @@ const dialogs = {
     }
     if (failed.length) return toast(`${done.length} particellas exportadas; ${failed.length} con error`, { err: true, detail: failed.join(" · ") });
     toast(`${done.length} ${done.length === 1 ? "particella exportada" : "particellas exportadas"}`, { detail: f.path, ms: 6000 });
+  },
+  /* Colores (pedido por Daniel): habituales, rueda de color, luz y código. Se ven al momento; Cancelar los deja como estaban. */
+  colors() {
+    const before = { colorPrincipal: theme.colorPrincipal || "", colorAccion: theme.colorAccion || "" };
+    const ROLES = { colorPrincipal: ["Principal", "marca y selección", () => getComputedStyle(document.documentElement).getPropertyValue("--oro").trim()],
+                    colorAccion: ["Acción", "botones importantes y lo que suena", () => getComputedStyle(document.documentElement).getPropertyValue("--rojo").trim()] };
+    let role = "colorPrincipal", hsv = [0, 0, 1];
+    const d = document.createElement("dialog"); d.className = "dlg colors"; d.setAttribute("aria-labelledby", "clH");
+    d.innerHTML = `<h2 id="clH">Colores</h2>
+      <p class="cl-intro">Elige el color principal y el de acción. El texto que va encima se ajusta solo para que siempre se lea.</p>
+      ${theme.shown === "contraste" ? `<p class="note">Con el tema de alto contraste se usan siempre sus colores; lo que elijas aquí se verá en los demás temas.</p>` : ""}
+      <div class="cl-roles" role="tablist" aria-label="Qué color">${Object.entries(ROLES).map(([k, [n, h]]) =>
+        `<button type="button" role="tab" data-r="${k}"><i class="cl-chip"></i><span><b>${n}</b><small>${h}</small></span></button>`).join("")}</div>
+      <div class="cl-body" role="tabpanel">
+        <div class="cl-col">
+          <h3 id="clHab">Habituales</h3>
+          <div class="cl-sw" role="radiogroup" aria-labelledby="clHab">${COLOR_PRESETS.map(([n, c]) =>
+            `<button type="button" role="radio" aria-checked="false" tabindex="-1" data-c="${c}" title="${esc(n)}" aria-label="${esc(n)}" style="--c: ${c}"></button>`).join("")}</div>
+          <div class="cl-fields">
+            <label>Código <input class="cl-hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código del color, #RRGGBB"></label>
+            <button type="button" class="btn" data-a="default">Quitar este color</button>
+          </div>
+          <div class="cl-sample" aria-hidden="true"><span class="cl-s-sel">Elegido</span><span class="cl-s-btn">Reconocer notas…</span><span class="cl-s-txt">♩ Lo que suena</span></div>
+        </div>
+        <div class="cl-wheel-box">
+          <div class="cl-wheel"><canvas width="216" height="216" tabindex="0" role="slider" aria-label="Rueda de color: ← → cambian el tono; ↑ ↓, la intensidad"></canvas><i class="cl-knob"></i></div>
+          <label class="cl-light">Luz <input type="range" min="15" max="100" step="1"></label>
+        </div>
+      </div>
+      <footer><button type="button" class="btn" data-a="reset">Colores del estilo</button><span class="grow"></span><button type="button" class="btn" data-a="cancel">Cancelar</button><button type="button" class="btn solid" data-a="ok">Listo</button></footer>`;
+    document.body.append(d);
+    const cv = $("canvas", d), ctx = cv.getContext("2d"), R = cv.width / 2, knob = $(".cl-knob", d), light = $(".cl-light input", d), hex = $(".cl-hex", d);
+    const paintWheel = () => {
+      const img = ctx.createImageData(cv.width, cv.height), v = hsv[2];
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+        const dx = x - R + .5, dy = y - R + .5, r = Math.hypot(dx, dy) / R, o = (y * cv.width + x) * 4;
+        if (r > 1) continue;
+        const [cr, cg, cb] = hue.rgb(hue.hsv((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, r, v));
+        img.data[o] = cr; img.data[o + 1] = cg; img.data[o + 2] = cb; img.data[o + 3] = r > .985 ? 255 * (1 - r) / .015 : 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+    const current = () => theme[role] || ROLES[role][2]();
+    const show = () => {
+      const c = current();
+      d.querySelectorAll(".cl-roles [role=tab]").forEach(b => { const on = b.dataset.r === role; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $(".cl-chip", b).style.background = theme[b.dataset.r] || ROLES[b.dataset.r][2](); });
+      let any = false;
+      d.querySelectorAll(".cl-sw [role=radio]").forEach(b => { const on = b.dataset.c.toUpperCase() === c.toUpperCase(); b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; any ||= on; });
+      if (!any) d.querySelector(".cl-sw [role=radio]").tabIndex = 0;
+      if (document.activeElement !== hex) hex.value = c.toUpperCase();
+      const a = hsv[0] * Math.PI / 180;
+      knob.style.left = (R + Math.cos(a) * hsv[1] * R) + "px"; knob.style.top = (R + Math.sin(a) * hsv[1] * R) + "px"; knob.style.background = c;
+      light.value = Math.round(hsv[2] * 100);
+      $("[data-a=default]", d).disabled = !theme[role];
+    };
+    const choose = (c, from) => {   // from: "hsv" si viene de la rueda (no se recalcula el tono, que con poca luz se pierde)
+      theme[role] = c; window.paintColors();
+      if (from !== "hsv") { const prev = hsv; hsv = hue.toHsv(c); if (!hsv[1]) hsv[0] = prev[0]; if (Math.abs(prev[2] - hsv[2]) > .001) paintWheel(); }
+      show();
+    };
+    const setRole = r => { role = r; hsv = hue.toHsv(current()); paintWheel(); show(); };
+    const pick = e => {
+      const b = cv.getBoundingClientRect(), dx = (e.clientX - b.left) * cv.width / b.width - R, dy = (e.clientY - b.top) * cv.height / b.height - R;
+      hsv = [(Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, Math.min(1, Math.hypot(dx, dy) / R), hsv[2]];
+      choose(hue.hsv(...hsv), "hsv");
+    };
+    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pick(e); cv.onpointermove = pick; cv.focus(); });
+    cv.addEventListener("pointerup", () => { cv.onpointermove = null; });
+    cv.addEventListener("keydown", e => {
+      const step = e.shiftKey ? 15 : 5, k = e.key;
+      if (k === "ArrowRight" || k === "ArrowLeft") hsv[0] = (hsv[0] + (k === "ArrowRight" ? step : -step) + 360) % 360;
+      else if (k === "ArrowUp" || k === "ArrowDown") hsv[1] = Math.max(0, Math.min(1, hsv[1] + (k === "ArrowUp" ? .05 : -.05)));
+      else return;
+      e.preventDefault(); choose(hue.hsv(...hsv), "hsv");
+    });
+    light.addEventListener("input", () => { hsv[2] = light.value / 100; paintWheel(); choose(hue.hsv(...hsv), "hsv"); });
+    hex.addEventListener("input", () => { const v = hex.value.trim().replace(/^([^#])/, "#$1"); if (/^#[0-9A-Fa-f]{6}$/.test(v)) choose(v.toUpperCase()); });
+    hex.addEventListener("change", show);
+    const sw = $(".cl-sw", d);
+    sw.addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) choose(b.dataset.c); });
+    sw.addEventListener("keydown", e => {
+      const bs = [...sw.children], i = bs.indexOf(document.activeElement), cols = 6;
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + cols, ArrowUp: i - cols }[e.key];
+      if (to === undefined || i < 0) return;
+      e.preventDefault(); const b = bs[(to + bs.length) % bs.length]; b.focus(); choose(b.dataset.c);
+    });
+    $(".cl-roles", d).addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (b) setRole(b.dataset.r); });
+    $(".cl-roles", d).addEventListener("keydown", e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault(); const r = role === "colorPrincipal" ? "colorAccion" : "colorPrincipal"; setRole(r); $(`[data-r=${r}]`, d).focus();
+    });
+    d.addEventListener("click", e => {
+      const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+      if (a === "default") { theme[role] = ""; window.paintColors(); setRole(role); }
+      else if (a === "reset") { theme.colorPrincipal = theme.colorAccion = ""; window.paintColors(); setRole(role); }
+      else d.close(a);
+    });
+    d.addEventListener("close", () => {
+      if (d.returnValue === "ok") theme.set({ colorPrincipal: theme.colorPrincipal || "", colorAccion: theme.colorAccion || "" });
+      else { Object.assign(theme, before); window.paintColors(); }
+      d.remove(); window.statusBar?.sync();
+    });
+    d.showModal(); setRole(role); $("[data-r=colorPrincipal]", d).focus();
   },
   /* Ir a un compás por su número impreso o a una letra de ensayo (F27). */
   async goTo() {
@@ -3418,7 +3637,8 @@ window.statusBar = {
   // Un solo botón «Apariencia» en la barra del inicio: estilo y tema en un menú (lo mismo que Ver → Estilo / Tema)
   items() {
     return [{ head: "Estilo" }, ...Object.entries(theme.STYLES).map(([id, label]) => ({ label, hint: STYLE_HINTS[id], checked: theme.style === id, action: () => theme.set({ style: id }) })),
-      { sep: true }, { head: "Tema" }, ...themeItems()];
+      { sep: true }, { head: "Tema" }, ...themeItems(),
+      { sep: true }, { label: "Colores…", hint: theme.colorPrincipal || theme.colorAccion ? "elegidos por ti" : "", action: () => dialogs.colors() }];
   },
   build() {
     const b = $("#btnTheme");
@@ -3430,7 +3650,64 @@ window.statusBar = {
     $("#btnTheme")?.setAttribute("aria-label", `Apariencia: estilo ${theme.STYLES[theme.style]}, tema ${theme.NAMES[theme.name]}`);
   },
 };
-const STYLE_HINTS = { cristal: "redondo y translúcido", redondo: "redondo y opaco", clasico: "recto y sobrio" };
+/* ── Colores elegidos (pedido por Daniel) ──────────────────────────────
+   Dos papeles: el principal (marca y selección: el oro) y el de acción (botones importantes y lo que suena: el rojo).
+   Lo que va encima de cada color, y sus tonos para texto, se calculan para que siempre se lean (4,5:1; lo que suena
+   sobre la hoja, 3:1). Con alto contraste mandan siempre sus colores. */
+const COLOR_PRESETS = [["Oro de la banda", "#B69918"], ["Rojo de la banda", "#B81D24"], ["Verde laurel", "#0A8538"], ["Bronce", "#704214"],
+  ["Ámbar", "#E3A008"], ["Naranja", "#E8731A"], ["Rosa", "#D63A7A"], ["Morado", "#7B3FB5"], ["Azul marino", "#1F3A8A"],
+  ["Azul cielo", "#2F8FE0"], ["Aguamarina", "#3DB4F2"], ["Verde Aero", "#3DB843"]];
+const hue = {
+  rgb: h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
+  hex: c => "#" + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("").toUpperCase(),
+  mix(a, b, k) { const A = this.rgb(a), B = this.rgb(b); return this.hex(A.map((x, i) => x * (1 - k) + B[i] * k)); },   // k = 0: a
+  lum(h) { return this.rgb(h).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0); },
+  contrast(a, b) { const [x, y] = [this.lum(a), this.lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); },
+  // El texto que va encima de todos esos fondos: oscuro o blanco, el que peor caso tenga mejor
+  on(bgs, dark) { const worst = c => Math.min(...bgs.map(b => this.contrast(c, b))); return worst(dark) >= worst("#FFFFFF") ? dark : "#FFFFFF"; },
+  readable(c, bg, need) { const to = this.lum(bg) > .3 ? "#000000" : "#FFFFFF"; let k = 0, out = c; while (this.contrast(out, bg) < need && k < 1) { k += .04; out = this.mix(c, to, k); } return out; },
+  rgba(h, a) { return `rgba(${this.rgb(h).join(", ")}, ${a})`; },
+  hsv(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return this.hex([f(5), f(3), f(1)].map(x => x * 255)); },
+  toHsv(hex) {
+    const [r, g, b] = this.rgb(hex).map(x => x / 255), v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+    let h = 0; if (d) h = v === r ? ((g - b) / d) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(h * 60 + 360) % 360, v ? d / v : 0, v];
+  },
+};
+window.paintColors = () => {
+  let st = $("#colorsCss"); if (!st) { st = document.createElement("style"); st.id = "colorsCss"; document.head.append(st); }
+  const P = theme.colorPrincipal, A = theme.colorAccion;
+  st.textContent = "";
+  if (theme.shown === "contraste" || (!P && !A)) return;
+  const cs = getComputedStyle(document.documentElement), get = v => cs.getPropertyValue(v).trim();
+  const dark = theme.isDark, aero = theme.style === "aero", sup = get("--superficie"), ink = dark ? "#0B0906" : "#14100A";
+  const root = [], side = [];
+  const gloss = c => [hue.mix(c, "#FFFFFF", .62), hue.mix(c, "#FFFFFF", .24), c, hue.mix(c, "#FFFFFF", .28)];
+  if (P) {
+    const stops = aero ? gloss(P) : [hue.mix(P, "#FFFFFF", .2), hue.mix(P, "#000000", .1)];
+    const on = hue.on([P, ...stops], ink), panel = dark ? hue.mix(P, "#000000", .62) : P;
+    root.push(`--oro: ${P}`, `--oro-suave: ${hue.rgba(P, dark ? .22 : .24)}`, `--sobre-oro: ${on}`,
+      `--grad-oro: ${aero ? `linear-gradient(180deg, ${stops[0]} 0%, ${stops[1]} 47%, ${stops[2]} 53%, ${stops[3]} 100%)` : `linear-gradient(135deg, ${stops[0]}, ${stops[1]})`}`,
+      `--panel: ${panel}`, `--sobre-panel: ${hue.on([panel], ink)}`, `--escudo: ${hue.on([panel], ink)}`);
+    const faces = dark ? [hue.mix(P, "#000000", .55), hue.mix(P, "#000000", .72)] : [hue.mix(P, "#FFFFFF", .16), hue.mix(P, "#000000", .06)];
+    if (!aero) side.push(`--cara: linear-gradient(160deg, ${faces[0]}, ${faces[1]})`, `color: ${hue.on(faces, ink)}`);
+    if (theme.style === "cristal") {   // el ambiente de Cristal toma los colores elegidos (Aero guarda su cielo)
+      const a2 = A || get("--rojo");
+      root.push(`--ambiente: radial-gradient(60vw 55vh at 8% 100%, ${hue.rgba(P, dark ? .34 : .5)}, transparent 70%), radial-gradient(50vw 60vh at 100% 0%, ${hue.rgba(hue.mix(P, "#FFFFFF", .15), dark ? .3 : .45)}, transparent 70%),
+        radial-gradient(46vw 52vh at 78% 104%, ${hue.rgba(a2, dark ? .36 : .32)}, transparent 70%), ${dark ? hue.mix(P, "#000000", .92) : hue.mix(P, "#FFFFFF", .88)}`);
+    }
+  }
+  if (A) {
+    const stops = aero ? gloss(A) : [hue.mix(A, "#FFFFFF", .14), hue.mix(A, "#000000", .14)];
+    root.push(`--rojo: ${A}`, `--rojo-hondo: ${hue.mix(A, "#000000", .16)}`, `--sobre-rojo: ${hue.on([A, hue.mix(A, "#000000", .16), ...stops], ink)}`,
+      `--grad-rojo: ${aero ? `linear-gradient(180deg, ${stops[0]} 0%, ${stops[1]} 47%, ${stops[2]} 53%, ${stops[3]} 100%)` : `linear-gradient(135deg, ${stops[0]}, ${stops[1]})`}`,
+      `--rojo-texto: ${hue.readable(A, sup, 4.5)}`, `--sonado: ${hue.rgba(A, dark ? .2 : .14)}`);
+    if (document.documentElement.dataset.papel !== "oscuro") root.push(`--suena: ${hue.readable(A, get("--papel") || "#FFFFFF", 3)}`);
+  }
+  st.textContent = `:root { ${root.map(x => x + " !important").join("; ")} }` + (side.length ? `\n.start-side { ${side.map(x => x + " !important").join("; ")} }` : "");
+};
+window.paintColors();
+const STYLE_HINTS = { cristal: "redondo y translúcido", aero: "cielo, vidrio y brillo", redondo: "redondo y opaco", clasico: "recto y sobrio" };
 statusBar.build();
 
 /* ── Pantalla de inicio ─────────────────────────── */

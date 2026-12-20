@@ -10,10 +10,17 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
   Re Pág / Av Pág para pasar de página.
 - Línea de reproducción: una línea vertical acompaña a la música de nota en nota, a lo alto del sistema. Se quita en
   Ver → Línea de reproducción.
+- Colores a elegir (Ver → Colores…, o el botón Apariencia del inicio): el principal (marca y selección) y el de
+  acción (botones importantes y lo que suena), con colores habituales, una rueda de color con su luz y el código
+  #RRGGBB. Se ven al momento; el texto que va encima se ajusta solo para que siempre se lea. Con alto contraste
+  mandan sus colores.
+- Estilo Aero, inspirado en Frutiger Aero: cielo con nubes y burbujas, vidrio con brillo, botones glaseados, el ▶
+  como una esfera verde y una variante nocturna con el tema oscuro.
 - El aviso «Reconocer notas…» de los PDF e imágenes se puede cerrar para siempre; Reconocer notas sigue en el menú
   Partitura y el aviso vuelve con Ver → Aviso de reconocer notas.
 ### Corregido
 - La paleta de signos, una vez oculta, solo volvía con Ver → Paleta: ahora queda una pestaña en el borde izquierdo.
+- La sombra de los botones principales era roja aunque el color de acción fuese otro; en tema oscuro ya no brilla.
 - En las segundas vueltas de las repeticiones no se marcaban en rojo las notas que suenan ni la partitura seguía a
   la música.
 

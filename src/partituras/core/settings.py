@@ -6,17 +6,19 @@ Las claves que no se conocen (de una versión posterior) se conservan al guardar
 from __future__ import annotations
 
 import json
+import re
 import threading
 from pathlib import Path
 
 THEMES = ("sistema", "claro", "oscuro", "sepia", "contraste")
-STYLES = ("cristal", "redondo", "clasico")
+STYLES = ("cristal", "aero", "redondo", "clasico")
 VIEWS = ("vertical", "horizontal", "una", "dos")   # cómo se colocan las páginas en pantalla
 DEFAULTS = {"theme": "claro", "darkScore": False, "style": "cristal", "translucent": True, "palette": True, "condense": False,
             "view": "vertical", "newTemplate": "", "pdfHint": True,
-            "playLine": True}
+            "playLine": True, "colorPrincipal": "", "colorAccion": ""}
 # newTemplate: la última plantilla de «Partitura nueva»; pdfHint: la barra «Reconocer notas…» al abrir un PDF o imagen;
-# playLine: la línea vertical que sigue a las notas al reproducir
+# playLine: la línea vertical que sigue a las notas al reproducir; colorPrincipal y colorAccion: colores elegidos
+# (#RRGGBB) en vez del oro y el rojo de la banda; vacíos, los del tema y el estilo
 CHOICES = {"theme": THEMES, "style": STYLES, "view": VIEWS}
 # Fondo de la ventana mientras carga la interfaz (el --blanco de cada tema)
 BACKGROUND = {"claro": "#FAFAFA", "oscuro": "#17110B", "sepia": "#F1E6CF", "contraste": "#000000"}
@@ -29,6 +31,8 @@ def _file() -> Path:
 
 
 def _valid(key: str, value) -> bool:
+    if key in ("colorPrincipal", "colorAccion"):
+        return isinstance(value, str) and (value == "" or re.fullmatch(r"#[0-9A-Fa-f]{6}", value) is not None)
     if key in CHOICES:
         return isinstance(value, str) and value in CHOICES[key]
     return key in DEFAULTS and type(value) is type(DEFAULTS[key])

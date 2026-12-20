@@ -92,8 +92,10 @@ Ayuda → Guía de transcripción.
 - 🗂️ **Menús** Archivo · Editar · Partitura · Ver · Reproducción · Ayuda (navegables con teclado, F10) y **clic derecho**: en la
   página (herramientas, «Reproducir desde este compás», borrar una anotación o toda la página) y en los recientes.
 - 📖 **Páginas** (Ver → Páginas): una debajo de otra, una al lado de otra, página a página o dos a la vez como un libro.
-- 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Redondo (sin transparencias) o Clásico (recto), con la
-  misma letra en los tres.
+- 🪟 **Estilos** (Ver → Estilo): Cristal (redondo y translúcido), Aero (cielo, vidrio y brillo, al estilo Frutiger Aero),
+  Redondo (sin transparencias) o Clásico (recto), con la misma letra en todos.
+- 🖌️ **Colores** (Ver → Colores…): el principal y el de acción, de una lista de habituales o con una rueda de color; el
+  texto encima se ajusta solo para que se lea.
 - 🎨 **Temas** (Ver → Tema): claro, oscuro, sepia, alto contraste o según el sistema, y la opción de oscurecer también la
   partitura. Solo cambian la pantalla, no lo que se exporta.
 - 🕘 **Pantalla de inicio** con miniaturas de los archivos recientes (como LibreOffice): fijar, quitar, abrir carpeta.
@@ -111,6 +113,7 @@ Ayuda → Guía de transcripción.
 | `F10` | Barra de menús | `Mayús+F10` | Menú contextual |
 | `F1` | Atajos de teclado (con buscador) | `K` `C` `H` | Llave, corchete, resaltado |
 | `Ctrl+G` | Ir al compás | `N` / `S` | Escribir notas / seleccionar compases |
+| `←` `→` / `Re Pág` `Av Pág` | Página anterior / siguiente (en Leer) | Arrastrar (en Leer) o botón central | Mover la hoja |
 | `V` | Leer (desplazar) | `←` `→` (en la regla) | Compás anterior / siguiente |
 | `P` / `M` | Lápiz / rotulador | `Ctrl+Z` / `Ctrl+Mayús+Z` | Deshacer / rehacer |
 | `T` / `E` | Texto / goma | `Ctrl` `+` `-` `0` | Zoom |

@@ -110,16 +110,39 @@ def test_gradients_stay_readable():
         assert _contrast(_rgb(BASE["sobre-oro"]), _rgb(c)) >= 4.5, c
     for c in re.findall(r"#[0-9A-Fa-f]{6}", round_["grad-rojo"]):
         assert _contrast((255, 255, 255), _rgb(c)) >= 4.5, c
-    faces = re.findall(r"--cara: ([^;]+);", HTML)
+    faces = re.findall(r'\[data-forma="redonda"\][^{\n]*\.start-side \{[^}]*?--cara: ([^;]+);', HTML)
     assert len(faces) == 3
     for theme, face in zip(("claro", "oscuro", "contraste"), faces):
         for c in re.findall(r"#[0-9A-Fa-f]{6}", face):
             assert _contrast(_rgb(CSS[theme]["sobre-panel"]), _rgb(c)) >= 4.5, (theme, c)
 
 
+@pytest.mark.parametrize("theme", ["claro", "oscuro"])
+def test_aero_stays_readable(theme):
+    """Aero: texto sobre su vidrio delante del cielo (lo más oscuro, arriba) y la hierba; y lo que va sobre sus
+    botones glaseados, en todo el degradado."""
+    v = {**CSS[theme], **_vars(':root[data-estilo="aero"]')}
+    if theme == "oscuro":
+        v.update(_vars(':root[data-estilo="aero"][data-tema="oscuro"]'))
+    sky = [_rgb(c) for c in re.findall(r"#[0-9A-Fa-f]{6}", v["ambiente"].split("linear-gradient")[-1])]
+    hills = [_rgb(c) for c in re.findall(r"rgba\([^)]*\)", v["ambiente"]) if _rgb(c)[3] >= .6]
+    behind = sky + [h[:3] for h in hills] + [(255, 255, 255)]
+    for alpha in ("alfa", "alfa-panel"):
+        k = float(v[alpha].rstrip("%")) / 100
+        for bg in behind:
+            glass = _mix(_rgb(v["superficie"]), bg, k)
+            for fg in ("tinta", "bronce"):
+                assert _contrast(_rgb(v[fg]), glass) >= 4.5, (alpha, fg, bg)
+    for grad, on in (("grad-oro", "sobre-oro"), ("grad-rojo", "sobre-rojo")):
+        for c in re.findall(r"#[0-9A-Fa-f]{6}", v[grad]) + [v[grad.replace("grad-", "")]]:
+            assert _contrast(_rgb(v[on]), _rgb(c)) >= 4.5, (grad, c)
+    assert _contrast(_rgb(v["rojo-texto"]), _rgb(v["superficie"])) >= 4.5
+    assert _contrast(_rgb(v["suena"]), _rgb(v["papel"])) >= 3          # lo que suena, sobre la hoja
+
+
 def test_settings_roundtrip_and_bad_files():
     assert settings.load() == settings.DEFAULTS          # sin archivo
-    new = {"style": "cristal", "translucent": True, "palette": True, "condense": False, "view": "vertical", "newTemplate": "", "pdfHint": True, "playLine": True}   # de versiones anteriores: paleta a la vista, todos los pentagramas
+    new = {"style": "cristal", "translucent": True, "palette": True, "condense": False, "view": "vertical", "newTemplate": "", "pdfHint": True, "playLine": True, "colorPrincipal": "", "colorAccion": ""}   # de versiones anteriores: paleta a la vista, todos los pentagramas
     assert settings.save({"theme": "oscuro"}) == {"theme": "oscuro", "darkScore": False, **new}
     assert settings.save({"darkScore": True}) == {"theme": "oscuro", "darkScore": True, **new}
     assert settings.save({"theme": "fucsia", "darkScore": "sí", "otra": 1})["theme"] == "oscuro"
@@ -127,7 +150,7 @@ def test_settings_roundtrip_and_bad_files():
     f.write_text(json.dumps({"version": 9, "theme": ["raro"], "darkScore": True, "futuro": 3}), encoding="utf-8")
     assert settings.load() == {"theme": "claro", "darkScore": True, **new}      # ajustes de antes de los estilos
     assert settings.save({"style": "clasico", "translucent": False})["style"] == "clasico"
-    assert settings.save({"style": "barroco", "translucent": 1}) == {"theme": "claro", "darkScore": True, "style": "clasico", "translucent": False, "palette": True, "condense": False, "view": "vertical", "newTemplate": "", "pdfHint": True, "playLine": True}
+    assert settings.save({"style": "barroco", "translucent": 1}) == {"theme": "claro", "darkScore": True, "style": "clasico", "translucent": False, "palette": True, "condense": False, "view": "vertical", "newTemplate": "", "pdfHint": True, "playLine": True, "colorPrincipal": "", "colorAccion": ""}
     assert settings.save({"view": "dos"})["view"] == "dos" and settings.save({"view": "en espiral"})["view"] == "dos"
     settings.save({"theme": "sepia"})
     assert json.loads(f.read_text(encoding="utf-8"))["futuro"] == 3
