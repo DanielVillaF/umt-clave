@@ -12,6 +12,14 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
     La llave apunta, y el corchete se cierra, hacia donde se arrastra. Salen igual en el PDF exportado.
   - Vista previa junto al cursor: el lápiz, el rotulador y la goma muestran su tamaño y su color antes de trazar; las
     formas y el texto, una muestra en el color elegido. El punto del botón de grosor lleva el color elegido.
+- Banco y receta del modelo de percusión (`tools/instrument-training/bench_drums.py` y `receta_drums.sh`): clips
+  sintéticos con banda alineada, kits al azar, bandas de viento, mezcla procesada y ride o crash con la mano derecha, y
+  comparación con MuScriptor en canciones reales.
+### Cambiado
+- Batería (etapa 6 de la 2.0): modelo de percusión del motor estándar reentrenado con 12 000 clips nuevos. El charles
+  ya sale en las canciones (F1 medio frente a MuScriptor de 0,06 a 0,22), mejoran el bombo y la caja, y apenas inventa
+  güiro, cencerro o maracas en la música sin ellos (de 185 a 20 golpes por minuto). En clips de prueba, F1 de 0,51-0,86
+  a 0,74-0,90. En música de banda todavía confunde con charles los picados de los vientos.
 ### Corregido
 - Windows: la app acababa con un código de error al cerrarse (lo detectó la prueba del instalador de la 1.2.0, que por
   eso no se publicó). Ahora termina sin pasar por la descarga de las bibliotecas de Qt.

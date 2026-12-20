@@ -1,8 +1,10 @@
 """Rasgos + entrenamiento + evaluación del detector de percusión.
 
     python train_drums.py feats CARPETA SALIDA.npz             (rasgos de cada candidato y etiquetas)
-    python train_drums.py train train.npz val.npz --out drums_id.npz
+    python train_drums.py train a.npz [b.npz…] --out drums_id.npz [--hidden 256,128] [--alpha 1e-3]
     python train_drums.py eval CARPETA                          (F1 por instrumento a ±50 ms)
+
+Necesita scikit-learn (no va en la app: solo hace falta para entrenar). Para medir modelos, `bench_drums.py`.
 """
 import collections
 import glob
@@ -44,18 +46,22 @@ def feats(folder, out):
     np.savez_compressed(out, X=np.concatenate(X), Y=np.stack(Y), clip=np.array(C))
 
 
-def train(trp, vap, out):
+def train(files, out, hidden=(256, 128), alpha=1e-3):
+    """Entrena con uno o varios archivos de rasgos (`feats`). 1 de cada 7 clips queda para validación y umbrales."""
     from sklearn.neural_network import MLPClassifier
     from sklearn.preprocessing import StandardScaler
-    z = np.load(trp)
-    clips = z["clip"]
+    zs = [np.load(f) for f in files]
+    Xa = np.concatenate([z["X"] for z in zs])
+    Ya = np.concatenate([z["Y"] for z in zs])
+    clips = np.concatenate([np.char.add(f"{i}:", z["clip"].astype(str)) for i, z in enumerate(zs)])
     uniq = sorted(set(clips))
-    val_clips = set(uniq[::7])        # 1 de cada 7 clips de entrenamiento: validación para los umbrales
+    val_clips = set(uniq[::7])
     va = np.array([c in val_clips for c in clips])
-    X, Y = z["X"][~va], z["Y"][~va]
-    Xv, Yv = z["X"][va], z["Y"][va]
+    X, Y = Xa[~va], Ya[~va]
+    Xv, Yv = Xa[va], Ya[va]
+    print("candidatos", len(X), "validación", len(Xv), flush=True)
     sc = StandardScaler().fit(X)
-    clf = MLPClassifier(hidden_layer_sizes=(256, 128), alpha=1e-3, max_iter=200, early_stopping=True,
+    clf = MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha, max_iter=200, early_stopping=True,
                         random_state=0, batch_size=256)
     clf.fit(sc.transform(X), Y)
     pv = clf.predict_proba(sc.transform(Xv))
@@ -122,6 +128,12 @@ if __name__ == "__main__":
     if cmd == "feats":
         feats(sys.argv[2], sys.argv[3])
     elif cmd == "train":
-        train(sys.argv[2], sys.argv[3], sys.argv[sys.argv.index("--out") + 1])
+        a = sys.argv[2:]
+        out = a[a.index("--out") + 1]
+        hidden = tuple(int(x) for x in a[a.index("--hidden") + 1].split(",")) if "--hidden" in a else (256, 128)
+        alpha = float(a[a.index("--alpha") + 1]) if "--alpha" in a else 1e-3
+        skip = {out} | ({a[a.index("--hidden") + 1]} if "--hidden" in a else set()) | (
+            {a[a.index("--alpha") + 1]} if "--alpha" in a else set())
+        train([f for f in a if f.endswith(".npz") and f not in skip], out, hidden, alpha)
     elif cmd == "eval":
         evaluate(sys.argv[2])

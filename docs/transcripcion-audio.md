@@ -252,13 +252,46 @@ Mismo resultado de MuScriptor (de la caché), escrito con los cambios de la 0.15
 Las 210 duplicadas se han contado una a una: todas conservan su gemela. Sigue habiendo 16 acordes en el saxo barítono y 9
 en Trompa 4. Sin partitura de referencia, esto no mide cuántas notas son correctas, y no se ha escuchado.
 
+## Batería: modelo reentrenado (etapa 6 de la 2.0, 19 y 20-12-2026)
+
+El modelo anterior perdía el charles cuando caía junto al ataque de una nota afinada (lo normal en una canción) e
+inventaba pequeña percusión (güiro, cencerro, maracas) en la música sin ella. El nuevo (`models/drums_id.npz`, misma
+red de 256 y 128 neuronas, mismo formato) se entrenó con 12 000 clips sintéticos en cuatro tandas: banda en la misma
+rejilla que la batería, kits al azar, bandas de viento y mezcla procesada (ecualización, saturación, ruido), y la mano
+derecha en el ride o el crash. Receta completa y reanudable: `tools/instrument-training/receta_drums.sh`; banco:
+`bench_drums.py`. Se probaron cinco modelos (d1 a d4, y d4g, el doble de grande, que no compensa).
+
+Clips sintéticos con un SoundFont que no se usó al entrenar (MuseScore General), F1 de todos los golpes a ±50 ms:
+
+| Conjunto | Antes | Ahora |
+|---|---|---|
+| Banda alineada (200 clips) | 0,566 | 0,790 |
+| Como los de antes, sin banda alineada (150) | 0,861 | 0,895 |
+| Kits al azar (150) | 0,609 | 0,819 |
+| Bandas de viento (150) | 0,620 | 0,852 |
+| Mezcla procesada (150) | 0,598 | 0,811 |
+| Ride y crash con la mano derecha (150) | 0,508 | 0,738 |
+
+En los clips sin batería, los que salen con golpes inventados bajan de 57 de 132 a 16.
+
+Ocho canciones reales (pop, rock, city pop, un vals de orquesta y una obra de banda), frente a MuScriptor grande. Es
+una referencia, no la verdad: MuScriptor también se equivoca. Media del F1 en los instrumentos que MuScriptor oye al
+menos 5 veces por minuto:
+
+| | Bombo | Caja | Charles | Platos | Toms | Pequeña percusión inventada |
+|---|---|---|---|---|---|---|
+| Antes | 0,51 | 0,28 | 0,06 | 0,16 | 0,18 | 185 golpes/min |
+| Ahora | 0,55 | 0,32 | 0,22 | 0,16 | 0,17 | 20 golpes/min |
+
+En la canción de prueba de Daniel (city pop), el charles pasa de 18 a 94 golpes por minuto (MuScriptor oye 166) y su
+F1, de 0,13 a 0,41. Peor que antes: en la obra de banda (Seis Manuel) da unos 110 golpes de charles por minuto donde
+MuScriptor oye 5. Son los picados de los vientos, aunque la tanda de viento los redujo (d2, sin ella: 208).
+
 ## Límites
 * **Batería**: sí desde v0.8 (15 sonidos); timbales afinados y láminas como percusión sin altura exacta. Desde el
-  19-12-2026, «Solo la batería y la percusión» la saca sola de una mezcla. Prueba a mano (FluidR3, batería de rock con
-  piano, bajo y flauta en corcheas, 12 compases a 110): bombo 24/24, caja 22/24, charles **28/96** y plato 0/3, sin
-  golpes inventados; tempo 110. Los charles que faltan sí son candidatos (69/96), pero la red les da una probabilidad
-  mediana de 0,08 (umbral 0,20) cuando caen junto al ataque de una nota afinada: hace falta reentrenarla con más
-  mezclas así (`tools/instrument-training/gen_drums.py`, `train_drums.py`).
+  19-12-2026, «Solo la batería y la percusión» la saca sola de una mezcla. Desde el 20-12-2026, con el modelo
+  reentrenado (arriba), el charles ya sale en las canciones, pero sigue lejos de MuScriptor (F1 0,22 de media), y en
+  música de banda confunde con charles los picados de los vientos.
 * **Nombres de instrumento**: fiables en grupos pequeños; en banda u orquesta completa, aproximados
   (instrumentos de timbre parecido y que tocan al unísono se confunden).
 * **Órgano y sintetizadores** con muchos armónicos: inventa notas a la octava y la 12.ª.
