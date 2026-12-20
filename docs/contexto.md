@@ -301,6 +301,15 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
        bronce `#164E78`; oscuro 74/82 % con bronce `#B8E0FA` (`test_aero_stays_readable`). Daniel lo pidió con una
        captura de un reproductor de música en ese estilo: se toma el estilo, no la marca.
      Daniel dijo que su lista son estas cosas y que contaría más al tener la versión completa.
+   - **Segunda ronda (20-12-2026)**: línea más fina; Ctrl + rueda (zoom anclado al puntero); vista `libro` (dos
+     páginas hacia el lado: snap por parejas impares y `scroll-padding-inline` para centrar la pareja); burbujas con
+     `closest-side` y el brillo en otra capa; tooltips de Qt negros (pywebview pone `background: transparent` sin
+     selector a la vista web y Qt lo aplica a sus QToolTip: `_fix_tooltips` en `before_show`, hilo de Qt).
+     **Rendimiento, lo aprendido**: «Leer va lento» no era el vidrio (con la GPU, que sí se usa aquí: ANGLE sobre la
+     RTX 3060, todos los estilos van a 60 fps; sin pantalla, el vidrio y la máscara sí cuestan) sino el cursor y
+     `user-select`, propiedades heredadas: cambiarlos en el atril recalculaba los ~10 000 nodos SVG (200-300 ms en
+     cada arrastre y cambio de herramienta). El SVG lleva valores propios y la mano cerrada va en `.pan-shield`. No
+     poner reglas que cambien propiedades heredadas por encima de `.page` según el estado.
    - Siguiente: que Daniel pruebe estos cambios; con su visto bueno, 2.0.0 (paquetes con la etiqueta, mapa).
    - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
      MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
