@@ -3,7 +3,7 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [1.3.0] - 2026-12-20
 ### Añadido
 - Dibujo (etapa 5 de la 2.0):
   - Galería de formas: el botón junto a la forma abre un panel con cada forma dibujada en el color, el grosor y el

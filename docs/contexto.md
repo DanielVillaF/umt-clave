@@ -1,8 +1,9 @@
 # Contexto del proyecto UMT - Clave
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
-en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **19 de diciembre de
-2026, versión 1.2.0** (etapas 1 a 4 de la 2.0 y las mejoras que pidió Daniel). Etapa 5 (dibujo) hecha después, sin publicar; queda la 6 (batería).
+en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **20 de diciembre de
+2026, versión 1.3.0** (las seis etapas de la 2.0 y las mejoras que pidió Daniel). Lo siguiente: la mejora visual, los
+paquetes y la 2.0.0.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de
 UMT - Clave», slug `5a020253-c28d-419e-b7ed-389db8c123e8`). Su código está en `docs/mapa/` y se
@@ -237,16 +238,27 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
      herramienta de notas. `set_pickup` ahora sube las divisiones si la anacrusa no cabe (antes, en una obra recién hecha
      con `divisions=1`, una anacrusa de corchea salía con duración 0). Probado: 34 tests, todas las plantillas las leen
      music21 y Verovio, y en la interfaz (Ctrl+N, charanga en Mi♭ con anacrusa y tempo, escribir notas, Ctrl+S).
-   - **Etapa 5 (dibujo), hecha el 19-12-2026, en `[Sin publicar]`**: formas nuevas `arrow2` (en `line`), `hl` (en
+   - **Etapa 5 (dibujo), hecha el 19-12-2026, publicada en la 1.3.0**: formas nuevas `arrow2` (en `line`), `hl` (en
      `rect`), `brace` y `bracket` (caja `x, y, width, height` y `dir` = lado del lomo; puntos con `bracketPts` en la
      interfaz y `annotations.bracket_points` en el PDF, mismo cálculo, comprobado a 0,03 unidades). Una forma
      desconocida no rompe nada (grupo vacío en pantalla, nada en el PDF). `gallery` (panel `.pop.shapes`, muestras
      dibujadas con `ink.elFor`) y `curs` (`#inkCursor`, vista previa junto al cursor; mínimo visible de 8-10 px).
      Probado con el ratón de verdad: cada forma, la goma sobre una llave, deshacer, tema oscuro y el PDF exportado.
-   - Siguiente etapa de la 2.0 (ver el mapa): la 6 (reentrenar la batería, abajo). Si Daniel
-     tiene más mejoras apuntadas, se hacen cuando las diga.
-   - **Etapa 6, la última de la 2.0 (la pidió Daniel el 19-12-2026): reentrenar el modelo de percusión del motor
-     estándar.** Con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
+   - **Etapa 6 (reentrenar la batería), hecha el 19 y 20-12-2026, publicada en la 1.3.0.** Modelo d4 (misma red de 256 y
+     128, mismo formato) entrenado con 12 000 clips de `gen_drums.py` en cuatro tandas (t: banda alineada; k: kits al
+     azar; v: vientos y mezcla procesada; w: ride o crash con la mano derecha). Receta reanudable:
+     `tools/instrument-training/receta_drums.sh`; banco: `bench_drums.py` (`sinteticos` y `canciones`). Datos y modelos
+     en `/run/media/daniel/HDD/PROYECTOS/umt-clave-entrenamiento/bateria/` (fuera del repo, solo sintéticos). En ocho
+     canciones de `~/Música` frente a MuScriptor grande (se copian a `/tmp/umt-canciones`; las referencias salen de la
+     caché de MuScriptor en segundos): bombo 0,51 → 0,55, caja 0,28 → 0,32, charles 0,06 → 0,22, platos 0,16 = 0,16,
+     toms 0,18 → 0,17, pequeña percusión inventada 185 → 20 golpes/min. En clips sintéticos con MuseScore General (no
+     visto): 0,51-0,86 → 0,74-0,90. d4g (512 y 256) no compensa. Detalle en `docs/transcripcion-audio.md`.
+     **Pendiente de la batería**: en música de banda (Seis Manuel) inventa ~110 charles/min por los picados de los
+     vientos (el anterior, 5); el charles sigue lejos de MuScriptor. Ideas: más clips de banda de viento sin charles,
+     o que con `--grupo banda` el umbral del charles suba.
+   - Siguiente (ver el mapa): la mejora visual, los paquetes y la 2.0.0. Si Daniel tiene más mejoras apuntadas, se
+     hacen cuando las diga.
+   - Planteamiento original de la etapa 6 (19-12-2026): con su canción de prueba (city pop, 5 min, en su carpeta Descargas; no va al repositorio), contra
      MuScriptor grande: bombo 86 % de coincidencia, caja 55 %, charles **5 %** (12 golpes/min frente a 158) y 77
      golpes/min de güiro, cencerro, maracas y claves que MuScriptor no oye. Plan: más clips de `gen_drums.py` con
      instrumentos afinados densos atacando a la vez que el charles (corcheas, semicorcheas), más peso de los ejemplos
@@ -319,6 +331,13 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   de la 1.2.0 y esa Release salió sin el de Windows. Allí `_finish` usa `TerminateProcess` sobre el propio proceso.
   Lección: un cambio en el arranque o el cierre se prueba en Windows (`gh workflow run windows.yml --ref main`) antes de
   etiquetar.
+- Entrenamientos largos (20-12-2026, tras dos apagones seguidos en casa de Daniel): datos y modelos en el disco duro
+  (`umt-clave-entrenamiento/`), nunca en `/tmp`, que se borra al reiniciar; y por bloques que se saltan si ya están
+  hechos, para retomar. En `/tmp` solo lo que tiene derechos (sus canciones), que se rehace en un minuto.
+- `FluidR3_GS.sf2` (3 MB) es un complemento del GM, no un SoundFont completo: con él los clips salen mudos y se
+  descartan. Generar con `FluidR3_GM.sf2` y `GeneralUser-GS.sf2`.
+- Un banco que no encuentra el modelo debe fallar, no dar ceros: así se tomó por malo un entrenamiento que no había
+  llegado a escribir su archivo. `bench_drums.py` ya para con error.
 - Transcribir solo la batería (19-12-2026, lo pidió Daniel): `Options.instrument = "bateria"`. Motor estándar: solo
   `drums.transcribe_drums` (sin `run_model`) y `_ensemble_parts({}, hits)`; MuScriptor: `groups_req = ["drums"]` (la
   plantilla se ignora). Medido a mano con FluidR3: bombo y caja casi perfectos, charles 28/96 al coincidir con ataques
