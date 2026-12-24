@@ -2,8 +2,9 @@
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
 en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **24 de diciembre de
-2026, versión 2.0.1** (publicada; en `main`, sin publicar, el arreglo de la ventana en Windows y el pellizco): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel,
-las barras de las corcheas y los arreglos de una auditoría completa. Lo siguiente: que la use y cuente lo que vea; en
+2026, versión 2.0.2** (publicada; la 2.0.2 arregla la ventana en Windows y
+añade el pellizco para ampliar): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel, las
+barras de las corcheas y los arreglos de una auditoría completa. Lo siguiente: que la use y cuente lo que vea; en
 la hoja de ruta (punto 6) quedan MuScriptor en Windows, datos reales de timbre y renombrar el paquete.
 
 Mapa visual (mapa mental, estado y hoja de ruta): https://claude.ai/artifact/C7eMdGAmytewR7J4yecivT (artifact «Mapa de

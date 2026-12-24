@@ -3,7 +3,7 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [SemVer](https://semver.org/lang/es/).
 Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos, antes de existir el repositorio.
 
-## [Sin publicar]
+## [2.0.2] - 2026-12-24
 ### Añadido
 - Pantallas táctiles: pellizcar con dos dedos amplía o reduce la partitura, entre los dedos, como Ctrl + rueda. La
   ventana ya no se puede ampliar entera por accidente.
