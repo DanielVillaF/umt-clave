@@ -39,6 +39,7 @@ from .core import notes as notes_engine
 from .core import signs as signs_engine
 from .core import settings
 from .core import smufl
+from .core import window_fit
 from .core.system_theme import system_dark
 from .core.export import to_mxl
 from .core import render as render_mod
@@ -1146,8 +1147,7 @@ def run(initial: str | None = None, debug: bool = False, selftest: bool = False)
     if see_through:
         query += "&transparente"
     window = webview.create_window("UMT - Clave", url=f"{_serve_ui()}?{query}", js_api=api, transparent=see_through,
-                                   width=1280, height=900, min_size=(760, 520),
-                                   background_color=settings.BACKGROUND[shown])
+                                   background_color=settings.BACKGROUND[shown], **window_fit.options())
     api.bind(window)
     window.events.closing += api.on_closing
     if see_through:

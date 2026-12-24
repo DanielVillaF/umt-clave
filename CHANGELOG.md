@@ -8,6 +8,9 @@ Las versiones anteriores a la 0.14.0 se publicaron como zip y instalador sueltos
 - Pantallas táctiles: pellizcar con dos dedos amplía o reduce la partitura, entre los dedos, como Ctrl + rueda. La
   ventana ya no se puede ampliar entera por accidente.
 ### Corregido
+- Windows: en pantallas pequeñas o con escalado (un portátil Full HD al 125 o al 150 %), la ventana se abría más alta
+  que la pantalla, con la barra de título fuera, y no se podía mover, maximizar ni minimizar. Ahora, si no cabe, se
+  abre maximizada, y al restaurarla queda entera dentro de la pantalla.
 - Al pellizcar con el lápiz o el rotulador, el primer dedo dejaba un trazo.
 
 ## [2.0.1] - 2026-12-20
