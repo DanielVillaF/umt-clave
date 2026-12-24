@@ -1,7 +1,7 @@
 # UMT - Clave — notas para Claude
 
 App personal de escritorio para leer, ver, escuchar, anotar y convertir partituras, y transcribir audio a partitura.
-Python ≥ 3.12 (paquete interno `partituras`), interfaz HTML/JS en ventana nativa (pywebview + Qt). Repositorio privado
+Python ≥ 3.12 (paquete interno `partituras`), interfaz HTML/JS en ventana nativa (pywebview + Qt). Repositorio público
 `DanielVillaF/umt-clave`.
 
 **Al empezar cada sesión, lee `docs/contexto.md`**: qué es, decisiones, módulos, resultados medidos, lo pendiente y lo

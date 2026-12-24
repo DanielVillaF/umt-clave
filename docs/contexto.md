@@ -1,8 +1,8 @@
 # Contexto del proyecto UMT - Clave
 
 Memoria común del proyecto para cualquier sesión de Claude (Claude Code en el equipo del usuario o chats de claude.ai
-en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **20 de diciembre de
-2026, versión 2.0.1** (publicada): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel,
+en el proyecto «APP Musica»). Léelo al empezar y mantenlo al día al cerrar cada sesión. Estado a **24 de diciembre de
+2026, versión 2.0.1** (publicada; en `main`, sin publicar, el arreglo de la ventana en Windows y el pellizco): las seis etapas de la 2.0, la mejora visual, dos rondas de comentarios de Daniel,
 las barras de las corcheas y los arreglos de una auditoría completa. Lo siguiente: que la use y cuente lo que vea; en
 la hoja de ruta (punto 6) quedan MuScriptor en Windows, datos reales de timbre y renombrar el paquete.
 
@@ -20,7 +20,8 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   **audio** (MP3, WAV, FLAC, OGG, AIFF). Salidas: MusicXML, MIDI, PDF, PNG/SVG.
 - Visor con reproductor integrado (SoundFont GeneralUser GS), mezclador por partes, anotaciones a mano alzada y texto
   sobre cualquier página, edición de tempo, instrumento por parte e intercambio de compases entre partes.
-- Linux (CachyOS, lanzador del escritorio) y Windows (instalador NSIS). Repositorio privado `DanielVillaF/umt-clave`.
+- Linux (CachyOS, lanzador del escritorio) y Windows (instalador NSIS). Repositorio `DanielVillaF/umt-clave`, público
+  desde diciembre de 2026 (decisión de Daniel).
 - Proyecto **personal**: no se distribuye. Por eso se aceptan componentes de licencia no comercial (pesos de MuScriptor)
   siempre que no vayan dentro del instalador.
 
@@ -53,7 +54,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | Audio, alta calidad | **MuScriptor** (Kyutai · Mirelo · IRCAM, 2026; código MIT, pesos CC BY-NC) por `uvx`, fuera de la app, con la GPU del usuario. Elegido frente a MT3 y YourMT3+ (F1 multi-instrumento 47,8 frente a 21,9). |
 | Nombre | «UMT - Clave» desde la 0.14.0 (elegido por Daniel entre varias propuestas: la clave de sol o de fa con la que empieza todo pentagrama, y «la clave» para leer la música). Solo cambia lo visible: el paquete Python, las carpetas de ajustes (`~/.config/partituras`, `%APPDATA%\Partituras`), el ejecutable y las claves de Windows siguen igual para que se instale encima sin perder nada. |
 | Obras con derechos | **Nunca** en el repo: ni audio ni PDF ni transcripciones de obras protegidas. Tests con datos sintéticos o de dominio público (corpus de music21). |
-| Repositorio y versiones | Repo privado en GitHub, una Release por versión con su entrada del CHANGELOG. Como en romtrad: se agrupa (sección `[Sin publicar]`) y como mucho una versión por sesión. |
+| Repositorio y versiones | Repo público en GitHub, una Release por versión con su entrada del CHANGELOG. Como en romtrad: se agrupa (sección `[Sin publicar]`) y como mucho una versión por sesión. |
 
 ## 4. Cómo funciona por dentro
 
@@ -79,6 +80,7 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
 | `core/drums.py` | Batería y pequeña percusión (15 clases) en pentagrama de percusión. |
 | `core/muscriptor.py`, `models/muscriptor_runner.py` | Motor de alta calidad: lanza MuScriptor con `uvx`, progreso, caché, reintento si falta memoria de GPU, grupos → clases, tesituras. |
 | `core/edit.py` | Intercambiar compases entre partes (MusicXML). |
+| `core/window_fit.py` | Tamaño y sitio de la ventana al abrirse en Windows, según la zona libre de la pantalla y su escalado. |
 | `core/settings.py`, `system_theme.py` | Ajustes guardados (estilo y tema) y si el escritorio está en modo oscuro. |
 | `core/instruments.py` | Sonido General MIDI por parte y canales (un canal por sonido con más de 15 partes). |
 | `tools/` | Bancos de pruebas: `omr-benchmark`, `pdf-vector-benchmark`, `audio-benchmark`, `instrument-training` (generar datos, entrenar y evaluar el modelo de timbre). |
@@ -424,6 +426,12 @@ actualiza en cada versión para que coincida con este archivo (paso 4 del flujo 
   de la 1.2.0 y esa Release salió sin el de Windows. Allí `_finish` usa `TerminateProcess` sobre el propio proceso.
   Lección: un cambio en el arranque o el cierre se prueba en Windows (`gh workflow run windows.yml --ref main`) antes de
   etiquetar.
+- Ventana fuera de la pantalla en Windows (lo vio Daniel el 24-12-2026 en un portátil): pywebview (Qt) centra la ventana
+  sin mirar si cabe, y 1280 × 900 no cabe en un Full HD al 125 % (1536 × 864) ni al 150 % (1280 × 720): la barra de
+  título quedaba por encima del borde. `core/window_fit.py` mide la zona libre (`GetMonitorInfoW` y `GetDpiForMonitor`)
+  y, si no cabe, la abre maximizada; al restaurar, entra entera. `packaging/test-installer.ps1` lo comprueba en GitHub
+  (pantalla de 1024 × 768 al 100 %): al abrir, restaurar y minimizar. Sin probar: un Windows con escalado de verdad y el
+  motor Edge WebView2.
 - Entrenamientos largos (20-12-2026, tras dos apagones seguidos en casa de Daniel): datos y modelos en el disco duro
   (`umt-clave-entrenamiento/`), nunca en `/tmp`, que se borra al reiniciar; y por bloques que se saltan si ya están
   hechos, para retomar. En `/tmp` solo lo que tiene derechos (sus canciones), que se rehace en un minuto.
